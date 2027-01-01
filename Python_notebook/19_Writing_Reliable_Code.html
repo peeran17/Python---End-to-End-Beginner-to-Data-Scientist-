@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 19: Writing reliable code</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/><style>
+:root{
+  --ink:#16213A; --ink-2:#4A5674; --ink-3:#7C86A2;
+  --paper:#F4F7F6; --surface:#FFFFFF; --line:#DDE5E3; --line-2:#EBF0EF;
+  --lagoon:#0B8A7A; --lagoon-700:#066B5F; --lagoon-50:#E4F3F0; --lagoon-100:#C9E8E2;
+  --saffron:#F2A900; --saffron-800:#7A5300; --saffron-50:#FFF5D6; --saffron-100:#FDE7A6;
+  --indigo:#3D3A9E; --indigo-50:#EEEDFA; --indigo-100:#D9D7F5;
+  --coral:#E8505B; --coral-700:#B42833; --coral-50:#FDECEE;
+  --display:'Bricolage Grotesque', system-ui, sans-serif;
+  --text:'Literata', Georgia, serif;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:var(--text);font-size:18px;line-height:1.75;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--lagoon-700)}
+code{font-family:var(--mono);font-size:.82em;background:var(--lagoon-50);color:var(--lagoon-700);padding:.12em .4em;border-radius:5px}
+strong{font-weight:600}
+:focus-visible{outline:2px solid var(--lagoon);outline-offset:3px;border-radius:4px}
+
+/* ── Top bar ── */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{white-space:nowrap;font-family:var(--display);font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand span{color:var(--lagoon)}
+.where{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:14px;color:var(--ink-2)}
+.part-pill{background:var(--lagoon-50);color:var(--lagoon-700);font-weight:600;padding:3px 10px;border-radius:99px}
+#progress{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--lagoon)}
+
+/* ── Hero ── */
+.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.hero-in{max-width:1180px;margin:0 auto;padding:72px 24px 64px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{text-wrap:balance;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.6vw,66px);line-height:1.02;letter-spacing:-.035em;color:var(--ink)}
+.hero-sub{font-size:20px;line-height:1.6;color:var(--ink-2);margin:22px 0 28px;max-width:30em}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{font-family:var(--display);font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--paper);color:var(--ink-2);border:1px solid var(--line)}
+.fact.hl{background:var(--saffron-50);border-color:var(--saffron-100);color:var(--saffron-800)}
+.er{width:100%;height:auto;max-width:520px;justify-self:end}
+.er .tname{font-family:var(--display);font-weight:700;font-size:17px;fill:#fff}
+.er .col{font-family:var(--mono);font-size:14px;fill:var(--ink)}
+.er .pk{fill:var(--saffron-800);font-weight:600}
+.er .fk{fill:var(--indigo);font-weight:600}
+.er .tag{font-family:var(--display);font-weight:600;font-size:13px}
+.er .link{fill:none;stroke:var(--indigo);stroke-width:2.5;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){
+  .er .link{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1.1s .5s ease-out forwards}
+  .er .end{opacity:0;animation:fade .3s 1.5s forwards}
+}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+
+/* ── Page grid ── */
+.page{max-width:1180px;margin:0 auto;padding:56px 24px 96px;display:grid;grid-template-columns:220px minmax(0,700px);gap:72px;justify-content:center}
+.rail{position:sticky;top:96px;align-self:start;font-family:var(--display)}
+.rail h2{font-size:14px;font-weight:600;color:var(--ink-3);margin-bottom:12px}
+.rail ol{list-style:none;border-left:2px solid var(--line)}
+.rail a{display:flex;gap:10px;padding:6px 0 6px 14px;margin-left:-2px;border-left:2px solid transparent;font-size:14.5px;line-height:1.4;color:var(--ink-2);text-decoration:none}
+.rail a .n{color:var(--ink-3);min-width:12px}
+.rail a:hover{color:var(--ink)}
+.rail a.on{color:var(--lagoon-700);border-left-color:var(--lagoon);font-weight:600}
+.rail a.on .n{color:var(--lagoon)}
+.rail .gap{height:10px}
+article{min-width:0}
+
+/* ── Text blocks ── */
+.lede{font-size:21px;line-height:1.65;color:var(--ink)}
+article p{margin-bottom:18px}
+section{padding-top:56px}
+section h2{text-wrap:balance;font-family:var(--display);font-weight:700;font-size:32px;line-height:1.15;letter-spacing:-.02em;margin-bottom:20px;display:flex;gap:14px;align-items:baseline}
+section h2 .n{font-size:18px;font-weight:700;color:var(--lagoon);min-width:18px}
+h3{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;line-height:1.3}
+
+.note{background:var(--lagoon-50);border-radius:14px;padding:18px 22px;margin:24px 0;font-size:17px;line-height:1.7}
+.note p:last-child{margin-bottom:0}
+.note.sun{background:var(--saffron-50)}
+.note strong{color:var(--ink)}
+
+/* Roadmap track */
+.track{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;margin:36px 0 8px}
+.track h3{margin-bottom:6px}
+.track > p{font-size:16.5px;color:var(--ink-2);margin-bottom:22px}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.steps::before{content:'';position:absolute;top:13px;left:14px;right:14px;height:2px;background:var(--line)}
+.step{position:relative}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink-3);position:relative}
+.step.now .dot{background:var(--lagoon);border-color:var(--lagoon);color:#fff;box-shadow:0 0 0 5px var(--lagoon-50)}
+.step b{display:block;font-family:var(--display);font-size:16px;margin-top:12px}
+.step .days{font-family:var(--display);font-size:13.5px;color:var(--lagoon-700);font-weight:600}
+.step p{font-size:14.5px;line-height:1.5;color:var(--ink-2);margin:6px 0 0}
+.track .after{font-size:15.5px;color:var(--ink-2);border-top:1px solid var(--line-2);margin-top:20px;padding-top:14px;margin-bottom:0}
+
+/* Definitions (DB / DBMS / RDBMS) */
+.defs{border-top:1px solid var(--line);margin:22px 0}
+.def{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
+.def .term{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.def:nth-child(1) .term{color:var(--lagoon)}
+.def:nth-child(2) .term{color:var(--indigo)}
+.def:nth-child(3) .term{color:var(--saffron-800)}
+.def p{margin:0;font-size:17px}
+
+/* Going deeper */
+.deeper{background:var(--indigo-50);border-radius:18px;padding:26px;margin:32px 0}
+.deeper h3{color:var(--indigo);margin-bottom:10px}
+.deeper p{font-size:17px}
+.deeper p:last-child{margin-bottom:0}
+.acid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 20px}
+.acid div{background:var(--surface);border-radius:12px;padding:16px 14px}
+.acid b{display:block;font-family:var(--display);font-size:34px;line-height:1;font-weight:800;color:var(--indigo)}
+.acid span{display:block;font-family:var(--display);font-weight:700;font-size:15px;margin:8px 0 4px}
+.acid em{display:block;font-style:normal;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+
+/* Reasons */
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;margin:26px 0}
+.reason .ic{width:44px;height:44px;border-radius:12px;background:var(--lagoon-50);display:grid;place-items:center;font-size:21px;margin-bottom:12px}
+.reason h3{font-size:18px;margin-bottom:4px}
+.reason p{font-size:16.5px;line-height:1.65;color:var(--ink-2);margin:0}
+
+/* Two-way compare */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.side h3{font-size:18px;padding:14px 18px;color:#fff;background:var(--lagoon)}
+.side.alt h3{background:var(--ink-2)}
+.side ul{list-style:none;padding:14px 18px 6px}
+.side li{font-size:16px;line-height:1.55;padding:6px 0 6px 18px;position:relative}
+.side li::before{content:'';position:absolute;left:0;top:15px;width:7px;height:7px;border-radius:2px;background:var(--lagoon-100)}
+.side.alt li::before{background:var(--line)}
+.side .eg{font-family:var(--display);font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--line-2);padding:10px 18px 14px}
+
+/* Data tables */
+.dbt{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:22px 0}
+.dbt-cap{font-family:var(--display);font-size:15px;font-weight:700;padding:11px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.dbt-cap small{font-weight:500;color:var(--ink-3);font-size:13px}
+.dbt-scroll{overflow-x:auto}
+.dbt table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+.dbt th{text-align:left;font-weight:600;color:var(--ink-2);background:#F2F6F5;padding:10px 16px;white-space:nowrap;font-size:13px}
+.dbt td{padding:10px 16px;border-top:1px solid var(--line-2);vertical-align:top}
+.dbt th.pk{color:var(--saffron-800);background:var(--saffron-50)}
+.dbt th.fk{color:var(--indigo);background:var(--indigo-50)}
+.dbt td.pk{color:var(--saffron-800);font-weight:600;background:#FFFBEC}
+.dbt td.fk{color:var(--indigo);font-weight:600}
+.dbt td.bad{color:var(--coral-700);background:var(--coral-50)}
+.dbt.wrap td{white-space:normal;line-height:1.5}
+
+/* Vocabulary */
+.vocab{margin:26px 0}
+.word{padding:20px 0 18px 20px;border-left:3px solid var(--line);margin-bottom:6px}
+.word h3{font-size:21px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.word h3 small{font-family:var(--text);font-weight:400;font-size:14.5px;font-style:italic;color:var(--ink-3)}
+.word p{margin:0;font-size:17px}
+.word.pk{border-left-color:var(--saffron)} .word.pk h3{color:var(--saffron-800)}
+.word.fk{border-left-color:var(--indigo)} .word.fk h3{color:var(--indigo)}
+.word.rel{border-left-color:var(--lagoon)} .word.rel h3{color:var(--lagoon-700)}
+.word code.k{background:var(--saffron-50);color:var(--saffron-800)}
+.word code.f{background:var(--indigo-50);color:var(--indigo)}
+
+/* Normalization */
+.verdict{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:14.5px;padding:5px 12px;border-radius:99px;margin-top:10px}
+.verdict.bad{background:var(--coral-50);color:var(--coral-700)}
+.verdict.good{background:var(--lagoon-50);color:var(--lagoon-700)}
+.marks{list-style:none;margin:6px 0 10px}
+.marks li{font-size:16.5px;line-height:1.6;padding:6px 0 6px 30px;position:relative}
+.marks li::before{position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:12px;font-weight:800}
+.marks.bad li::before{content:'✕';background:var(--coral-50);color:var(--coral-700)}
+.marks.good li::before{content:'✓';background:var(--lagoon-50);color:var(--lagoon-700)}
+
+/* Try this */
+.try{background:var(--saffron-50);border:1px solid var(--saffron-100);border-radius:18px;padding:26px;margin:64px 0 0}
+.try h2{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
+.try > p{font-size:17px}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.reveal summary{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:15px;background:var(--saffron);color:var(--ink);padding:9px 16px;border-radius:10px}
+.reveal summary::after{content:'+';font-size:18px;line-height:1}
+.reveal[open] summary::after{content:'−'}
+.reveal[open] summary{margin-bottom:14px}
+.reveal .body p,.reveal .body li{font-size:16.5px}
+.reveal .body ul{padding-left:22px;margin-bottom:4px}
+.reveal .body li{margin-bottom:6px}
+
+/* Interview corner */
+.interview{margin-top:64px;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.iv-head{background:var(--indigo);color:#fff;padding:24px 26px}
+.iv-head h2{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.iv-head p{font-size:16.5px;line-height:1.6;color:#DCDBF6;margin:0}
+.iv-group{padding:6px 26px 14px}
+.iv-group h3{font-size:17px;color:var(--indigo);padding:18px 0 8px}
+.qa{border-top:1px solid var(--line-2)}
+.qa summary{display:grid;grid-template-columns:38px 1fr 20px;gap:10px;align-items:baseline;padding:15px 0;font-family:var(--display);font-weight:600;font-size:17px;line-height:1.4}
+.qa summary .q{font-size:14px;font-weight:700;color:var(--indigo);background:var(--indigo-50);border-radius:7px;text-align:center;padding:2px 0}
+.qa summary::after{content:'+';font-size:20px;color:var(--indigo);text-align:right}
+.qa[open] summary::after{content:'−'}
+.qa summary:hover{color:var(--indigo)}
+.qa .body{padding:0 0 16px 48px}
+.qa .body p{font-size:16.5px;margin-bottom:12px}
+.qa .body ul{padding-left:20px;margin-bottom:12px}
+.qa .body li{font-size:16.5px;margin-bottom:4px}
+.qa .dbt{margin:4px 0 14px}
+
+/* Recap */
+.recap{margin-top:64px;background:var(--ink);color:#E6EAF3;border-radius:18px;padding:30px 30px 26px}
+.recap h2{font-family:var(--display);font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;margin-bottom:16px}
+.recap ul{list-style:none}
+.recap li{font-size:16.5px;line-height:1.6;padding:8px 0 8px 32px;position:relative;border-top:1px solid rgba(255,255,255,.08)}
+.recap li:first-child{border-top:0}
+.recap li::before{content:'✓';position:absolute;left:0;top:9px;width:20px;height:20px;border-radius:50%;background:var(--saffron);color:var(--ink);font-family:var(--display);font-size:12px;font-weight:800;display:grid;place-items:center}
+.recap strong{color:#fff}
+
+/* Next */
+.next{margin-top:28px;background:var(--lagoon-50);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.next small{font-family:var(--display);font-size:14px;color:var(--lagoon-700);font-weight:600}
+.next h3{font-size:20px;margin:2px 0 4px}
+.next p{font-size:15.5px;color:var(--ink-2);margin:0}
+.btn{flex-shrink:0;font-family:var(--display);font-weight:700;font-size:15.5px;background:var(--lagoon);color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px}
+.btn:hover{background:var(--lagoon-700)}
+
+footer{border-top:1px solid var(--line);background:var(--surface);text-align:center;padding:30px 24px;font-family:var(--display);font-size:14.5px;color:var(--ink-3)}
+footer b{color:var(--ink);font-weight:700}
+
+/* ── Responsive ── */
+@media (max-width:1080px){
+  .page{grid-template-columns:minmax(0,700px)}
+  .rail{display:none}
+}
+@media (max-width:900px){
+  .hero-in{grid-template-columns:1fr;padding:48px 20px 44px;gap:32px}
+  .er{justify-self:start}
+}
+@media (max-width:640px){
+  body{font-size:17px}
+  .page{padding:40px 18px 72px}
+  .where .day{display:none}
+  .brand{font-size:15px}
+  .brand span{display:none}
+  section h2{font-size:26px}
+  .steps{grid-template-columns:1fr;gap:18px}
+  .steps::before{top:14px;bottom:14px;left:13px;right:auto;width:2px;height:auto}
+  .step{display:grid;grid-template-columns:28px 1fr;column-gap:14px}
+  .step b{margin-top:2px}
+  .step > *:not(.dot){grid-column:2}
+  .def{grid-template-columns:1fr;gap:4px}
+  .acid{grid-template-columns:1fr 1fr}
+  .reasons,.pair{grid-template-columns:1fr}
+  .qa .body{padding-left:0}
+  .next{flex-direction:column;align-items:flex-start}
+  .track,.deeper,.try{padding:20px}
+  .iv-head,.iv-group{padding-left:18px;padding-right:18px}
+}
+
+/* ── Code panels ── */
+.code{background:#16213A;border-radius:14px;margin:22px 0;overflow:hidden}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 10px 7px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--display);font-size:13px;color:#9AA6C4}
+.copy{font-family:var(--display);font-size:13px;font-weight:600;color:#CFE9E4;background:rgba(255,255,255,.08);border:0;border-radius:7px;padding:5px 11px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.code pre{margin:0;padding:16px 18px 18px;overflow-x:auto}
+.code code{background:none;color:#E6EAF3;font-size:14.5px;line-height:1.7;padding:0;border-radius:0;white-space:pre;font-family:var(--mono)}
+.code .k{color:#5EE0CB}.code .t{color:#B7B3FF}.code .s{color:#FFC94D}.code .n{color:#FF9AA0}.code .c{color:#8A96B8;font-style:italic}
+.code.out{background:var(--surface);border:1px solid var(--line)}
+.code.out .code-bar{color:var(--ink-3);border-bottom-color:var(--line)}
+.code.out code{color:var(--ink)}
+
+/* ── Prose tables ── */
+.dbt.prose table{font-family:var(--text);font-size:15.5px}
+.dbt.prose th{font-family:var(--display);font-size:13.5px}
+.dbt.prose td{white-space:normal;line-height:1.55}
+.dbt.prose td code{font-size:.85em}
+
+/* ── Diagrams ── */
+.diagram{overflow-x:auto;margin:24px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.diagram svg{display:block;min-width:620px;width:100%;height:auto}
+.diagram .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--display);font-size:13.5px;color:var(--ink-2);padding:10px 4px 0;min-width:620px}
+.diagram .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ── Family rows ── */
+.fam{display:grid;grid-template-columns:96px minmax(0,1fr);gap:22px;padding:22px 0;border-top:1px solid var(--line)}
+.fam:last-of-type{border-bottom:1px solid var(--line)}
+.fam .abbr{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:-.02em}
+.fam .abbr small{display:block;font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:0;margin-top:8px}
+.fam h3{font-size:19px;margin-bottom:4px}
+.fam p{font-size:16.5px;margin-bottom:10px}
+.fam .cmds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.fam .cmds code{font-size:13.5px}
+.fam .code{margin:12px 0 0}
+.fam > div{min-width:0}
+.fam.c1 .abbr{color:var(--lagoon)}.fam.c2 .abbr{color:var(--indigo)}.fam.c3 .abbr{color:var(--saffron-800)}.fam.c4 .abbr{color:var(--coral-700)}.fam.c5 .abbr{color:var(--ink-2)}
+
+/* ── Schema diagrams ── */
+.schema .tname{font-family:var(--display);font-weight:700;font-size:15px;fill:#fff}
+.schema .col{font-family:var(--mono);font-size:13px;fill:var(--ink)}
+.schema .pk{fill:var(--saffron-800);font-weight:600}
+.schema .fk{fill:var(--indigo);font-weight:600}
+.schema .dim{fill:var(--ink-3)}
+.schema .ln{fill:none;stroke:var(--indigo);stroke-width:2.2;stroke-linecap:round}
+
+/* ── Hero SQL card ── */
+.sqlcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 22px 10px;width:100%;max-width:520px;justify-self:end}
+.sqlcard .hd{font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink-2);margin-bottom:12px}
+.sqlline{font-family:var(--mono);font-size:16px;line-height:2.2;color:var(--ink)}
+.sqlline span{padding:4px 7px;border-radius:7px;white-space:nowrap}
+.sqlline .p1{background:var(--lagoon-100)}.sqlline .p2{background:var(--indigo-100)}.sqlline .p3{background:var(--saffron-100)}
+.reads{list-style:none;margin-top:14px}
+.reads li{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.reads li code{justify-self:start;white-space:nowrap}
+.reads li:nth-child(1) code{background:var(--lagoon-100);color:var(--lagoon-700)}
+.reads li:nth-child(2) code{background:var(--indigo-100);color:var(--indigo)}
+.reads li:nth-child(3) code{background:var(--saffron-100);color:var(--saffron-800)}
+.reads li:nth-child(4) code,.reads li:nth-child(5) code{background:var(--line-2);color:var(--ink-2)}
+.sqlcard .written{font-family:var(--mono);font-size:14.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.6}
+@media (prefers-reduced-motion:no-preference){
+  .sqlline span,.reads li{opacity:0;animation:fade .45s ease-out forwards}
+  .sqlline .p1,.reads li:nth-child(1){animation-delay:.3s}
+  .sqlline .p2,.reads li:nth-child(2){animation-delay:.75s}
+  .sqlline .p3,.reads li:nth-child(3){animation-delay:1.2s}
+  .reads li:nth-child(4){animation-delay:1.65s}
+  .reads li:nth-child(5){animation-delay:2.1s}
+}
+@media (max-width:900px){.sqlcard{justify-self:start}}
+/* ── Rail: room for two-digit section numbers ── */
+.rail a .n{min-width:16px;flex-shrink:0}
+
+/* ── Error panels ── */
+.code.err{background:var(--coral-50);border:1px solid #F4C6CA}
+.code.err .code-bar{color:var(--coral-700);border-bottom-color:#F4C6CA}
+.code.err code{color:#7A1E26;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ── Three-step build order ── */
+.steps.three{grid-template-columns:repeat(3,1fr);margin:26px 0}
+.steps.three .step p code{font-size:13px}
+.steps.five{grid-template-columns:repeat(5,1fr);margin:26px 0}
+@media (max-width:640px){.steps.three,.steps.five{grid-template-columns:1fr}}
+@media (max-width:640px){.fam{grid-template-columns:minmax(0,1fr);gap:6px}.reads li{grid-template-columns:1fr;gap:4px}.sqlline{font-size:14.5px}}
+</style><style>section h2{overflow-wrap:anywhere;min-width:0}.page{grid-auto-columns:minmax(0,1fr)}.code.out code{white-space:pre}.sqlline .p1,.sqlline .p2,.sqlline .p3{display:inline-block;margin-right:4px}
+article h4{font-family:var(--display);margin:22px 0 8px}article h3{margin:30px 0 12px}article ul,article ol:not(.steps){padding-left:24px;margin-bottom:18px}article li{margin-bottom:5px}
+.note>ul:last-child{margin-bottom:0}article pre{max-width:100%}.reads li{grid-template-columns:190px 1fr}@media (max-width:640px){.reads li{grid-template-columns:1fr}}</style></head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="#top">Python Programming <span>for Analysts</span></a><div class="where"><span class="day">Day 19 of 20</span><span class="part-pill">Real projects</span></div></div><div id="progress"></div></header>
+<div class="hero" id="top"><div class="hero-in"><div><h1>Writing reliable code</h1><p class="hero-sub">Type hints, docstrings, logging, testing and debugging.</p><div class="facts"><span class="fact">26 minute read</span><span class="fact hl">Includes interview practice</span></div></div><div class="sqlcard"><div class="hd">A typed signature</div><div class="sqlline"><span class="p1">def net(price: float,</span><span class="p2">rate: float = 0.1)</span><span class="p3">-&gt; float:</span></div><ul class="reads"><li><code>def net(price: float,</code><span>Expected input type</span></li><li><code>rate: float = 0.1)</code><span>Type with a default</span></li><li><code>-&gt; float:</code><span>What comes back</span></li></ul><p class="written" style="margin:8px 0 12px">def net(price: float, rate: float = 0.1) -&gt; float:</p></div></div></div>
+<div class="page"><nav aria-label="In this lesson" class="rail"><h2>In this lesson</h2><ol><li><a href="#s1"><span class="n">1</span>Type hints</a></li><li><a href="#s2"><span class="n">2</span>A tool that does check</a></li><li><a href="#s3"><span class="n">3</span>Docstrings</a></li><li><a href="#s4"><span class="n">4</span>Logging</a></li><li><a href="#s5"><span class="n">5</span>assert, and the flag that deletes it</a></li><li><a href="#s6"><span class="n">6</span>Testing with pytest</a></li><li><a href="#s7"><span class="n">7</span>When it breaks anyway</a></li><li><a href="#s8"><span class="n">8</span>PEP 8, briefly</a></li><li><a href="#s9"><span class="n">9</span>Common mistakes</a></li><li><a href="#s10"><span class="n">10</span>Summary: reliability cheat sheet</a></li><li class="gap"></li><li><a href="#try"><span class="n"></span>Try this</a></li><li><a href="#interview"><span class="n"></span>Interview corner</a></li><li><a href="#recap"><span class="n"></span>Quick recap</a></li></ol></nav>
+<article><p class="lede">Code that works once is a start. Code you can trust is documented, checked and tested.</p>
+<p>Chapters 17 and 18 wrote code that depends on someone else's server being up, sending back what it sent last week, and keeping its HTML the way it was. That's exactly the kind of code that breaks while you're asleep, and that you'll least enjoy debugging six months from now.</p>
+<p>This chapter covers four things that help, and none of them are about making the program work. It already works. They're about what happens next:</p>
+<ul>
+<li><strong>Saying what you mean</strong>, with type hints and docstrings, so the next person reading your code doesn't have to guess. That person is usually you.</li>
+<li><strong>Saying what happened</strong>, with <code>logging</code> instead of <code>print</code>, so a failure in the middle of the night leaves evidence behind.</li>
+<li><strong>Proving it works</strong>, with tests, so a change you make in March doesn't quietly break something you wrote in January.</li>
+<li><strong>Finding out why</strong>, by reading tracebacks properly and using a debugger.</li>
+</ul>
+<p>Chapter 9 introduced <code>assert</code> and <code>logging</code> and said this chapter would cover them properly. Here's the rest of the story.</p>
+<p><strong>What we'll learn:</strong></p>
+<ol>
+<li>Type hints, and the fact that Python ignores them</li>
+<li>Running a type checker, which doesn't</li>
+<li>Docstrings, and what belongs in one</li>
+<li><code>logging</code>: levels, loggers, and why <code>print</code> isn't enough</li>
+<li><code>assert</code> versus real validation, and the flag that deletes your asserts</li>
+<li><code>pytest</code>: writing tests, running them, reading a failure</li>
+<li>Reading a traceback, and <code>breakpoint()</code></li>
+<li>PEP 8, briefly</li>
+</ol>
+<h3>Setting up</h3>
+<p>This chapter writes a few small files and tests them, so it needs a folder to work in. <code>shutil.rmtree</code> deletes anything left over from a previous run, which keeps the output the same every time.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> os
+<span class="k">import</span> shutil
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+shutil.rmtree(<span class="s">"</span><span class="s">reliable_demo</span><span class="s">"</span>, ignore_errors=<span class="k">True</span>)
+os.makedirs(<span class="s">"</span><span class="s">reliable_demo</span><span class="s">"</span>, exist_ok=<span class="k">True</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">working in</span><span class="s">"</span>, Path(<span class="s">"</span><span class="s">reliable_demo</span><span class="s">"</span>).resolve().name)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>working in reliable_demo</code></pre></div>
+
+<section id="s1"><h2><span class="n">1</span>Type hints</h2>
+<p>A type hint says what a function expects and what it gives back. It goes after a colon for each argument, and after an arrow for the return value:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">average</span>(numbers: <span class="t">list</span>[<span class="t">float</span>]) -&gt; <span class="t">float</span>:
+    <span class="k">return</span> <span class="t">sum</span>(numbers) / <span class="t">len</span>(numbers)</code></pre></div>
+<p>Apart from the fields of chapter 15's dataclass, everything in this course has been written without them, and it all ran fine. So what are they for?</p>
+<h3>Python doesn't check them</h3>
+<p>This is the first thing to understand, and it surprises a lot of people:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">average</span>(numbers: <span class="t">list</span>[<span class="t">float</span>]) -&gt; <span class="t">float</span>:
+    <span class="k">return</span> <span class="t">sum</span>(numbers) / <span class="t">len</span>(numbers)
+
+
+<span class="t">print</span>(average([<span class="n">10.0</span>, <span class="n">20.0</span>, <span class="n">30.0</span>]))
+<span class="t">print</span>(average([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]))                   <span class="c"># ints, not floats. Fine.</span>
+<span class="t">print</span>(average((<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>)))                   <span class="c"># a tuple, not a list. Also fine.</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>20.0
+2.0
+5.0</code></pre></div>
+<p>None of those match the hint, and Python didn't care. Type hints are <strong>not checked when the code runs</strong>. Python stores them on the function and otherwise ignores them:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(average.__annotations__)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>{'numbers': list[float], 'return': &lt;class 'float'&gt;}</code></pre></div>
+<p>So a type hint isn't a safety net. It's two other things.</p>
+<p><strong>It's documentation that stays up to date.</strong> A comment saying &quot;pass a list of floats&quot; goes stale the moment someone changes the function. A hint sits right in the function's first line, where the change happens.</p>
+<p><strong>It can be checked by a tool.</strong> That's the next section, and the main reason hints are worth writing.</p>
+<h3>The hints you'll actually see</h3>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Hint</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x: int</code></td>
+<td>an integer</td>
+</tr>
+<tr>
+<td><code>x: str</code></td>
+<td>a string</td>
+</tr>
+<tr>
+<td><code>x: list[int]</code></td>
+<td>a list of integers</td>
+</tr>
+<tr>
+<td><code>x: dict[str, float]</code></td>
+<td>a dict with string keys and float values</td>
+</tr>
+<tr>
+<td><code>x: tuple[str, int]</code></td>
+<td>a tuple of exactly those two</td>
+</tr>
+<tr>
+<td><code>x: str | None</code></td>
+<td>a string, or <code>None</code></td>
+</tr>
+<tr>
+<td><code>x: list[dict[str, str]]</code></td>
+<td>nesting works</td>
+</tr>
+<tr>
+<td><code>-&gt; None</code></td>
+<td>returns nothing useful</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><code>str | None</code> (Python 3.10 and later) is the one you'll see most, because it describes every function that might not find what it was looking for. Chapter 18's <code>text_of</code> is exactly that kind of function, so here it is with hints:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> bs4 <span class="k">import</span> BeautifulSoup
+
+
+<span class="k">def</span> <span class="t">text_of</span>(parent, selector: <span class="t">str</span>, default: <span class="t">str</span> | <span class="k">None</span> = <span class="k">None</span>) -&gt; <span class="t">str</span> | <span class="k">None</span>:
+    found = parent.select_one(selector)
+    <span class="k">return</span> found.get_text(strip=<span class="k">True</span>) <span class="k">if</span> found <span class="k">else</span> default
+
+
+soup = BeautifulSoup(Path(<span class="s">"</span><span class="s">sample_data/shop_page_2.html</span><span class="s">"</span>).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>),
+                     <span class="s">"</span><span class="s">html.parser</span><span class="s">"</span>)
+article = soup.select(<span class="s">"</span><span class="s">article.product</span><span class="s">"</span>)[<span class="n">1</span>]
+
+<span class="t">print</span>(<span class="t">repr</span>(text_of(article, <span class="s">"</span><span class="s">h3 a</span><span class="s">"</span>)))
+<span class="t">print</span>(<span class="t">repr</span>(text_of(article, <span class="s">"</span><span class="s">p.price</span><span class="s">"</span>)))
+<span class="t">print</span>(<span class="t">repr</span>(text_of(article, <span class="s">"</span><span class="s">p.price</span><span class="s">"</span>, default=<span class="s">"</span><span class="s">"</span>)))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>'Effective Pandas'
+None
+''</code></pre></div>
+<p>The first line of the function now tells you what the output already showed: this function can give you <code>None</code>, so check for it. That's the whole point.</p>
+<p><code>parent</code> has no hint, on purpose. Its type is a BeautifulSoup <code>Tag</code>, and naming it would mean importing a class just for the hint. Hints are optional, and you can add them to some arguments and not others. Add them where they help. In older code you'll often see <code>Optional[float]</code> (imported from the <code>typing</code> module), which is the older way of writing <code>float | None</code>.</p>
+
+</section>
+<section id="s2"><h2><span class="n">2</span>A tool that does check</h2>
+<p><code>mypy</code> reads the hints and reports the places where they don't add up, without running anything.</p>
+<p>To try it we need real files. <code>%%writefile</code> at the top of a cell saves the cell's contents to a file instead of running it, as in chapter 11. Here's a file with two real mistakes in it:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile reliable_demo/prices.py
+<span class="s">"""Turning scraped price text into numbers."""</span>
+<span class="k">import</span> re
+
+
+<span class="k">def</span> <span class="t">to_price</span>(text: <span class="t">str</span>) -&gt; <span class="t">float</span> | <span class="k">None</span>:
+    <span class="s">"""Return the number in a price string, or None if there is not one."""</span>
+    digits = re.sub(<span class="s">r</span><span class="s">"</span><span class="s">[^</span><span class="s">\</span><span class="s">d.]</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>, text <span class="k">or</span> <span class="s">"</span><span class="s">"</span>)
+    <span class="k">return</span> <span class="t">float</span>(digits) <span class="k">if</span> digits <span class="k">else</span> <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="t">total</span>(prices: <span class="t">list</span>[<span class="t">float</span>]) -&gt; <span class="t">float</span>:
+    <span class="s">"""Add up a list of prices."""</span>
+    <span class="k">return</span> <span class="t">sum</span>(prices)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing reliable_demo/prices.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile reliable_demo/uses_prices.py
+<span class="k">from</span> prices <span class="k">import</span> to_price, total
+
+total([<span class="s">"</span><span class="s">12.50</span><span class="s">"</span>, <span class="s">"</span><span class="s">8.00</span><span class="s">"</span>])                <span class="c"># strings, not floats</span>
+count: <span class="t">int</span> = to_price(<span class="s">"</span><span class="s">£12.50</span><span class="s">"</span>)         <span class="c"># to_price can return None, and a float</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing reliable_demo/uses_prices.py</code></pre></div>
+<p><code>mypy</code> is a command-line tool, so the next cell runs it with <code>subprocess.run</code>, which runs a terminal command from Python and captures what it prints. <code>sys.executable</code> (chapter 11) makes sure it uses the same Python as this notebook:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> subprocess
+<span class="k">import</span> sys
+
+result = subprocess.run(
+    [sys.executable, <span class="s">"</span><span class="s">-m</span><span class="s">"</span>, <span class="s">"</span><span class="s">mypy</span><span class="s">"</span>, <span class="s">"</span><span class="s">uses_prices.py</span><span class="s">"</span>,
+     <span class="s">"</span><span class="s">--no-color-output</span><span class="s">"</span>, <span class="s">"</span><span class="s">--no-error-summary</span><span class="s">"</span>],
+    cwd=<span class="s">"</span><span class="s">reliable_demo</span><span class="s">"</span>, capture_output=<span class="k">True</span>, text=<span class="k">True</span>)
+
+<span class="t">print</span>(result.stdout <span class="k">or</span> <span class="s">"</span><span class="s">(mypy found nothing)</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>uses_prices.py:3: error: List item 0 has incompatible type "str"; expected "float"  [list-item]
+uses_prices.py:3: error: List item 1 has incompatible type "str"; expected "float"  [list-item]
+uses_prices.py:4: error: Incompatible types in assignment (expression has type "float | None", variable has type "int")  [assignment]</code></pre></div>
+<p>Two mistakes, reported as three errors because the first bad call has two bad items in its list. <code>mypy</code> found both without running the file.</p>
+<p>If you did run it, the first one would crash inside <code>sum</code> when it tried to add up strings. The second wouldn't crash at all: <code>count</code> would quietly hold a float, or <code>None</code> if the price were missing, until something later tried to do maths with it. That's exactly the bug chapter 18's missing price would cause.</p>
+<p>You run <code>mypy</code> the same way you run tests: from the terminal, or automatically before every commit. It's already in this course's <code>requirements.txt</code>:</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>python3 -m pip install mypy         <span class="c"># if you haven't installed requirements.txt
+</span>mypy your_package/</code></pre></div>
+<p>Hints are optional, and you can add as many or as few as you like. Add them to the functions other code calls, skip them in a three-line script, and don't let anyone tell you it's all or nothing.</p>
+
+</section>
+<section id="s3"><h2><span class="n">3</span>Docstrings</h2>
+<p>You met docstrings in chapter 13: a string as the first statement of a function, class or module. Python stores it, <code>help()</code> prints it, and code editors show it when you hover over the name.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> re
+
+
+<span class="k">def</span> <span class="t">to_price</span>(text: <span class="t">str</span>) -&gt; <span class="t">float</span> | <span class="k">None</span>:
+    <span class="s">"""Return the number in a price string, or None if there is not one.
+
+    Strips currency symbols, spaces and thousands separators, so
+    "£1,299.00" becomes 1299.0 and "free" becomes None.
+    """</span>
+    digits = re.sub(<span class="s">r</span><span class="s">"</span><span class="s">[^</span><span class="s">\</span><span class="s">d.]</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>, text <span class="k">or</span> <span class="s">"</span><span class="s">"</span>)
+    <span class="k">return</span> <span class="t">float</span>(digits) <span class="k">if</span> digits <span class="k">else</span> <span class="k">None</span>
+
+
+<span class="t">print</span>(to_price.__doc__.splitlines()[<span class="n">0</span>])
+<span class="t">print</span>()
+help(to_price)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Return the number in a price string, or None if there is not one.
+
+Help on function to_price in module __main__:
+
+to_price(text: str) -&gt; float | None
+    Return the number in a price string, or None if there is not one.
+
+    Strips currency symbols, spaces and thousands separators, so
+    "£1,299.00" becomes 1299.0 and "free" becomes None.</code></pre></div>
+<p>The first line is a one-sentence summary, written as a command: &quot;Return the number&quot;, not &quot;This function returns the number&quot;. Then a blank line, then anything a caller needs to know that the function's first line doesn't already say.</p>
+<p>What belongs in one, and what doesn't:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Put in</th>
+<th>Leave out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What it returns, including the surprising cases</td>
+<td>The types, if you have written hints</td>
+</tr>
+<tr>
+<td>What it raises, and when</td>
+<td>A restatement of the function name</td>
+</tr>
+<tr>
+<td>Units, formats, assumptions</td>
+<td>How it works internally</td>
+</tr>
+<tr>
+<td>An example, if the call is not obvious</td>
+<td>Change history, which git already has</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>A docstring that says <code>&quot;&quot;&quot;Converts text to price.&quot;&quot;&quot;</code> above <code>def to_price(text)</code> adds nothing. <code>&quot;&quot;&quot;...or None if there is not one.&quot;&quot;&quot;</code> tells the caller something they really needed to know.</p>
+
+</section>
+<section id="s4"><h2><span class="n">4</span>Logging</h2>
+<p>Chapter 9 introduced the <code>logging</code> module and <code>logger.exception()</code>. Here's the fuller picture, starting with why <code>print</code> isn't enough. It's fine in a notebook, but wrong for anything that runs without you watching:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>print</code></th>
+<th><code>logging</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Turn it off without editing code</td>
+<td>No</td>
+<td>Yes, by level</td>
+</tr>
+<tr>
+<td>Say how important a message is</td>
+<td>No</td>
+<td>Five levels</td>
+</tr>
+<tr>
+<td>Say where it came from</td>
+<td>No</td>
+<td>Logger name, usually the module</td>
+</tr>
+<tr>
+<td>Send it to a file as well as the screen</td>
+<td>No</td>
+<td>Yes, several places at once</td>
+</tr>
+<tr>
+<td>Timestamps</td>
+<td>You write them yourself</td>
+<td>Built in</td>
+</tr>
+</tbody>
+</table></div></div>
+<h3>The five levels</h3>
+<p>They exist so you can turn the volume down without deleting anything.</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DEBUG</code></td>
+<td>detail you want while developing</td>
+</tr>
+<tr>
+<td><code>INFO</code></td>
+<td>normal progress worth recording</td>
+</tr>
+<tr>
+<td><code>WARNING</code></td>
+<td>something unexpected, but it carried on</td>
+</tr>
+<tr>
+<td><code>ERROR</code></td>
+<td>it failed and gave up on this piece of work</td>
+</tr>
+<tr>
+<td><code>CRITICAL</code></td>
+<td>the program cannot continue</td>
+</tr>
+</tbody>
+</table></div></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> logging
+<span class="k">import</span> sys
+
+logger = logging.getLogger(<span class="s">"</span><span class="s">shop.scraper</span><span class="s">"</span>)          <span class="c"># a name, usually __name__</span>
+logger.setLevel(logging.DEBUG)
+logger.handlers.clear()                             <span class="c"># so re-running this cell is clean</span>
+
+handler = logging.StreamHandler(sys.stdout)
+handler.setFormatter(logging.Formatter(<span class="s">"</span><span class="s">%(levelname)-8s</span><span class="s"> </span><span class="s">%(name)s</span><span class="s"> | </span><span class="s">%(message)s</span><span class="s">"</span>))
+logger.addHandler(handler)
+logger.propagate = <span class="k">False</span>
+
+logger.debug(<span class="s">"</span><span class="s">parsed 3 products from page 1</span><span class="s">"</span>)
+logger.info(<span class="s">"</span><span class="s">page 1 of 3 done</span><span class="s">"</span>)
+logger.warning(<span class="s">"</span><span class="s">no price for sku 9781098139482</span><span class="s">"</span>)
+logger.error(<span class="s">"</span><span class="s">page 4 returned 500, giving up on it</span><span class="s">"</span>)
+logger.critical(<span class="s">"</span><span class="s">no pages could be fetched at all</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>DEBUG    shop.scraper | parsed 3 products from page 1
+INFO     shop.scraper | page 1 of 3 done
+WARNING  shop.scraper | no price for sku 9781098139482
+ERROR    shop.scraper | page 4 returned 500, giving up on it
+CRITICAL shop.scraper | no pages could be fetched at all</code></pre></div>
+<p>The setup has a few pieces:</p>
+<ul>
+<li><code>%(levelname)-8s</code>, <code>%(name)s</code> and <code>%(message)s</code> are logging's own fill-in-the-blank codes. <code>-8</code> pads the level name to 8 characters so the lines line up.</li>
+<li><code>logger.propagate = False</code> stops the message also being passed up to Python's main logger, which would print it a second time.</li>
+<li>In a real script, the format would start with <code>%(asctime)s</code> for a timestamp. This notebook leaves it out so the output is the same every time it runs.</li>
+</ul>
+<h3>Turning the volume down</h3>
+<p>The level works as a threshold. Raise it, and the less important messages disappear without any code changing:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>logger.setLevel(logging.WARNING)
+
+logger.debug(<span class="s">"</span><span class="s">parsed 3 products from page 1</span><span class="s">"</span>)       <span class="c"># gone</span>
+logger.info(<span class="s">"</span><span class="s">page 1 of 3 done</span><span class="s">"</span>)                     <span class="c"># gone</span>
+logger.warning(<span class="s">"</span><span class="s">no price for sku 9781098139482</span><span class="s">"</span>)
+logger.error(<span class="s">"</span><span class="s">page 4 returned 500, giving up on it</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">only two of the four messages got through</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>WARNING  shop.scraper | no price for sku 9781098139482
+ERROR    shop.scraper | page 4 returned 500, giving up on it
+
+only two of the four messages got through</code></pre></div>
+<p>This is the whole argument in one cell. Every <code>print</code> you've ever deleted before sharing your code could have been a <code>logger.debug</code> you left in.</p>
+<h3>One logger per module</h3>
+<p>The usual line at the top of a module is:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>logger = logging.getLogger(__name__)</code></pre></div>
+<p><code>__name__</code> is the module's name, from chapter 11. In a package called <code>shop</code>, <code>shop/scraper.py</code> gets a logger called <code>shop.scraper</code>. Loggers form a family tree based on those dotted names, so you can quieten the whole package with one call on <code>shop</code>, or turn up just the scraper.</p>
+<h3>Logging an exception</h3>
+<p>As chapter 9 showed, <code>logger.exception()</code> inside an <code>except</code> block records your message <strong>and</strong> the traceback. It's one of the most useful calls in the module:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>logger.setLevel(logging.DEBUG)
+
+
+<span class="k">def</span> <span class="t">parse_row</span>(row):
+    <span class="k">return</span> <span class="t">float</span>(row[<span class="s">"</span><span class="s">price</span><span class="s">"</span>])
+
+
+<span class="k">try</span>:
+    parse_row({<span class="s">"</span><span class="s">price</span><span class="s">"</span>: <span class="s">"</span><span class="s">not a number</span><span class="s">"</span>})
+<span class="k">except</span> <span class="t">ValueError</span>:
+    logger.exception(<span class="s">"</span><span class="s">could not parse row 12</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>ERROR    shop.scraper | could not parse row 12
+Traceback (most recent call last):
+  File "/var/folders/6t/w0q7sf4n28n8p23_b3rqs2x80000gn/T/ipykernel_58214/1405366784.py", line 9, in &lt;module&gt;
+    parse_row({"price": "not a number"})
+  File "/var/folders/6t/w0q7sf4n28n8p23_b3rqs2x80000gn/T/ipykernel_58214/1405366784.py", line 5, in parse_row
+    return float(row["price"])
+           ^^^^^^^^^^^^^^^^^^^
+ValueError: could not convert string to float: 'not a number'</code></pre></div>
+<p>The traceback is in the log, and the program carried on. (The file name in it is the temporary one Jupyter gives each notebook cell, which is why this is one of the few cells whose output isn't checked for reproducibility.) Compare that with <code>except ValueError: pass</code>, which chapter 9 warned leaves no evidence at all, or with <code>print(&quot;error!&quot;)</code>, which tells you nothing you can act on.</p>
+<h3>Setting it up in a script</h3>
+<p>The setup above shows each piece separately. A real script calls <code>basicConfig</code> once, at the start, and every module's logger then feeds into it (chapter 9 showed this too):</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    <span class="t">format</span>=<span class="s">"</span><span class="s">%(asctime)s</span><span class="s"> </span><span class="s">%(levelname)-8s</span><span class="s"> </span><span class="s">%(name)s</span><span class="s"> | </span><span class="s">%(message)s</span><span class="s">"</span>,
+    handlers=[logging.FileHandler(<span class="s">"</span><span class="s">scraper.log</span><span class="s">"</span>),
+              logging.StreamHandler()],          <span class="c"># file and screen</span>
+)</code></pre></div>
+<p>Two rules worth following from the start. <strong>Never log a secret</strong>, because logs get copied, emailed and sent to other services. Chapter 17 said the same about API keys. And <strong>log the values you'll want later</strong>, not just the fact that something failed. Logging uses <code>%s</code> as a placeholder: <code>logger.warning(&quot;no price for sku %s&quot;, sku)</code> puts the actual sku into the message. That's useful. <code>&quot;parse failed&quot;</code> on its own isn't.</p>
+
+</section>
+<section id="s5"><h2><span class="n">5</span>assert, and the flag that deletes it</h2>
+<p>Chapter 9 explained <code>assert</code>, and its rule: use it for things you believe are true, never for checking input. Here's a quick reminder of how it works:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">average_price</span>(prices):
+    <span class="k">assert</span> prices, <span class="s">"</span><span class="s">average_price got an empty list</span><span class="s">"</span>
+    <span class="k">return</span> <span class="t">sum</span>(prices) / <span class="t">len</span>(prices)
+
+
+<span class="t">print</span>(average_price([<span class="n">10.0</span>, <span class="n">20.0</span>]))
+
+<span class="k">try</span>:
+    average_price([])
+<span class="k">except</span> <span class="t">AssertionError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">AssertionError:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>15.0
+AssertionError: average_price got an empty list</code></pre></div>
+<p>That looks like a perfectly good way to check input. Chapter 9 said it isn't, because of one flag, and promised to show you. Here it is.</p>
+<p>Running Python with <code>-O</code> (for &quot;optimise&quot;) <strong>removes every assert statement</strong> from the code before it runs. It doesn't skip them, it deletes them. Here's a function whose only protection is an assert:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile reliable_demo/guard.py
+<span class="k">def</span> <span class="t">withdraw</span>(balance, amount):
+    <span class="k">assert</span> amount &gt; <span class="n">0</span>, <span class="s">"</span><span class="s">amount must be positive</span><span class="s">"</span>
+    <span class="k">return</span> balance - amount
+
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">balance after withdrawing -50:</span><span class="s">"</span>, withdraw(<span class="n">100</span>, -<span class="n">50</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing reliable_demo/guard.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">for</span> flags <span class="k">in</span> ([], [<span class="s">"</span><span class="s">-O</span><span class="s">"</span>]):
+    result = subprocess.run([sys.executable, *flags, <span class="s">"</span><span class="s">guard.py</span><span class="s">"</span>],
+                            cwd=<span class="s">"</span><span class="s">reliable_demo</span><span class="s">"</span>, capture_output=<span class="k">True</span>, text=<span class="k">True</span>)
+    label = <span class="s">"</span><span class="s">python3 </span><span class="s">"</span> + <span class="s">"</span><span class="s"> </span><span class="s">"</span>.join(flags) <span class="k">if</span> flags <span class="k">else</span> <span class="s">"</span><span class="s">python3</span><span class="s">"</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>label<span class="s">:</span><span class="s">&lt;12</span><span class="s">}</span><span class="s"> -&gt;</span><span class="s">"</span>, (result.stdout <span class="k">or</span> result.stderr).strip().splitlines()[-<span class="n">1</span>])</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>python3      -&gt; AssertionError: amount must be positive
+python3 -O   -&gt; balance after withdrawing -50: 150</code></pre></div>
+<p>Without the flag, the guard works. With it, withdrawing minus fifty <strong>increases the balance to 150</strong>, and nothing complains. You might never use <code>-O</code> yourself, but you don't always control how your code gets run, and some setups switch it on for a small speed boost.</p>
+<p>So the rule is:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Use</th>
+<th>For</th>
+<th>Because</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>assert</code></td>
+<td>things you believe are already true</td>
+<td>it documents an assumption, and may vanish</td>
+</tr>
+<tr>
+<td><code>raise ValueError</code></td>
+<td>checking input from a user, a file, or a network</td>
+<td>it always runs</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Here's the same function, written properly:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">withdraw</span>(balance: <span class="t">float</span>, amount: <span class="t">float</span>) -&gt; <span class="t">float</span>:
+    <span class="k">if</span> amount &lt;= <span class="n">0</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="s">f</span><span class="s">"</span><span class="s">amount must be positive, got </span><span class="s">{</span>amount<span class="s">}</span><span class="s">"</span>)
+    <span class="k">return</span> balance - amount
+
+
+<span class="k">try</span>:
+    withdraw(<span class="n">100</span>, -<span class="n">50</span>)
+<span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">ValueError:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>ValueError: amount must be positive, got -50</code></pre></div>
+<p>Where <code>assert</code> does belong is inside tests, which is the next section, and as an internal check on something you've already validated.</p>
+
+</section>
+<section id="s6"><h2><span class="n">6</span>Testing with pytest</h2>
+<p>A test is a small function that runs your code and checks the answer. <code>pytest</code> finds your tests and runs them for you.</p>
+<p>Its naming rules are the whole setup: files named <code>test_*.py</code>, functions named <code>test_*</code>, and a plain <code>assert</code> for each check. There's no class to inherit from and nothing to register.</p>
+<p>Here's a test file for the <code>prices.py</code> we wrote in section 2:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile reliable_demo/test_prices.py
+<span class="s">"""Tests for prices.py. Run with: pytest"""</span>
+<span class="k">from</span> prices <span class="k">import</span> to_price
+
+
+<span class="k">def</span> <span class="t">test_plain_number</span>():
+    <span class="k">assert</span> to_price(<span class="s">"</span><span class="s">12.50</span><span class="s">"</span>) == <span class="n">12.50</span>
+
+
+<span class="k">def</span> <span class="t">test_strips_currency_and_separators</span>():
+    <span class="k">assert</span> to_price(<span class="s">"</span><span class="s">£1,299.00</span><span class="s">"</span>) == <span class="n">1299.0</span>
+
+
+<span class="k">def</span> <span class="t">test_missing_price_is_none</span>():
+    <span class="k">assert</span> to_price(<span class="s">"</span><span class="s">"</span>) <span class="k">is</span> <span class="k">None</span>
+    <span class="k">assert</span> to_price(<span class="s">"</span><span class="s">free</span><span class="s">"</span>) <span class="k">is</span> <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="t">test_none_input_is_none</span>():
+    <span class="k">assert</span> to_price(<span class="k">None</span>) <span class="k">is</span> <span class="k">None</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing reliable_demo/test_prices.py</code></pre></div>
+<p>Now let's run it. The helper below runs <code>pytest</code> the same way you would in a terminal. <code>-p no:cacheprovider</code> stops it leaving a cache folder behind. <code>pytest</code> also prints how long it took, which changes every run, so the helper hides that one number to keep the output stable.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> re
+
+
+<span class="k">def</span> <span class="t">run_pytest</span>(*args):
+    result = subprocess.run([sys.executable, <span class="s">"</span><span class="s">-m</span><span class="s">"</span>, <span class="s">"</span><span class="s">pytest</span><span class="s">"</span>,
+                             <span class="s">"</span><span class="s">--no-header</span><span class="s">"</span>, <span class="s">"</span><span class="s">--color=no</span><span class="s">"</span>,
+                             <span class="s">"</span><span class="s">-p</span><span class="s">"</span>, <span class="s">"</span><span class="s">no:cacheprovider</span><span class="s">"</span>, *args],
+                            cwd=<span class="s">"</span><span class="s">reliable_demo</span><span class="s">"</span>, capture_output=<span class="k">True</span>, text=<span class="k">True</span>,
+                            env={**os.environ, <span class="s">"</span><span class="s">COLUMNS</span><span class="s">"</span>: <span class="s">"</span><span class="s">80</span><span class="s">"</span>})
+    <span class="c"># the duration is different every run, so blank it out</span>
+    <span class="t">print</span>(re.sub(<span class="s">r</span><span class="s">"</span><span class="s">in </span><span class="s">\</span><span class="s">d+</span><span class="s">\</span><span class="s">.</span><span class="s">\</span><span class="s">d+s</span><span class="s">"</span>, <span class="s">"</span><span class="s">in Xs</span><span class="s">"</span>, result.stdout))
+
+
+run_pytest(<span class="s">"</span><span class="s">test_prices.py</span><span class="s">"</span>, <span class="s">"</span><span class="s">-q</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>....                                                                     [100%]
+4 passed in Xs</code></pre></div>
+<p>Four dots, four passing tests. In a terminal, that's just:</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>pytest</code></pre></div>
+<h3>Reading a failure</h3>
+<p>A passing test doesn't tell you much. A failing one is where the useful output is, so here's a test with a wrong expectation in it:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile reliable_demo/test_broken.py
+<span class="k">from</span> prices <span class="k">import</span> to_price, total
+
+
+<span class="k">def</span> <span class="t">test_total_of_two_prices</span>():
+    <span class="k">assert</span> total([<span class="n">12.50</span>, <span class="n">8.00</span>]) == <span class="n">20.50</span>
+
+
+<span class="k">def</span> <span class="t">test_price_keeps_the_pence</span>():
+    <span class="k">assert</span> to_price(<span class="s">"</span><span class="s">£19.99</span><span class="s">"</span>) == <span class="n">19.0</span>        <span class="c"># wrong on purpose</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing reliable_demo/test_broken.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>run_pytest(<span class="s">"</span><span class="s">test_broken.py</span><span class="s">"</span>, <span class="s">"</span><span class="s">-q</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>.F                                                                       [100%]
+=================================== FAILURES ===================================
+__________________________ test_price_keeps_the_pence __________________________
+
+    def test_price_keeps_the_pence():
+&gt;       assert to_price("£19.99") == 19.0        # wrong on purpose
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 19.99 == 19.0
+E        +  where 19.99 = to_price('£19.99')
+
+test_broken.py:9: AssertionError
+=========================== short test summary info ============================
+FAILED test_broken.py::test_price_keeps_the_pence - AssertionError: assert 19...
+1 failed, 1 passed in Xs</code></pre></div>
+<p><code>pytest</code> shows the line that failed, then the values on both sides: <code>assert 19.99 == 19.0</code>. That's a big reason people use <code>pytest</code>, and all it needs is a plain <code>assert</code>.</p>
+<h3>Testing that something raises an error</h3>
+<p>The other half of testing is checking that bad input gets rejected. A test file can only import functions that live in a <code>.py</code> file, so section 5's checked <code>withdraw</code> gets a file of its own first.</p>
+<p>Then <code>pytest.raises</code> works as a context manager, from chapter 14:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile reliable_demo/banking.py
+<span class="s">"""The validated withdraw from section 5, in a module so it can be tested."""</span>
+
+
+<span class="k">def</span> <span class="t">withdraw</span>(balance: <span class="t">float</span>, amount: <span class="t">float</span>) -&gt; <span class="t">float</span>:
+    <span class="s">"""Return the balance after withdrawing amount.
+
+    Raises:
+        ValueError: if amount is zero or negative.
+    """</span>
+    <span class="k">if</span> amount &lt;= <span class="n">0</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="s">f</span><span class="s">"</span><span class="s">amount must be positive, got </span><span class="s">{</span>amount<span class="s">}</span><span class="s">"</span>)
+    <span class="k">return</span> balance - amount</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing reliable_demo/banking.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile reliable_demo/test_raises.py
+<span class="k">import</span> pytest
+
+<span class="k">from</span> banking <span class="k">import</span> withdraw
+
+
+<span class="k">def</span> <span class="t">test_rejects_a_negative_amount</span>():
+    <span class="k">with</span> pytest.raises(<span class="t">ValueError</span>):
+        withdraw(<span class="n">100</span>, -<span class="n">50</span>)
+
+
+<span class="k">def</span> <span class="t">test_says_what_was_wrong</span>():
+    <span class="k">with</span> pytest.raises(<span class="t">ValueError</span>, match=<span class="s">"</span><span class="s">must be positive</span><span class="s">"</span>):
+        withdraw(<span class="n">100</span>, <span class="n">0</span>)
+
+
+<span class="k">def</span> <span class="t">test_a_normal_withdrawal_works</span>():
+    <span class="k">assert</span> withdraw(<span class="n">100</span>, <span class="n">30</span>) == <span class="n">70</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing reliable_demo/test_raises.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>run_pytest(<span class="s">"</span><span class="s">test_raises.py</span><span class="s">"</span>, <span class="s">"</span><span class="s">-q</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>...                                                                      [100%]
+3 passed in Xs</code></pre></div>
+<p>These tests pass when the error <em>is</em> raised, and fail when it isn't. That's the opposite of everywhere else in this course.</p>
+<h3>One test, many cases</h3>
+<p>Writing the same test five times with different numbers is a quick way to get bored of testing. <code>@pytest.mark.parametrize</code> is a decorator (chapter 13) that runs one test once for each case:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile reliable_demo/test_many.py
+<span class="k">import</span> pytest
+
+<span class="k">from</span> prices <span class="k">import</span> to_price
+
+
+<span class="t">@pytest</span>.mark.parametrize(<span class="s">"</span><span class="s">text, expected</span><span class="s">"</span>, [
+    (<span class="s">"</span><span class="s">12.50</span><span class="s">"</span>, <span class="n">12.50</span>),
+    (<span class="s">"</span><span class="s">£12.50</span><span class="s">"</span>, <span class="n">12.50</span>),
+    (<span class="s">"</span><span class="s">  12.50  </span><span class="s">"</span>, <span class="n">12.50</span>),
+    (<span class="s">"</span><span class="s">£1,299.00</span><span class="s">"</span>, <span class="n">1299.0</span>),
+    (<span class="s">"</span><span class="s">USD 45</span><span class="s">"</span>, <span class="n">45.0</span>),
+    (<span class="s">"</span><span class="s">"</span>, <span class="k">None</span>),
+    (<span class="s">"</span><span class="s">free</span><span class="s">"</span>, <span class="k">None</span>),
+    (<span class="k">None</span>, <span class="k">None</span>),
+])
+<span class="k">def</span> <span class="t">test_to_price</span>(text, expected):
+    <span class="k">assert</span> to_price(text) == expected</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing reliable_demo/test_many.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>run_pytest(<span class="s">"</span><span class="s">test_many.py</span><span class="s">"</span>, <span class="s">"</span><span class="s">-v</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>============================= test session starts ==============================
+collecting ... collected 8 items
+
+test_many.py::test_to_price[12.50-12.5] PASSED                           [ 12%]
+test_many.py::test_to_price[\xa312.50-12.5] PASSED                       [ 25%]
+test_many.py::test_to_price[  12.50  -12.5] PASSED                       [ 37%]
+test_many.py::test_to_price[\xa31,299.00-1299.0] PASSED                  [ 50%]
+test_many.py::test_to_price[USD 45-45.0] PASSED                          [ 62%]
+test_many.py::test_to_price[-None] PASSED                                [ 75%]
+test_many.py::test_to_price[free-None] PASSED                            [ 87%]
+test_many.py::test_to_price[None-None] PASSED                            [100%]
+
+============================== 8 passed in Xs ===============================</code></pre></div>
+<p>Eight cases, one test function, and each case is named in the output, so a failure tells you exactly which input broke. The <code>\xa3</code> in two of those names is <code>pytest</code> writing <code>£</code> in a safe, plain-text form.</p>
+<h3>Running everything</h3>
+<p>With no filename, <code>pytest</code> finds and runs every <code>test_*.py</code> file. That includes the broken one, on purpose:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>run_pytest(<span class="s">"</span><span class="s">-q</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>.F...............                                                        [100%]
+=================================== FAILURES ===================================
+__________________________ test_price_keeps_the_pence __________________________
+
+    def test_price_keeps_the_pence():
+&gt;       assert to_price("£19.99") == 19.0        # wrong on purpose
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 19.99 == 19.0
+E        +  where 19.99 = to_price('£19.99')
+
+test_broken.py:9: AssertionError
+=========================== short test summary info ============================
+FAILED test_broken.py::test_price_keeps_the_pence - AssertionError: assert 19...
+1 failed, 16 passed in Xs</code></pre></div>
+<p>Three files pass, one has a failure, and the summary at the bottom tells you exactly where to look.</p>
+<h3>What's worth testing</h3>
+<p>You can't test everything, and trying to is how people give up on testing. Aim at:</p>
+<ul>
+<li><strong>The edge cases you've already thought about.</strong> Empty input, <code>None</code>, zero, a missing field. Chapter 18's missing price is a test waiting to be written.</li>
+<li><strong>Anything you've fixed once.</strong> A test written the day you fix a bug stops that bug coming back.</li>
+<li><strong>The parts with rules in them.</strong> Parsing, validation, calculations. Not the code that just connects things together.</li>
+</ul>
+<p>What not to test: the standard library, the network (fake it or use a saved response, as chapter 17 did with <code>sample_data/</code>), and things whose answer keeps changing, like the current time.</p>
+
+</section>
+<section id="s7"><h2><span class="n">7</span>When it breaks anyway</h2>
+<h3>Reading a traceback</h3>
+<p>Read a traceback <strong>from the bottom up</strong>. The bottom line is the error. Above it is the call that caused it, and above that, the call that made that call.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile reliable_demo/report.py
+<span class="k">from</span> prices <span class="k">import</span> to_price
+
+
+<span class="k">def</span> <span class="t">load_prices</span>(rows):
+    <span class="k">return</span> [to_price(row[<span class="s">"</span><span class="s">price</span><span class="s">"</span>]) <span class="k">for</span> row <span class="k">in</span> rows]
+
+
+<span class="k">def</span> <span class="t">report</span>(rows):
+    prices = load_prices(rows)
+    <span class="k">return</span> <span class="t">sum</span>(prices) / <span class="t">len</span>(prices)
+
+
+<span class="t">print</span>(report([{<span class="s">"</span><span class="s">price</span><span class="s">"</span>: <span class="s">"</span><span class="s">£12.50</span><span class="s">"</span>}, {<span class="s">"</span><span class="s">price</span><span class="s">"</span>: <span class="s">"</span><span class="s">free</span><span class="s">"</span>}]))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing reliable_demo/report.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>result = subprocess.run([sys.executable, <span class="s">"</span><span class="s">report.py</span><span class="s">"</span>],
+                        cwd=<span class="s">"</span><span class="s">reliable_demo</span><span class="s">"</span>, capture_output=<span class="k">True</span>, text=<span class="k">True</span>)
+
+<span class="c"># Python reports absolute paths; shorten them so this reads like your own screen</span>
+<span class="t">print</span>(result.stderr.replace(<span class="t">str</span>(Path.cwd()) + <span class="s">"</span><span class="s">/</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Traceback (most recent call last):
+  File "reliable_demo/report.py", line 13, in &lt;module&gt;
+    print(report([{"price": "£12.50"}, {"price": "free"}]))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "reliable_demo/report.py", line 10, in report
+    return sum(prices) / len(prices)
+           ^^^^^^^^^^^
+TypeError: unsupported operand type(s) for +: 'float' and 'NoneType'</code></pre></div>
+<p>Read it in the order it happened:</p>
+<ol>
+<li>The <strong>last line</strong> says what went wrong: <code>unsupported operand type(s) for +: 'float' and 'NoneType'</code>.</li>
+<li>The <strong>frame above it</strong> (each <code>File ... line ...</code> pair is called a frame) shows <code>sum(prices)</code>, so <code>prices</code> contains a <code>None</code>.</li>
+<li>The <strong>frame above that</strong> is just the call at the bottom of the file.</li>
+</ol>
+<p>Now notice what's <strong>not</strong> there. <code>load_prices</code> doesn't appear in the traceback at all, and <code>load_prices</code> is where the <code>None</code> came from. <code>to_price(&quot;free&quot;)</code> returned <code>None</code>, exactly as its docstring said it would, and <code>load_prices</code> put it in the list and finished without any problem.</p>
+<p>That's worth remembering about tracebacks: <strong>they show you where the program crashed, not where the mistake was made.</strong> The frames tell you which calls were still running. The mistake is often in a function that had already finished.</p>
+<p>Two habits make tracebacks much easier. Read the last line first, then look for the highest frame <strong>in your own code</strong>, skipping frames inside libraries. And don't paste the error into a search engine before reading it. It usually tells you exactly what's wrong.</p>
+<h3>breakpoint()</h3>
+<p>Putting <code>print</code> everywhere works. Pausing the program and looking around works better. <code>breakpoint()</code> stops the program at that line and opens Python's debugger:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">report</span>(rows):
+    prices = load_prices(rows)
+    <span class="t">breakpoint</span>()                  <span class="c"># execution stops here</span>
+    <span class="k">return</span> <span class="t">sum</span>(prices) / <span class="t">len</span>(prices)</code></pre></div>
+<p>It needs a terminal, so it can't run in this notebook. In a script, you get a <code>(Pdb)</code> prompt with the program paused and every local variable available to look at.</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>p prices</code></td>
+<td>print an expression</td>
+</tr>
+<tr>
+<td><code>n</code></td>
+<td>run the next line</td>
+</tr>
+<tr>
+<td><code>s</code></td>
+<td>step into the function being called</td>
+</tr>
+<tr>
+<td><code>c</code></td>
+<td>continue until the next breakpoint or the end</td>
+</tr>
+<tr>
+<td><code>l</code></td>
+<td>list the code around where you are</td>
+</tr>
+<tr>
+<td><code>w</code></td>
+<td>show the stack, the same frames as a traceback</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td>quit</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Typing <code>p prices</code> at that prompt would have shown <code>[12.5, None]</code> straight away, and that's the whole investigation done.</p>
+<p>In VS Code or PyCharm, the same thing is a red dot you click in the margin, and the variables appear in a panel. Either way, the skill is the same: stop close to the problem and look at the actual values.</p>
+
+</section>
+<section id="s8"><h2><span class="n">8</span>PEP 8, briefly</h2>
+<p>PEP 8 is Python's official style guide. Following it matters for one main reason: code that looks like every other Python project is code other people can read quickly.</p>
+<p>The parts that come up all the time:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Indentation</td>
+<td>4 spaces, never tabs</td>
+</tr>
+<tr>
+<td>Line length</td>
+<td>79 characters, or whatever your team agreed</td>
+</tr>
+<tr>
+<td>Functions and variables</td>
+<td><code>lower_case_with_underscores</code></td>
+</tr>
+<tr>
+<td>Classes</td>
+<td><code>CapWords</code></td>
+</tr>
+<tr>
+<td>Constants</td>
+<td><code>ALL_CAPS</code></td>
+</tr>
+<tr>
+<td>Imports</td>
+<td>standard library, then third party, then yours, each group separated</td>
+</tr>
+<tr>
+<td>Blank lines</td>
+<td>two between top-level definitions, one between methods</td>
+</tr>
+<tr>
+<td>Spaces</td>
+<td><code>x = 1</code> and <code>f(a, b)</code>, not <code>x=1</code> or <code>f( a,b )</code></td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Nobody applies this by hand. <code>black</code> reformats a file into a consistent style, and <code>ruff</code> finds problems, and both are very fast:</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>python3 -m pip install black ruff
+black your_package/
+ruff check your_package/</code></pre></div>
+<p>Run them before you commit and you'll never argue about formatting again. The naming rules are the part worth memorising, because no formatter will rename anything for you.</p>
+
+</section>
+<section id="s9"><h2><span class="n">9</span>Common mistakes</h2>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting hints to be enforced</td>
+<td>A wrong type runs happily</td>
+<td>Run <code>mypy</code></td>
+</tr>
+<tr>
+<td><code>assert</code> for validating input</td>
+<td><code>-O</code> deletes the check in production</td>
+<td><code>raise ValueError</code></td>
+</tr>
+<tr>
+<td><code>print</code> for diagnostics</td>
+<td>Nothing recorded, no levels, no source</td>
+<td><code>logging</code></td>
+</tr>
+<tr>
+<td><code>except: pass</code></td>
+<td>The failure leaves no trace at all</td>
+<td><code>logger.exception(...)</code></td>
+</tr>
+<tr>
+<td>Logging a key or a token</td>
+<td>Secrets end up in files and log services</td>
+<td>Log the request, never the credential</td>
+</tr>
+<tr>
+<td><code>logger.error(&quot;failed&quot;)</code></td>
+<td>True, and useless</td>
+<td>Log the values you will want</td>
+</tr>
+<tr>
+<td>Testing only the happy path</td>
+<td>The empty and <code>None</code> cases break in production</td>
+<td>Test the edges first</td>
+</tr>
+<tr>
+<td>Tests that call the network</td>
+<td>Slow, and they fail when the site is down</td>
+<td>Use a saved response</td>
+</tr>
+<tr>
+<td>Reading a traceback top down</td>
+<td>You start in library code you did not write</td>
+<td>Last line first, then your own frames</td>
+</tr>
+</tbody>
+</table></div></div>
+
+</section>
+<section id="s10"><h2><span class="n">10</span>Summary: reliability cheat sheet</h2>
+<p><strong>Type hints</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">to_price</span>(text: <span class="t">str</span>) -&gt; <span class="t">float</span> | <span class="k">None</span>: ...
+<span class="k">def</span> <span class="t">parse</span>(rows: <span class="t">list</span>[<span class="t">dict</span>[<span class="t">str</span>, <span class="t">str</span>]]) -&gt; <span class="t">dict</span>[<span class="t">str</span>, <span class="t">float</span>]: ...
+<span class="k">def</span> <span class="t">save</span>(path: <span class="t">str</span>, rows: <span class="t">list</span>[<span class="t">dict</span>]) -&gt; <span class="k">None</span>: ...</code></pre></div>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>python3 -m pip install mypy
+mypy your_package/            # hints are checked here, never when the code runs</code></pre></div>
+<p><strong>Docstring</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">to_price</span>(text: <span class="t">str</span>) -&gt; <span class="t">float</span> | <span class="k">None</span>:
+    <span class="s">"""Return the number in a price string, or None if there is not one.
+
+    Strips currency symbols and separators, so "£1,299.00" becomes 1299.0.
+
+    Raises:
+        TypeError: if text is neither a string nor None.
+    """</span></code></pre></div>
+<p><strong>Logging</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> logging
+logger = logging.getLogger(__name__)
+
+logger.debug(<span class="s">"</span><span class="s">detail while developing</span><span class="s">"</span>)
+logger.info(<span class="s">"</span><span class="s">normal progress</span><span class="s">"</span>)
+logger.warning(<span class="s">"</span><span class="s">odd, but carried on</span><span class="s">"</span>)
+logger.error(<span class="s">"</span><span class="s">this piece of work failed</span><span class="s">"</span>)
+logger.exception(<span class="s">"</span><span class="s">same as error, plus the traceback</span><span class="s">"</span>)   <span class="c"># inside except only</span>
+
+logging.basicConfig(level=logging.INFO,
+                    <span class="t">format</span>=<span class="s">"</span><span class="s">%(asctime)s</span><span class="s"> </span><span class="s">%(levelname)-8s</span><span class="s"> </span><span class="s">%(name)s</span><span class="s"> | </span><span class="s">%(message)s</span><span class="s">"</span>)</code></pre></div>
+<p><strong><code>assert</code> versus <code>raise</code></strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">assert</span> <span class="t">len</span>(rows) &gt; <span class="n">0</span>            <span class="c"># an assumption. -O deletes this.</span>
+<span class="k">if</span> <span class="k">not</span> rows:                    <span class="c"># a check. always runs.</span>
+    <span class="k">raise</span> <span class="t">ValueError</span>(<span class="s">"</span><span class="s">no rows</span><span class="s">"</span>)</code></pre></div>
+<p><strong>pytest</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># test_prices.py</span>
+<span class="k">import</span> pytest
+<span class="k">from</span> prices <span class="k">import</span> to_price
+<span class="k">from</span> banking <span class="k">import</span> withdraw
+
+<span class="k">def</span> <span class="t">test_plain_number</span>():
+    <span class="k">assert</span> to_price(<span class="s">"</span><span class="s">12.50</span><span class="s">"</span>) == <span class="n">12.50</span>
+
+<span class="k">def</span> <span class="t">test_rejects_negatives</span>():
+    <span class="k">with</span> pytest.raises(<span class="t">ValueError</span>, match=<span class="s">"</span><span class="s">must be positive</span><span class="s">"</span>):
+        withdraw(<span class="n">100</span>, -<span class="n">50</span>)
+
+<span class="t">@pytest</span>.mark.parametrize(<span class="s">"</span><span class="s">text, expected</span><span class="s">"</span>, [(<span class="s">"</span><span class="s">12.50</span><span class="s">"</span>, <span class="n">12.5</span>), (<span class="s">"</span><span class="s">free</span><span class="s">"</span>, <span class="k">None</span>)])
+<span class="k">def</span> <span class="t">test_cases</span>(text, expected):
+    <span class="k">assert</span> to_price(text) == expected</code></pre></div>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>pytest                  <span class="c"># everything
+</span>pytest -v               <span class="c"># one line per test
+</span>pytest test_prices.py   <span class="c"># one file
+</span>pytest -k price         <span class="c"># tests whose name contains "price"
+</span>pytest -x               # stop at the first failure</code></pre></div>
+<p><strong>Debugging</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">breakpoint</span>()            <span class="c"># then: p name, n, s, c, l, w, q</span></code></pre></div>
+<p>Read tracebacks from the bottom up. Last line first, then your own frames.</p>
+<p><strong>Style</strong></p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>black your_package/     <span class="c"># reformat
+</span>ruff check your_package/   # find problems</code></pre></div>
+
+<p><strong>Next:</strong> chapter 20 is the final project. One program, built from everything in chapters 1 to 19: it walks a shop's pages with a generator, cleans the fields with regex, rejects bad rows with custom exceptions, models books with a dataclass, and is logged, type-hinted and tested. It ends with a tidy dataset, ready for the NumPy and pandas course that comes next.</p>
+</section>
+<div class="try" id="try"><h2>Try this</h2><p>Write a typed discount function and check it with two assert statements.</p><details class="reveal"><summary>Show a sample answer</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">discount</span>(price: <span class="t">float</span>, pct: <span class="t">float</span>) -&gt; <span class="t">float</span>:
+    <span class="s">"""Return price after a percentage discount."""</span>
+    <span class="k">return</span> price * (<span class="n">1</span> - pct / <span class="n">100</span>)
+
+<span class="k">assert</span> discount(<span class="n">100</span>, <span class="n">10</span>) == <span class="n">90</span>
+<span class="k">assert</span> discount(<span class="n">50</span>, <span class="n">0</span>) == <span class="n">50</span>
+<span class="t">print</span>(<span class="s">'</span><span class="s">all tests passed</span><span class="s">'</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>all tests passed</code></pre></div>
+</div></details></div>
+<div class="interview" id="interview"><div class="iv-head"><h2>Interview corner</h2><p>Answer each one aloud before opening it.</p></div><div class="iv-group"><h3>Theory questions</h3><details class="qa"><summary><span class="q">T1</span>Are type hints enforced at runtime?</summary><div class="body"><p>No. Tools such as <code>mypy</code> check them.</p></div></details><details class="qa"><summary><span class="q">T2</span>Why logging instead of print?</summary><div class="body"><p>Logs have levels and can go to files without changing the code that writes them.</p></div></details><details class="qa"><summary><span class="q">T3</span>Why not assert for validation?</summary><div class="body"><p>Running with <code>python -O</code> removes assertions.</p></div></details></div><div class="iv-group"><h3>Practical questions</h3><details class="qa"><summary><span class="q">P1</span>Log a warning.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> logging, sys
+logging.basicConfig(stream=sys.stdout, <span class="t">format</span>=<span class="s">'</span><span class="s">%(levelname)s</span><span class="s">: </span><span class="s">%(message)s</span><span class="s">'</span>, force=<span class="k">True</span>)
+logging.warning(<span class="s">'</span><span class="s">disk almost full</span><span class="s">'</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>WARNING: disk almost full</code></pre></div>
+<p>The default level shows warnings and above.</p></div></details><details class="qa"><summary><span class="q">P2</span>Compare floats in a test.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> math
+<span class="t">print</span>(<span class="n">0.1</span> + <span class="n">0.2</span> == <span class="n">0.3</span>)
+<span class="t">print</span>(math.isclose(<span class="n">0.1</span> + <span class="n">0.2</span>, <span class="n">0.3</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>False
+True</code></pre></div>
+<p>Use <code>isclose</code> or <code>pytest.approx</code>.</p></div></details></div></div>
+<div class="recap" id="recap"><h2>Quick recap</h2><ul><li>Type hints document and allow checking.</li><li>Write docstrings for public functions.</li><li>Log with levels.</li><li>Test with <code>pytest</code>.</li><li>Read a traceback from the bottom.</li></ul></div>
+<div class="next"><div><small>Coming up next</small><h3>Day 20: Capstone: a book catalogue pipeline</h3><p>Fetch, parse, clean, save and test: everything from the series in one project.</p></div><a class="btn" href="20_Capstone_Project.html">Read Day 20</a></div>
+</article></div>
+<footer><b>Python Programming for Analysts</b>, a 20-day series. Lessons adapted from shikharkumar13/Python-Programming-Code on GitHub.</footer>
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  function prog(){var h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?Math.min(scrollY/h*100,100):0)+'%';}
+  addEventListener('scroll',prog,{passive:true});prog();
+  var links=[].slice.call(document.querySelectorAll('.rail a')),map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('on');});var a=map[e.target.id];if(a)a.classList.add('on');}});},{rootMargin:'-35% 0px -60% 0px'});
+    Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
+  }
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=b.closest('.code').querySelector('code').innerText;
+      function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);}
+      if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,fallback);}else{fallback();}
+      function fallback(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();}
+    });
+  });
+})();
+</script>
+</body></html>

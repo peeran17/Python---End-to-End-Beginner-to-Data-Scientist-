@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 16: Regular expressions</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/><style>
+:root{
+  --ink:#16213A; --ink-2:#4A5674; --ink-3:#7C86A2;
+  --paper:#F4F7F6; --surface:#FFFFFF; --line:#DDE5E3; --line-2:#EBF0EF;
+  --lagoon:#0B8A7A; --lagoon-700:#066B5F; --lagoon-50:#E4F3F0; --lagoon-100:#C9E8E2;
+  --saffron:#F2A900; --saffron-800:#7A5300; --saffron-50:#FFF5D6; --saffron-100:#FDE7A6;
+  --indigo:#3D3A9E; --indigo-50:#EEEDFA; --indigo-100:#D9D7F5;
+  --coral:#E8505B; --coral-700:#B42833; --coral-50:#FDECEE;
+  --display:'Bricolage Grotesque', system-ui, sans-serif;
+  --text:'Literata', Georgia, serif;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:var(--text);font-size:18px;line-height:1.75;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--lagoon-700)}
+code{font-family:var(--mono);font-size:.82em;background:var(--lagoon-50);color:var(--lagoon-700);padding:.12em .4em;border-radius:5px}
+strong{font-weight:600}
+:focus-visible{outline:2px solid var(--lagoon);outline-offset:3px;border-radius:4px}
+
+/* ── Top bar ── */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{white-space:nowrap;font-family:var(--display);font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand span{color:var(--lagoon)}
+.where{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:14px;color:var(--ink-2)}
+.part-pill{background:var(--lagoon-50);color:var(--lagoon-700);font-weight:600;padding:3px 10px;border-radius:99px}
+#progress{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--lagoon)}
+
+/* ── Hero ── */
+.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.hero-in{max-width:1180px;margin:0 auto;padding:72px 24px 64px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{text-wrap:balance;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.6vw,66px);line-height:1.02;letter-spacing:-.035em;color:var(--ink)}
+.hero-sub{font-size:20px;line-height:1.6;color:var(--ink-2);margin:22px 0 28px;max-width:30em}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{font-family:var(--display);font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--paper);color:var(--ink-2);border:1px solid var(--line)}
+.fact.hl{background:var(--saffron-50);border-color:var(--saffron-100);color:var(--saffron-800)}
+.er{width:100%;height:auto;max-width:520px;justify-self:end}
+.er .tname{font-family:var(--display);font-weight:700;font-size:17px;fill:#fff}
+.er .col{font-family:var(--mono);font-size:14px;fill:var(--ink)}
+.er .pk{fill:var(--saffron-800);font-weight:600}
+.er .fk{fill:var(--indigo);font-weight:600}
+.er .tag{font-family:var(--display);font-weight:600;font-size:13px}
+.er .link{fill:none;stroke:var(--indigo);stroke-width:2.5;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){
+  .er .link{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1.1s .5s ease-out forwards}
+  .er .end{opacity:0;animation:fade .3s 1.5s forwards}
+}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+
+/* ── Page grid ── */
+.page{max-width:1180px;margin:0 auto;padding:56px 24px 96px;display:grid;grid-template-columns:220px minmax(0,700px);gap:72px;justify-content:center}
+.rail{position:sticky;top:96px;align-self:start;font-family:var(--display)}
+.rail h2{font-size:14px;font-weight:600;color:var(--ink-3);margin-bottom:12px}
+.rail ol{list-style:none;border-left:2px solid var(--line)}
+.rail a{display:flex;gap:10px;padding:6px 0 6px 14px;margin-left:-2px;border-left:2px solid transparent;font-size:14.5px;line-height:1.4;color:var(--ink-2);text-decoration:none}
+.rail a .n{color:var(--ink-3);min-width:12px}
+.rail a:hover{color:var(--ink)}
+.rail a.on{color:var(--lagoon-700);border-left-color:var(--lagoon);font-weight:600}
+.rail a.on .n{color:var(--lagoon)}
+.rail .gap{height:10px}
+article{min-width:0}
+
+/* ── Text blocks ── */
+.lede{font-size:21px;line-height:1.65;color:var(--ink)}
+article p{margin-bottom:18px}
+section{padding-top:56px}
+section h2{text-wrap:balance;font-family:var(--display);font-weight:700;font-size:32px;line-height:1.15;letter-spacing:-.02em;margin-bottom:20px;display:flex;gap:14px;align-items:baseline}
+section h2 .n{font-size:18px;font-weight:700;color:var(--lagoon);min-width:18px}
+h3{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;line-height:1.3}
+
+.note{background:var(--lagoon-50);border-radius:14px;padding:18px 22px;margin:24px 0;font-size:17px;line-height:1.7}
+.note p:last-child{margin-bottom:0}
+.note.sun{background:var(--saffron-50)}
+.note strong{color:var(--ink)}
+
+/* Roadmap track */
+.track{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;margin:36px 0 8px}
+.track h3{margin-bottom:6px}
+.track > p{font-size:16.5px;color:var(--ink-2);margin-bottom:22px}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.steps::before{content:'';position:absolute;top:13px;left:14px;right:14px;height:2px;background:var(--line)}
+.step{position:relative}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink-3);position:relative}
+.step.now .dot{background:var(--lagoon);border-color:var(--lagoon);color:#fff;box-shadow:0 0 0 5px var(--lagoon-50)}
+.step b{display:block;font-family:var(--display);font-size:16px;margin-top:12px}
+.step .days{font-family:var(--display);font-size:13.5px;color:var(--lagoon-700);font-weight:600}
+.step p{font-size:14.5px;line-height:1.5;color:var(--ink-2);margin:6px 0 0}
+.track .after{font-size:15.5px;color:var(--ink-2);border-top:1px solid var(--line-2);margin-top:20px;padding-top:14px;margin-bottom:0}
+
+/* Definitions (DB / DBMS / RDBMS) */
+.defs{border-top:1px solid var(--line);margin:22px 0}
+.def{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
+.def .term{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.def:nth-child(1) .term{color:var(--lagoon)}
+.def:nth-child(2) .term{color:var(--indigo)}
+.def:nth-child(3) .term{color:var(--saffron-800)}
+.def p{margin:0;font-size:17px}
+
+/* Going deeper */
+.deeper{background:var(--indigo-50);border-radius:18px;padding:26px;margin:32px 0}
+.deeper h3{color:var(--indigo);margin-bottom:10px}
+.deeper p{font-size:17px}
+.deeper p:last-child{margin-bottom:0}
+.acid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 20px}
+.acid div{background:var(--surface);border-radius:12px;padding:16px 14px}
+.acid b{display:block;font-family:var(--display);font-size:34px;line-height:1;font-weight:800;color:var(--indigo)}
+.acid span{display:block;font-family:var(--display);font-weight:700;font-size:15px;margin:8px 0 4px}
+.acid em{display:block;font-style:normal;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+
+/* Reasons */
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;margin:26px 0}
+.reason .ic{width:44px;height:44px;border-radius:12px;background:var(--lagoon-50);display:grid;place-items:center;font-size:21px;margin-bottom:12px}
+.reason h3{font-size:18px;margin-bottom:4px}
+.reason p{font-size:16.5px;line-height:1.65;color:var(--ink-2);margin:0}
+
+/* Two-way compare */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.side h3{font-size:18px;padding:14px 18px;color:#fff;background:var(--lagoon)}
+.side.alt h3{background:var(--ink-2)}
+.side ul{list-style:none;padding:14px 18px 6px}
+.side li{font-size:16px;line-height:1.55;padding:6px 0 6px 18px;position:relative}
+.side li::before{content:'';position:absolute;left:0;top:15px;width:7px;height:7px;border-radius:2px;background:var(--lagoon-100)}
+.side.alt li::before{background:var(--line)}
+.side .eg{font-family:var(--display);font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--line-2);padding:10px 18px 14px}
+
+/* Data tables */
+.dbt{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:22px 0}
+.dbt-cap{font-family:var(--display);font-size:15px;font-weight:700;padding:11px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.dbt-cap small{font-weight:500;color:var(--ink-3);font-size:13px}
+.dbt-scroll{overflow-x:auto}
+.dbt table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+.dbt th{text-align:left;font-weight:600;color:var(--ink-2);background:#F2F6F5;padding:10px 16px;white-space:nowrap;font-size:13px}
+.dbt td{padding:10px 16px;border-top:1px solid var(--line-2);vertical-align:top}
+.dbt th.pk{color:var(--saffron-800);background:var(--saffron-50)}
+.dbt th.fk{color:var(--indigo);background:var(--indigo-50)}
+.dbt td.pk{color:var(--saffron-800);font-weight:600;background:#FFFBEC}
+.dbt td.fk{color:var(--indigo);font-weight:600}
+.dbt td.bad{color:var(--coral-700);background:var(--coral-50)}
+.dbt.wrap td{white-space:normal;line-height:1.5}
+
+/* Vocabulary */
+.vocab{margin:26px 0}
+.word{padding:20px 0 18px 20px;border-left:3px solid var(--line);margin-bottom:6px}
+.word h3{font-size:21px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.word h3 small{font-family:var(--text);font-weight:400;font-size:14.5px;font-style:italic;color:var(--ink-3)}
+.word p{margin:0;font-size:17px}
+.word.pk{border-left-color:var(--saffron)} .word.pk h3{color:var(--saffron-800)}
+.word.fk{border-left-color:var(--indigo)} .word.fk h3{color:var(--indigo)}
+.word.rel{border-left-color:var(--lagoon)} .word.rel h3{color:var(--lagoon-700)}
+.word code.k{background:var(--saffron-50);color:var(--saffron-800)}
+.word code.f{background:var(--indigo-50);color:var(--indigo)}
+
+/* Normalization */
+.verdict{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:14.5px;padding:5px 12px;border-radius:99px;margin-top:10px}
+.verdict.bad{background:var(--coral-50);color:var(--coral-700)}
+.verdict.good{background:var(--lagoon-50);color:var(--lagoon-700)}
+.marks{list-style:none;margin:6px 0 10px}
+.marks li{font-size:16.5px;line-height:1.6;padding:6px 0 6px 30px;position:relative}
+.marks li::before{position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:12px;font-weight:800}
+.marks.bad li::before{content:'✕';background:var(--coral-50);color:var(--coral-700)}
+.marks.good li::before{content:'✓';background:var(--lagoon-50);color:var(--lagoon-700)}
+
+/* Try this */
+.try{background:var(--saffron-50);border:1px solid var(--saffron-100);border-radius:18px;padding:26px;margin:64px 0 0}
+.try h2{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
+.try > p{font-size:17px}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.reveal summary{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:15px;background:var(--saffron);color:var(--ink);padding:9px 16px;border-radius:10px}
+.reveal summary::after{content:'+';font-size:18px;line-height:1}
+.reveal[open] summary::after{content:'−'}
+.reveal[open] summary{margin-bottom:14px}
+.reveal .body p,.reveal .body li{font-size:16.5px}
+.reveal .body ul{padding-left:22px;margin-bottom:4px}
+.reveal .body li{margin-bottom:6px}
+
+/* Interview corner */
+.interview{margin-top:64px;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.iv-head{background:var(--indigo);color:#fff;padding:24px 26px}
+.iv-head h2{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.iv-head p{font-size:16.5px;line-height:1.6;color:#DCDBF6;margin:0}
+.iv-group{padding:6px 26px 14px}
+.iv-group h3{font-size:17px;color:var(--indigo);padding:18px 0 8px}
+.qa{border-top:1px solid var(--line-2)}
+.qa summary{display:grid;grid-template-columns:38px 1fr 20px;gap:10px;align-items:baseline;padding:15px 0;font-family:var(--display);font-weight:600;font-size:17px;line-height:1.4}
+.qa summary .q{font-size:14px;font-weight:700;color:var(--indigo);background:var(--indigo-50);border-radius:7px;text-align:center;padding:2px 0}
+.qa summary::after{content:'+';font-size:20px;color:var(--indigo);text-align:right}
+.qa[open] summary::after{content:'−'}
+.qa summary:hover{color:var(--indigo)}
+.qa .body{padding:0 0 16px 48px}
+.qa .body p{font-size:16.5px;margin-bottom:12px}
+.qa .body ul{padding-left:20px;margin-bottom:12px}
+.qa .body li{font-size:16.5px;margin-bottom:4px}
+.qa .dbt{margin:4px 0 14px}
+
+/* Recap */
+.recap{margin-top:64px;background:var(--ink);color:#E6EAF3;border-radius:18px;padding:30px 30px 26px}
+.recap h2{font-family:var(--display);font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;margin-bottom:16px}
+.recap ul{list-style:none}
+.recap li{font-size:16.5px;line-height:1.6;padding:8px 0 8px 32px;position:relative;border-top:1px solid rgba(255,255,255,.08)}
+.recap li:first-child{border-top:0}
+.recap li::before{content:'✓';position:absolute;left:0;top:9px;width:20px;height:20px;border-radius:50%;background:var(--saffron);color:var(--ink);font-family:var(--display);font-size:12px;font-weight:800;display:grid;place-items:center}
+.recap strong{color:#fff}
+
+/* Next */
+.next{margin-top:28px;background:var(--lagoon-50);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.next small{font-family:var(--display);font-size:14px;color:var(--lagoon-700);font-weight:600}
+.next h3{font-size:20px;margin:2px 0 4px}
+.next p{font-size:15.5px;color:var(--ink-2);margin:0}
+.btn{flex-shrink:0;font-family:var(--display);font-weight:700;font-size:15.5px;background:var(--lagoon);color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px}
+.btn:hover{background:var(--lagoon-700)}
+
+footer{border-top:1px solid var(--line);background:var(--surface);text-align:center;padding:30px 24px;font-family:var(--display);font-size:14.5px;color:var(--ink-3)}
+footer b{color:var(--ink);font-weight:700}
+
+/* ── Responsive ── */
+@media (max-width:1080px){
+  .page{grid-template-columns:minmax(0,700px)}
+  .rail{display:none}
+}
+@media (max-width:900px){
+  .hero-in{grid-template-columns:1fr;padding:48px 20px 44px;gap:32px}
+  .er{justify-self:start}
+}
+@media (max-width:640px){
+  body{font-size:17px}
+  .page{padding:40px 18px 72px}
+  .where .day{display:none}
+  .brand{font-size:15px}
+  .brand span{display:none}
+  section h2{font-size:26px}
+  .steps{grid-template-columns:1fr;gap:18px}
+  .steps::before{top:14px;bottom:14px;left:13px;right:auto;width:2px;height:auto}
+  .step{display:grid;grid-template-columns:28px 1fr;column-gap:14px}
+  .step b{margin-top:2px}
+  .step > *:not(.dot){grid-column:2}
+  .def{grid-template-columns:1fr;gap:4px}
+  .acid{grid-template-columns:1fr 1fr}
+  .reasons,.pair{grid-template-columns:1fr}
+  .qa .body{padding-left:0}
+  .next{flex-direction:column;align-items:flex-start}
+  .track,.deeper,.try{padding:20px}
+  .iv-head,.iv-group{padding-left:18px;padding-right:18px}
+}
+
+/* ── Code panels ── */
+.code{background:#16213A;border-radius:14px;margin:22px 0;overflow:hidden}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 10px 7px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--display);font-size:13px;color:#9AA6C4}
+.copy{font-family:var(--display);font-size:13px;font-weight:600;color:#CFE9E4;background:rgba(255,255,255,.08);border:0;border-radius:7px;padding:5px 11px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.code pre{margin:0;padding:16px 18px 18px;overflow-x:auto}
+.code code{background:none;color:#E6EAF3;font-size:14.5px;line-height:1.7;padding:0;border-radius:0;white-space:pre;font-family:var(--mono)}
+.code .k{color:#5EE0CB}.code .t{color:#B7B3FF}.code .s{color:#FFC94D}.code .n{color:#FF9AA0}.code .c{color:#8A96B8;font-style:italic}
+.code.out{background:var(--surface);border:1px solid var(--line)}
+.code.out .code-bar{color:var(--ink-3);border-bottom-color:var(--line)}
+.code.out code{color:var(--ink)}
+
+/* ── Prose tables ── */
+.dbt.prose table{font-family:var(--text);font-size:15.5px}
+.dbt.prose th{font-family:var(--display);font-size:13.5px}
+.dbt.prose td{white-space:normal;line-height:1.55}
+.dbt.prose td code{font-size:.85em}
+
+/* ── Diagrams ── */
+.diagram{overflow-x:auto;margin:24px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.diagram svg{display:block;min-width:620px;width:100%;height:auto}
+.diagram .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--display);font-size:13.5px;color:var(--ink-2);padding:10px 4px 0;min-width:620px}
+.diagram .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ── Family rows ── */
+.fam{display:grid;grid-template-columns:96px minmax(0,1fr);gap:22px;padding:22px 0;border-top:1px solid var(--line)}
+.fam:last-of-type{border-bottom:1px solid var(--line)}
+.fam .abbr{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:-.02em}
+.fam .abbr small{display:block;font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:0;margin-top:8px}
+.fam h3{font-size:19px;margin-bottom:4px}
+.fam p{font-size:16.5px;margin-bottom:10px}
+.fam .cmds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.fam .cmds code{font-size:13.5px}
+.fam .code{margin:12px 0 0}
+.fam > div{min-width:0}
+.fam.c1 .abbr{color:var(--lagoon)}.fam.c2 .abbr{color:var(--indigo)}.fam.c3 .abbr{color:var(--saffron-800)}.fam.c4 .abbr{color:var(--coral-700)}.fam.c5 .abbr{color:var(--ink-2)}
+
+/* ── Schema diagrams ── */
+.schema .tname{font-family:var(--display);font-weight:700;font-size:15px;fill:#fff}
+.schema .col{font-family:var(--mono);font-size:13px;fill:var(--ink)}
+.schema .pk{fill:var(--saffron-800);font-weight:600}
+.schema .fk{fill:var(--indigo);font-weight:600}
+.schema .dim{fill:var(--ink-3)}
+.schema .ln{fill:none;stroke:var(--indigo);stroke-width:2.2;stroke-linecap:round}
+
+/* ── Hero SQL card ── */
+.sqlcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 22px 10px;width:100%;max-width:520px;justify-self:end}
+.sqlcard .hd{font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink-2);margin-bottom:12px}
+.sqlline{font-family:var(--mono);font-size:16px;line-height:2.2;color:var(--ink)}
+.sqlline span{padding:4px 7px;border-radius:7px;white-space:nowrap}
+.sqlline .p1{background:var(--lagoon-100)}.sqlline .p2{background:var(--indigo-100)}.sqlline .p3{background:var(--saffron-100)}
+.reads{list-style:none;margin-top:14px}
+.reads li{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.reads li code{justify-self:start;white-space:nowrap}
+.reads li:nth-child(1) code{background:var(--lagoon-100);color:var(--lagoon-700)}
+.reads li:nth-child(2) code{background:var(--indigo-100);color:var(--indigo)}
+.reads li:nth-child(3) code{background:var(--saffron-100);color:var(--saffron-800)}
+.reads li:nth-child(4) code,.reads li:nth-child(5) code{background:var(--line-2);color:var(--ink-2)}
+.sqlcard .written{font-family:var(--mono);font-size:14.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.6}
+@media (prefers-reduced-motion:no-preference){
+  .sqlline span,.reads li{opacity:0;animation:fade .45s ease-out forwards}
+  .sqlline .p1,.reads li:nth-child(1){animation-delay:.3s}
+  .sqlline .p2,.reads li:nth-child(2){animation-delay:.75s}
+  .sqlline .p3,.reads li:nth-child(3){animation-delay:1.2s}
+  .reads li:nth-child(4){animation-delay:1.65s}
+  .reads li:nth-child(5){animation-delay:2.1s}
+}
+@media (max-width:900px){.sqlcard{justify-self:start}}
+/* ── Rail: room for two-digit section numbers ── */
+.rail a .n{min-width:16px;flex-shrink:0}
+
+/* ── Error panels ── */
+.code.err{background:var(--coral-50);border:1px solid #F4C6CA}
+.code.err .code-bar{color:var(--coral-700);border-bottom-color:#F4C6CA}
+.code.err code{color:#7A1E26;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ── Three-step build order ── */
+.steps.three{grid-template-columns:repeat(3,1fr);margin:26px 0}
+.steps.three .step p code{font-size:13px}
+.steps.five{grid-template-columns:repeat(5,1fr);margin:26px 0}
+@media (max-width:640px){.steps.three,.steps.five{grid-template-columns:1fr}}
+@media (max-width:640px){.fam{grid-template-columns:minmax(0,1fr);gap:6px}.reads li{grid-template-columns:1fr;gap:4px}.sqlline{font-size:14.5px}}
+</style><style>section h2{overflow-wrap:anywhere;min-width:0}.page{grid-auto-columns:minmax(0,1fr)}.code.out code{white-space:pre}.sqlline .p1,.sqlline .p2,.sqlline .p3{display:inline-block;margin-right:4px}
+article h4{font-family:var(--display);margin:22px 0 8px}article h3{margin:30px 0 12px}article ul,article ol:not(.steps){padding-left:24px;margin-bottom:18px}article li{margin-bottom:5px}
+.note>ul:last-child{margin-bottom:0}article pre{max-width:100%}.reads li{grid-template-columns:190px 1fr}@media (max-width:640px){.reads li{grid-template-columns:1fr}}</style></head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="#top">Python Programming <span>for Analysts</span></a><div class="where"><span class="day">Day 16 of 20</span><span class="part-pill">Working Python</span></div></div><div id="progress"></div></header>
+<div class="hero" id="top"><div class="hero-in"><div><h1>Regular expressions</h1><p class="hero-sub">Find, check and replace text by pattern.</p><div class="facts"><span class="fact">30 minute read</span><span class="fact hl">Includes interview practice</span></div></div><div class="sqlcard"><div class="hd">A pattern</div><div class="sqlline"><span class="p1">r'</span><span class="p2">(\d{3})</span><span class="p3">-(\d{4})'</span></div><ul class="reads"><li><code>r'</code><span>Raw string: backslashes stay as typed</span></li><li><code>(\d{3})</code><span>Capture exactly three digits</span></li><li><code>-(\d{4})'</code><span>A hyphen, then capture four</span></li></ul><p class="written" style="margin:8px 0 12px">r'(\d{3})-(\d{4})'</p></div></div></div>
+<div class="page"><nav aria-label="In this lesson" class="rail"><h2>In this lesson</h2><ol><li><a href="#s1"><span class="n">1</span>Where chapter 2's code runs out</a></li><li><a href="#s2"><span class="n">2</span>Raw strings, and why every pattern starts with r</a></li><li><a href="#s3"><span class="n">3</span>The main functions</a></li><li><a href="#s4"><span class="n">4</span>The building blocks</a></li><li><a href="#s5"><span class="n">5</span>Groups: pulling out the pieces</a></li><li><a href="#s6"><span class="n">6</span>Greedy and lazy</a></li><li><a href="#s7"><span class="n">7</span>Compiling, and flags</a></li><li><a href="#s8"><span class="n">8</span>Real-world examples</a></li><li><a href="#s9"><span class="n">9</span>When a regex is the wrong tool</a></li><li><a href="#s10"><span class="n">10</span>Redoing chapter 2, properly</a></li><li><a href="#s11"><span class="n">11</span>Common mistakes</a></li><li><a href="#s12"><span class="n">12</span>Summary: regex cheat sheet</a></li><li class="gap"></li><li><a href="#try"><span class="n"></span>Try this</a></li><li><a href="#interview"><span class="n"></span>Interview corner</a></li><li><a href="#recap"><span class="n"></span>Quick recap</a></li></ol></nav>
+<article><p class="lede">String methods work when text is tidy. Regular expressions handle the messy kind, such as phone numbers written several ways.</p>
+<p>Chapter 2 wrote two small parsers with plain string methods. An Instagram caption was searched for a mention:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>mention_start = caption.find(<span class="s">"</span><span class="s">@</span><span class="s">"</span>)
+mention = caption[mention_start:]</code></pre></div>
+<p>and a Google search box was turned into a URL slug:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>url_slug = search_query.lower().replace(<span class="s">"</span><span class="s"> </span><span class="s">"</span>, <span class="s">"</span><span class="s">-</span><span class="s">"</span>)</code></pre></div>
+<p>Each one works on the single example it was written for. This chapter starts by giving them a second example, and then builds the tool that handles both.</p>
+<p>A <strong>regular expression</strong>, or regex, is a small language for describing patterns in text. You describe what the text looks like, and Python finds every place that matches. It comes with Python as the <code>re</code> module, so there's nothing to install, and you'll see it all over data work: cleaning columns, pulling fields out of log lines, checking input, and splitting text that a plain <code>.split()</code> can't handle.</p>
+<p><strong>What we'll learn:</strong></p>
+<ol>
+<li>Where chapter 2's string methods run out</li>
+<li>Raw strings, and why every pattern starts with <code>r</code></li>
+<li>The main <code>re</code> functions you'll actually use</li>
+<li>Character classes, quantifiers and anchors: the building blocks of a pattern</li>
+<li>Groups, and named groups that keep patterns readable</li>
+<li>Greedy and lazy matching</li>
+<li><code>re.compile</code>, flags, and <code>re.escape</code></li>
+<li>Real examples: log files, messy currency values, checking emails, splitting sentences</li>
+<li>When a regex is the wrong tool</li>
+</ol>
+
+<section id="s1"><h2><span class="n">1</span>Where chapter 2's code runs out</h2>
+<p>Here's chapter 2's caption parser, given a caption with more than one hashtag and more than one mention:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>caption = <span class="s">"</span><span class="s">Learning #Python and #pandas! Thanks @guido and @raymondh for the help. #100DaysOfCode</span><span class="s">"</span>
+
+has_python = <span class="s">"</span><span class="s">#Python</span><span class="s">"</span> <span class="k">in</span> caption          <span class="c"># chapter 2's hashtag check</span>
+mention_start = caption.find(<span class="s">"</span><span class="s">@</span><span class="s">"</span>)          <span class="c"># chapter 2's mention finder</span>
+mention = caption[mention_start:]
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Hashtag present:</span><span class="s">"</span>, has_python)
+<span class="t">print</span>(<span class="s">"</span><span class="s">User mentioned :</span><span class="s">"</span>, mention)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Hashtag present: True
+User mentioned : @guido and @raymondh for the help. #100DaysOfCode</code></pre></div>
+<p>Two problems. The mention isn't <code>@guido</code>. It's everything from the first <code>@</code> to the end of the caption. And <code>&quot;#Python&quot; in caption</code> only checks for one hashtag whose name you already knew. Instagram needs to know every hashtag in the caption.</p>
+<p>Finding every hashtag with string methods means writing the search loop yourself:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">find_hashtags</span>(text):
+    tags = []
+    word = <span class="s">"</span><span class="s">"</span>
+
+    <span class="k">for</span> char <span class="k">in</span> text + <span class="s">"</span><span class="s"> </span><span class="s">"</span>:                <span class="c"># the trailing space closes the last word</span>
+        <span class="k">if</span> char == <span class="s">"</span><span class="s">#</span><span class="s">"</span>:
+            word = <span class="s">"</span><span class="s">#</span><span class="s">"</span>
+        <span class="k">elif</span> word <span class="k">and</span> (char.isalnum() <span class="k">or</span> char == <span class="s">"</span><span class="s">_</span><span class="s">"</span>):
+            word += char
+        <span class="k">elif</span> word:
+            tags.append(word)
+            word = <span class="s">"</span><span class="s">"</span>
+
+    <span class="k">return</span> tags
+
+
+<span class="t">print</span>(find_hashtags(caption))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>['#Python', '#pandas', '#100DaysOfCode']</code></pre></div>
+<p>A dozen lines, three branches, and an extra space added to the end so the last hashtag isn't lost. It also has a bug:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="s">"</span><span class="s">with a space   :</span><span class="s">"</span>, find_hashtags(<span class="s">"</span><span class="s">#python #pandas</span><span class="s">"</span>))
+<span class="t">print</span>(<span class="s">"</span><span class="s">without a space:</span><span class="s">"</span>, find_hashtags(<span class="s">"</span><span class="s">#python#pandas</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>with a space   : ['#python', '#pandas']
+without a space: ['#pandas']</code></pre></div>
+<p>One hashtag missing, and nothing told us. That's the real cost of writing the loop by hand. It's not the length. It's the cases you didn't think of.</p>
+<p>Here's the same job with a regex:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> re
+
+<span class="t">print</span>(re.findall(<span class="s">r</span><span class="s">"</span><span class="s">#</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>, caption))
+<span class="t">print</span>(re.findall(<span class="s">r</span><span class="s">"</span><span class="s">@</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>, caption))
+<span class="t">print</span>(re.findall(<span class="s">r</span><span class="s">"</span><span class="s">#</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>, <span class="s">"</span><span class="s">#python#pandas</span><span class="s">"</span>))    <span class="c"># the case the loop got wrong</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>['#Python', '#pandas', '#100DaysOfCode']
+['@guido', '@raymondh']
+['#python', '#pandas']</code></pre></div>
+<p>One line each. <code>#\w+</code> reads as &quot;a <code>#</code>, then one or more word characters (letters, digits or underscores)&quot;, and <code>findall</code> returns every piece of text that fits.</p>
+<p>The URL slug has the same kind of problem. Chapter 2's version assumed the search text was clean:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>query = <span class="s">"</span><span class="s">How to learn Python in 2026?  (beginner guide)</span><span class="s">"</span>
+
+<span class="t">print</span>(query.lower().replace(<span class="s">"</span><span class="s"> </span><span class="s">"</span>, <span class="s">"</span><span class="s">-</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>how-to-learn-python-in-2026?--(beginner-guide)</code></pre></div>
+<p>A question mark and a pair of brackets ended up in the URL, and the double space became a double hyphen. Fixing that with <code>.replace()</code> means one call for every punctuation mark you can think of, and you won't think of them all.</p>
+<p>The regex version states the rule instead of listing the exceptions: replace every run of characters that isn't a lowercase letter or a digit with a single hyphen. Then <code>.strip(&quot;-&quot;)</code> removes any hyphens left at the ends:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>slug = re.sub(<span class="s">r</span><span class="s">"</span><span class="s">[^a-z0-9]+</span><span class="s">"</span>, <span class="s">"</span><span class="s">-</span><span class="s">"</span>, query.lower()).strip(<span class="s">"</span><span class="s">-</span><span class="s">"</span>)
+
+<span class="t">print</span>(slug)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>how-to-learn-python-in-2026-beginner-guide</code></pre></div>
+
+</section>
+<section id="s2"><h2><span class="n">2</span>Raw strings, and why every pattern starts with r</h2>
+<p>Every pattern above was written as <code>r&quot;...&quot;</code>. That <code>r</code> makes a <strong>raw string</strong>, where a backslash is just a backslash.</p>
+<p>That matters because both Python and the regex engine give backslashes special meanings, and without the <code>r</code>, Python gets to the backslash first:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="s">"</span><span class="s">normal string:</span><span class="s">"</span>, <span class="t">repr</span>(<span class="s">"</span><span class="s">\b</span><span class="s">"</span>), <span class="s">"</span><span class="s">length</span><span class="s">"</span>, <span class="t">len</span>(<span class="s">"</span><span class="s">\b</span><span class="s">"</span>))
+<span class="t">print</span>(<span class="s">"</span><span class="s">raw string   :</span><span class="s">"</span>, <span class="t">repr</span>(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">b</span><span class="s">"</span>), <span class="s">"</span><span class="s">length</span><span class="s">"</span>, <span class="t">len</span>(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">b</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>normal string: '\x08' length 1
+raw string   : '\\b' length 2</code></pre></div>
+<p>In a normal string, <code>\b</code> is a single character: a &quot;backspace&quot;, left over from the days of old typewriter-style terminals. In a raw string it's two characters, a backslash and a <code>b</code>. That's what the regex engine needs to see to read it as &quot;word boundary&quot; (section 4 explains what that is).</p>
+<p>This isn't a style choice. Leave the <code>r</code> off and the pattern quietly stops working:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>text = <span class="s">"</span><span class="s">I like Python</span><span class="s">"</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">without r:</span><span class="s">"</span>, re.findall(<span class="s">"</span><span class="s">\b</span><span class="s">Python</span><span class="s">"</span>, text))
+<span class="t">print</span>(<span class="s">"</span><span class="s">with r   :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">bPython</span><span class="s">"</span>, text))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>without r: []
+with r   : ['Python']</code></pre></div>
+<p>No error, no warning, just an empty list. Python turned <code>\b</code> into a backspace character before <code>re</code> ever saw the pattern, and the text has no backspaces in it.</p>
+<p>Write <code>r&quot;...&quot;</code> for every pattern, even ones with no backslash yet. You'll add one sooner or later.</p>
+
+</section>
+<section id="s3"><h2><span class="n">3</span>The main functions</h2>
+<p>The <code>re</code> module has a lot in it, but these five do almost all the work:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Returns</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>re.search</code></td>
+<td>the first match, or <code>None</code></td>
+<td>&quot;is it in there, and where?&quot;</td>
+</tr>
+<tr>
+<td><code>re.findall</code></td>
+<td>a list of strings</td>
+<td>&quot;give me all of them&quot;</td>
+</tr>
+<tr>
+<td><code>re.finditer</code></td>
+<td>an iterator of match objects</td>
+<td>all of them, with positions</td>
+</tr>
+<tr>
+<td><code>re.sub</code></td>
+<td>a new string</td>
+<td>find and replace</td>
+</tr>
+<tr>
+<td><code>re.split</code></td>
+<td>a list of strings</td>
+<td>splitting on a pattern</td>
+</tr>
+</tbody>
+</table></div></div>
+<h3>re.search: the first match, or nothing</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>match = re.search(<span class="s">r</span><span class="s">"</span><span class="s">@</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>, caption)
+
+<span class="k">if</span> match:
+    <span class="t">print</span>(match)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">matched text:</span><span class="s">"</span>, match.group())
+    <span class="t">print</span>(<span class="s">"</span><span class="s">position    :</span><span class="s">"</span>, match.start(), <span class="s">"</span><span class="s">to</span><span class="s">"</span>, match.end())
+    <span class="t">print</span>(<span class="s">"</span><span class="s">span        :</span><span class="s">"</span>, match.span())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>&lt;re.Match object; span=(37, 43), match='@guido'&gt;
+matched text: @guido
+position    : 37 to 43
+span        : (37, 43)</code></pre></div>
+<p>That <code>if</code> isn't just for show. <code>re.search</code> returns <code>None</code> when nothing matches. A match object is truthy and <code>None</code> is falsy (chapter 14), so an <code>if</code> is the normal way to check. If you call <code>.group()</code> without checking, you get this error as soon as a search finds nothing. (<code>[0-9]</code> means &quot;any digit&quot;, and section 4 covers this kind of pattern.)</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="t">print</span>(re.search(<span class="s">r</span><span class="s">"</span><span class="s">@[0-9]+</span><span class="s">"</span>, caption).group())    <span class="c"># no mention in the caption is all digits</span>
+<span class="k">except</span> <span class="t">AttributeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">AttributeError:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>AttributeError: 'NoneType' object has no attribute 'group'</code></pre></div>
+<p>With the <code>if</code> in place, a missing match is just another case to handle:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">for</span> pattern <span class="k">in</span> [<span class="s">r</span><span class="s">"</span><span class="s">@</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>, <span class="s">r</span><span class="s">"</span><span class="s">@[0-9]+</span><span class="s">"</span>]:
+    found = re.search(pattern, caption)
+    <span class="k">if</span> found:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>pattern<span class="s">:</span><span class="s">&lt;10</span><span class="s">}</span><span class="s"> matched </span><span class="s">{</span>found.group()<span class="s">!r}</span><span class="s">"</span>)
+    <span class="k">else</span>:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>pattern<span class="s">:</span><span class="s">&lt;10</span><span class="s">}</span><span class="s"> no match</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>@\w+       matched '@guido'
+@[0-9]+    no match</code></pre></div>
+<p><code>re.match</code> is a different function, and its name is easy to misread. It only looks at the <strong>start</strong> of the string. <code>re.fullmatch</code> needs the whole string to match, which is what you want when checking that a value is in the right format. Below, <code>\d{4}</code> means &quot;exactly four digits&quot;:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="s">"</span><span class="s">search    </span><span class="s">'</span><span class="s">Python</span><span class="s">'</span><span class="s">  :</span><span class="s">"</span>, re.search(<span class="s">r</span><span class="s">"</span><span class="s">Python</span><span class="s">"</span>, caption))
+<span class="t">print</span>(<span class="s">"</span><span class="s">match     </span><span class="s">'</span><span class="s">Python</span><span class="s">'</span><span class="s">  :</span><span class="s">"</span>, re.match(<span class="s">r</span><span class="s">"</span><span class="s">Python</span><span class="s">"</span>, caption))
+<span class="t">print</span>(<span class="s">"</span><span class="s">match     </span><span class="s">'</span><span class="s">Learning</span><span class="s">'</span><span class="s">:</span><span class="s">"</span>, re.match(<span class="s">r</span><span class="s">"</span><span class="s">Learning</span><span class="s">"</span>, caption))
+<span class="t">print</span>()
+<span class="t">print</span>(<span class="s">"</span><span class="s">fullmatch </span><span class="s">'</span><span class="s">2026</span><span class="s">'</span><span class="s">    :</span><span class="s">"</span>, re.fullmatch(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">d</span><span class="s">{4}</span><span class="s">"</span>, <span class="s">"</span><span class="s">2026</span><span class="s">"</span>))
+<span class="t">print</span>(<span class="s">"</span><span class="s">fullmatch </span><span class="s">'</span><span class="s">2026a</span><span class="s">'</span><span class="s">   :</span><span class="s">"</span>, re.fullmatch(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">d</span><span class="s">{4}</span><span class="s">"</span>, <span class="s">"</span><span class="s">2026a</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>search    'Python'  : &lt;re.Match object; span=(10, 16), match='Python'&gt;
+match     'Python'  : None
+match     'Learning': &lt;re.Match object; span=(0, 8), match='Learning'&gt;
+
+fullmatch '2026'    : &lt;re.Match object; span=(0, 4), match='2026'&gt;
+fullmatch '2026a'   : None</code></pre></div>
+<h3>re.findall and re.finditer</h3>
+<p><code>findall</code> gives you the matching text and nothing else. <code>finditer</code> gives you match objects, so you get positions too. It's also lazy in the chapter 12 sense: it finds each match only when you ask for the next one.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">for</span> found <span class="k">in</span> re.finditer(<span class="s">r</span><span class="s">"</span><span class="s">#</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>, caption):
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>found.group()<span class="s">:</span><span class="s">&lt;16</span><span class="s">}</span><span class="s"> at characters </span><span class="s">{</span>found.start()<span class="s">}</span><span class="s">-</span><span class="s">{</span>found.end()<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>  #Python          at characters 9-16
+  #pandas          at characters 21-28
+  #100DaysOfCode   at characters 72-86</code></pre></div>
+<h3>re.sub: find and replace</h3>
+<p><code>sub</code> is like <code>str.replace()</code>, but with a pattern instead of fixed text. Hiding personal data before it goes into a log or a shared notebook is a common use:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>record = <span class="s">"</span><span class="s">Card 4111 1111 1111 1234, phone 98765 43210</span><span class="s">"</span>
+
+<span class="t">print</span>(re.sub(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">d</span><span class="s">"</span>, <span class="s">"</span><span class="s">X</span><span class="s">"</span>, record))
+<span class="t">print</span>(re.sub(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">d</span><span class="s">{</span><span class="s">4,}</span><span class="s">"</span>, <span class="s">"</span><span class="s">[redacted]</span><span class="s">"</span>, record))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Card XXXX XXXX XXXX XXXX, phone XXXXX XXXXX
+Card [redacted] [redacted] [redacted] [redacted], phone [redacted] [redacted]</code></pre></div>
+<p>The replacement can also be a <strong>function</strong>. It receives each match and returns the text to put in its place, so the replacement can depend on what was matched.</p>
+<p>In this pattern, <code>\$</code> means a real dollar sign, because a bare <code>$</code> has a special meaning in regex (section 4). The round brackets around the number <strong>capture</strong> it, and <code>found.group(1)</code> reads it back. Section 5 covers groups properly:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>prices = <span class="s">"</span><span class="s">Books $59.98, Electronics $45.00, Appliances $89.99</span><span class="s">"</span>
+
+<span class="k">def</span> <span class="t">add_tax</span>(found):
+    amount = <span class="t">float</span>(found.group(<span class="n">1</span>))
+    <span class="k">return</span> <span class="s">f</span><span class="s">"</span><span class="s">$</span><span class="s">{</span>amount * <span class="n">1.18</span><span class="s">:</span><span class="s">.2f</span><span class="s">}</span><span class="s">"</span>
+
+<span class="t">print</span>(re.sub(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">$(</span><span class="s">\</span><span class="s">d+</span><span class="s">\</span><span class="s">.</span><span class="s">\</span><span class="s">d</span><span class="s">\</span><span class="s">d)</span><span class="s">"</span>, add_tax, prices))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Books $70.78, Electronics $53.10, Appliances $106.19</code></pre></div>
+<h3>re.split: splitting on a pattern</h3>
+<p><code>str.split()</code> takes one fixed separator. <code>re.split</code> takes a pattern, which is what you need when the separator changes from place to place:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>messy = <span class="s">"</span><span class="s">Books;Electronics, Appliances|Toys , Garden</span><span class="s">"</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">str.split:</span><span class="s">"</span>, messy.split(<span class="s">"</span><span class="s">,</span><span class="s">"</span>))
+<span class="t">print</span>(<span class="s">"</span><span class="s">re.split :</span><span class="s">"</span>, re.split(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">s*[;,|]</span><span class="s">\</span><span class="s">s*</span><span class="s">"</span>, messy))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>str.split: ['Books;Electronics', ' Appliances|Toys ', ' Garden']
+re.split : ['Books', 'Electronics', 'Appliances', 'Toys', 'Garden']</code></pre></div>
+
+</section>
+<section id="s4"><h2><span class="n">4</span>The building blocks</h2>
+<p>A pattern is built from three kinds of piece: what to match, how many, and where.</p>
+<h3>What to match</h3>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Matches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\d</code></td>
+<td>a digit, <code>0-9</code></td>
+</tr>
+<tr>
+<td><code>\w</code></td>
+<td>a word character: letter, digit or underscore</td>
+</tr>
+<tr>
+<td><code>\s</code></td>
+<td>whitespace: space, tab, newline</td>
+</tr>
+<tr>
+<td><code>\D</code> <code>\W</code> <code>\S</code></td>
+<td>the opposite of each</td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td>any character except a newline</td>
+</tr>
+<tr>
+<td><code>[abc]</code></td>
+<td>one of <code>a</code>, <code>b</code>, <code>c</code></td>
+</tr>
+<tr>
+<td><code>[a-z]</code></td>
+<td>any lowercase letter</td>
+</tr>
+<tr>
+<td><code>[^abc]</code></td>
+<td>any character that is <strong>not</strong> <code>a</code>, <code>b</code> or <code>c</code></td>
+</tr>
+</tbody>
+</table></div></div>
+<p>The capital letter always means the opposite, and <code>^</code> at the start of square brackets means &quot;not&quot;.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>sample = <span class="s">"</span><span class="s">Order A001 shipped on 2024-03-01 for $59.98</span><span class="s">"</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">digits      :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">d</span><span class="s">"</span>, sample)[:<span class="n">6</span>], <span class="s">"</span><span class="s">...</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">numbers     :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">d+</span><span class="s">"</span>, sample))
+<span class="t">print</span>(<span class="s">"</span><span class="s">words       :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>, sample)[:<span class="n">4</span>], <span class="s">"</span><span class="s">...</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">not digits  :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">[^</span><span class="s">\</span><span class="s">d</span><span class="s">\</span><span class="s">s]+</span><span class="s">"</span>, sample))
+<span class="t">print</span>(<span class="s">"</span><span class="s">vowels      :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">[aeiou]</span><span class="s">"</span>, sample))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>digits      : ['0', '0', '1', '2', '0', '2'] ...
+numbers     : ['001', '2024', '03', '01', '59', '98']
+words       : ['Order', 'A001', 'shipped', 'on'] ...
+not digits  : ['Order', 'A', 'shipped', 'on', '-', '-', 'for', '$', '.']
+vowels      : ['e', 'i', 'e', 'o', 'o']</code></pre></div>
+<h3>How many</h3>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>*</code></td>
+<td>zero or more</td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td>one or more</td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td>zero or one, so &quot;optional&quot;</td>
+</tr>
+<tr>
+<td><code>{3}</code></td>
+<td>exactly three</td>
+</tr>
+<tr>
+<td><code>{2,4}</code></td>
+<td>between two and four</td>
+</tr>
+<tr>
+<td><code>{2,}</code></td>
+<td>two or more</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>These are called quantifiers. A quantifier applies to whatever comes right before it. <code>str(...)</code> below turns <code>True</code>/<code>False</code> into text so the columns line up:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>codes = [<span class="s">"</span><span class="s">A1</span><span class="s">"</span>, <span class="s">"</span><span class="s">A001</span><span class="s">"</span>, <span class="s">"</span><span class="s">A</span><span class="s">"</span>, <span class="s">"</span><span class="s">AB12345</span><span class="s">"</span>, <span class="s">"</span><span class="s">2024-03-01</span><span class="s">"</span>]
+
+<span class="k">for</span> code <span class="k">in</span> codes:
+    is_order_id = <span class="t">bool</span>(re.fullmatch(<span class="s">r</span><span class="s">"</span><span class="s">A</span><span class="s">\</span><span class="s">d+</span><span class="s">"</span>, code))
+    is_date = <span class="t">bool</span>(re.fullmatch(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">d</span><span class="s">{4}</span><span class="s">-</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">-</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">"</span>, code))
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>code<span class="s">:</span><span class="s">&lt;12</span><span class="s">}</span><span class="s"> A + digits: </span><span class="s">{</span><span class="t">str</span>(is_order_id)<span class="s">:</span><span class="s">&lt;6</span><span class="s">}</span><span class="s"> date shape: </span><span class="s">{</span>is_date<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>  A1           A + digits: True   date shape: False
+  A001         A + digits: True   date shape: False
+  A            A + digits: False  date shape: False
+  AB12345      A + digits: False  date shape: False
+  2024-03-01   A + digits: False  date shape: True</code></pre></div>
+<p><code>?</code> makes part of a pattern optional, which lets one pattern accept two spellings:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">for</span> value <span class="k">in</span> [<span class="s">"</span><span class="s">color</span><span class="s">"</span>, <span class="s">"</span><span class="s">colour</span><span class="s">"</span>, <span class="s">"</span><span class="s">colouur</span><span class="s">"</span>]:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>value<span class="s">:</span><span class="s">&lt;10</span><span class="s">}</span><span class="s"> </span><span class="s">{</span><span class="t">bool</span>(re.fullmatch(<span class="s">r</span><span class="s">'</span><span class="s">colou?r</span><span class="s">'</span>, value))<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>  color      True
+  colour     True
+  colouur    False</code></pre></div>
+<h3>Where</h3>
+<p>These are called anchors. They match a position, not a character, so they don't use up any of the text.</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Matches at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>^</code></td>
+<td>the start of the string (or of each line, with <code>re.MULTILINE</code>)</td>
+</tr>
+<tr>
+<td><code>$</code></td>
+<td>the end of the string (or of each line, with <code>re.MULTILINE</code>)</td>
+</tr>
+<tr>
+<td><code>\b</code></td>
+<td>a word boundary: the edge between a word character and a non-word character</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><code>\b</code> is the one that stops you matching inside a longer word:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>text = <span class="s">"</span><span class="s">cat catalogue concatenate the cat sat</span><span class="s">"</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">without </span><span class="s">\\</span><span class="s">b:</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">cat</span><span class="s">"</span>, text))
+<span class="t">print</span>(<span class="s">"</span><span class="s">with    </span><span class="s">\\</span><span class="s">b:</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">bcat</span><span class="s">\</span><span class="s">b</span><span class="s">"</span>, text))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>without \b: ['cat', 'cat', 'cat', 'cat']
+with    \b: ['cat', 'cat']</code></pre></div>
+<h3>Alternation</h3>
+<p><code>|</code> means &quot;or&quot;. It splits the <strong>whole</strong> pattern in two unless you put round brackets around the part that should have the choice. Compare these two:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>log = <span class="s">"</span><span class="s">level=ERROR level=INFO level=WARNING note=WARNING</span><span class="s">"</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">no brackets  :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">level=ERROR|WARNING</span><span class="s">"</span>, log))
+<span class="t">print</span>(<span class="s">"</span><span class="s">with brackets:</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">level=(ERROR|WARNING)</span><span class="s">"</span>, log))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>no brackets  : ['level=ERROR', 'WARNING', 'WARNING']
+with brackets: ['ERROR', 'WARNING']</code></pre></div>
+<p>Without brackets, the pattern means &quot;<code>level=ERROR</code>, or <code>WARNING</code> anywhere&quot;, so it also matched the <code>WARNING</code> after <code>note=</code>. With brackets, the choice is only between <code>ERROR</code> and <code>WARNING</code>, and <code>level=</code> is required either way.</p>
+<p>You might also notice that the second version returned only <code>ERROR</code> and <code>WARNING</code>, not <code>level=ERROR</code>. That's because the brackets also capture, which is what the next section is about.</p>
+
+</section>
+<section id="s5"><h2><span class="n">5</span>Groups: pulling out the pieces</h2>
+<p>Round brackets do two jobs. They keep part of a pattern together, and they <strong>capture</strong> what matched so you can read it back.</p>
+<p>A date is a good first example, because you often only want part of it, like the year:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>found = re.search(<span class="s">r</span><span class="s">"</span><span class="s">(</span><span class="s">\</span><span class="s">d</span><span class="s">{4}</span><span class="s">)-(</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">)-(</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">)</span><span class="s">"</span>, sample)
+
+<span class="k">if</span> found:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">whole match:</span><span class="s">"</span>, found.group())      <span class="c"># group 0</span>
+    <span class="t">print</span>(<span class="s">"</span><span class="s">year       :</span><span class="s">"</span>, found.group(<span class="n">1</span>))
+    <span class="t">print</span>(<span class="s">"</span><span class="s">month      :</span><span class="s">"</span>, found.group(<span class="n">2</span>))
+    <span class="t">print</span>(<span class="s">"</span><span class="s">all groups :</span><span class="s">"</span>, found.groups())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>whole match: 2024-03-01
+year       : 2024
+month      : 03
+all groups : ('2024', '03', '01')</code></pre></div>
+<p>Group 0 is always the whole match. The others are numbered from left to right, in the order their opening brackets appear.</p>
+<h3>Named groups</h3>
+<p>Counting brackets gets confusing quickly. <code>(?P&lt;name&gt;...)</code> gives a group a name, and <code>.groupdict()</code> gives you all of them back as a dictionary:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>line = <span class="s">"</span><span class="s">2024-03-01 09:14:22 WARNING Payment retry 1 for order A002</span><span class="s">"</span>
+
+pattern = <span class="s">r</span><span class="s">"</span><span class="s">(?P&lt;date&gt;</span><span class="s">\</span><span class="s">S+) (?P&lt;time&gt;</span><span class="s">\</span><span class="s">S+) (?P&lt;level&gt;</span><span class="s">\</span><span class="s">w+) (?P&lt;message&gt;.*)</span><span class="s">"</span>
+found = re.search(pattern, line)
+
+<span class="k">if</span> found:
+    <span class="t">print</span>(found.group(<span class="s">"</span><span class="s">level</span><span class="s">"</span>))
+    <span class="k">for</span> field, value <span class="k">in</span> found.groupdict().items():
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>field<span class="s">:</span><span class="s">&lt;8</span><span class="s">}</span><span class="s"> </span><span class="s">{</span>value<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>WARNING
+  date     2024-03-01
+  time     09:14:22
+  level    WARNING
+  message  Payment retry 1 for order A002</code></pre></div>
+<p>The pattern is longer, but anyone reading it can now see what each field is. Use named groups for any pattern you'll read again.</p>
+<h3>Non-capturing groups</h3>
+<p>In section 4, the brackets around <code>ERROR|WARNING</code> were only there to contain the <code>|</code>. They captured as a side effect, which is why <code>findall</code> returned only the level. <code>(?:...)</code> groups without capturing, so <code>findall</code> gives you the whole match again:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="s">"</span><span class="s">capturing    :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">level=(ERROR|WARNING)</span><span class="s">"</span>, log))
+<span class="t">print</span>(<span class="s">"</span><span class="s">non-capturing:</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">level=(?:ERROR|WARNING)</span><span class="s">"</span>, log))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>capturing    : ['ERROR', 'WARNING']
+non-capturing: ['level=ERROR', 'level=WARNING']</code></pre></div>
+<h3>The findall trap</h3>
+<p><code>findall</code> changes what it returns depending on how many groups the pattern has. With no groups you get whole matches. With one group you get just that group. With two or more you get tuples:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>text = <span class="s">"</span><span class="s">orders: A001, A002, B003</span><span class="s">"</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">no groups :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">[AB]</span><span class="s">\</span><span class="s">d+</span><span class="s">"</span>, text))
+<span class="t">print</span>(<span class="s">"</span><span class="s">one group :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">[AB](</span><span class="s">\</span><span class="s">d+)</span><span class="s">"</span>, text))
+<span class="t">print</span>(<span class="s">"</span><span class="s">two groups:</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">([AB])(</span><span class="s">\</span><span class="s">d+)</span><span class="s">"</span>, text))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>no groups : ['A001', 'A002', 'B003']
+one group : ['001', '002', '003']
+two groups: [('A', '001'), ('A', '002'), ('B', '003')]</code></pre></div>
+<p>Nothing warns you. A pattern that returned strings yesterday returns tuples today because someone added a pair of brackets. If you want the whole match and still need brackets, make them non-capturing, or use <code>finditer</code> and read <code>.group()</code> yourself.</p>
+
+</section>
+<section id="s6"><h2><span class="n">6</span>Greedy and lazy</h2>
+<p>Quantifiers are <strong>greedy</strong>: they grab as much text as they can and only give some back if they have to. This surprises a lot of people the first time they try to match an HTML tag:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>html = <span class="s">'</span><span class="s">&lt;p class=</span><span class="s">"</span><span class="s">lead</span><span class="s">"</span><span class="s">&gt;Regex&lt;/p&gt; and &lt;b&gt;bold&lt;/b&gt;</span><span class="s">'</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">greedy:</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">&lt;.+&gt;</span><span class="s">"</span>, html))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>greedy: ['&lt;p class="lead"&gt;Regex&lt;/p&gt; and &lt;b&gt;bold&lt;/b&gt;']</code></pre></div>
+<p>One match, and it's the whole string. <code>&lt;</code> matched the first <code>&lt;</code>, then <code>.+</code> ran all the way to the end of the string, and then the engine stepped back until it found the last <code>&gt;</code>. Every <code>&gt;</code> in between was skipped.</p>
+<p>Putting <code>?</code> after a quantifier makes it <strong>lazy</strong>: it takes as little as possible.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="s">"</span><span class="s">lazy  :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">&lt;.+?&gt;</span><span class="s">"</span>, html))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>lazy  : ['&lt;p class="lead"&gt;', '&lt;/p&gt;', '&lt;b&gt;', '&lt;/b&gt;']</code></pre></div>
+<p>Four matches, which is probably what you expected the first time.</p>
+<p>Every quantifier has a lazy version: <code>*?</code>, <code>+?</code>, <code>??</code>, <code>{2,4}?</code>. When a pattern matches far more than you meant, greediness is usually the reason.</p>
+<p>There's a third option that's often better than either: say what you <strong>don't</strong> want. <code>[^&gt;]+</code> means &quot;one or more characters that aren't <code>&gt;</code>&quot;, so it can never run past the end of a tag:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="s">"</span><span class="s">negated:</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">&lt;[^&gt;]+&gt;</span><span class="s">"</span>, html))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>negated: ['&lt;p class="lead"&gt;', '&lt;/p&gt;', '&lt;b&gt;', '&lt;/b&gt;']</code></pre></div>
+
+</section>
+<section id="s7"><h2><span class="n">7</span>Compiling, and flags</h2>
+<p><code>re.compile</code> turns a pattern into an object you can reuse. The <code>re</code> module already remembers recently used patterns, so compiling doesn't make much difference to speed. The real reason to do it is readability: the pattern gets a name, and it's written once instead of being retyped inside a loop.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>HASHTAG = re.compile(<span class="s">r</span><span class="s">"</span><span class="s">#</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>)
+ORDER_ID = re.compile(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">b[AB]</span><span class="s">\</span><span class="s">d</span><span class="s">{3}</span><span class="s">\</span><span class="s">b</span><span class="s">"</span>)
+
+<span class="t">print</span>(HASHTAG.findall(caption))
+<span class="t">print</span>(ORDER_ID.findall(<span class="s">"</span><span class="s">orders A001, B003 and the number 1234</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>['#Python', '#pandas', '#100DaysOfCode']
+['A001', 'B003']</code></pre></div>
+<p>Flags change how a pattern is read. Three are worth knowing.</p>
+<p><code>re.IGNORECASE</code> does what it says:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(re.findall(<span class="s">r</span><span class="s">"</span><span class="s">python</span><span class="s">"</span>, caption))
+<span class="t">print</span>(re.findall(<span class="s">r</span><span class="s">"</span><span class="s">python</span><span class="s">"</span>, caption, re.IGNORECASE))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[]
+['Python']</code></pre></div>
+<p><code>re.MULTILINE</code> makes <code>^</code> and <code>$</code> match at the start and end of each line, instead of only the start and end of the whole string. A triple-quoted string can span several lines, which is handy for test data like this:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>log_text = <span class="s">"""</span><span class="s">2024-03-01 09:14:22 INFO Order A001 placed</span><span class="s">
+</span><span class="s">2024-03-01 09:15:03 WARNING Payment retry 1 for order A002</span><span class="s">
+</span><span class="s">2024-03-01 09:15:40 ERROR Payment failed for order A002</span><span class="s">
+</span><span class="s">2024-03-01 09:16:00 INFO Order A003 placed</span><span class="s">"""</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">without MULTILINE:</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">^</span><span class="s">\</span><span class="s">S+</span><span class="s">"</span>, log_text))
+<span class="t">print</span>(<span class="s">"</span><span class="s">with MULTILINE   :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">^</span><span class="s">\</span><span class="s">S+</span><span class="s">"</span>, log_text, re.MULTILINE))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>without MULTILINE: ['2024-03-01']
+with MULTILINE   : ['2024-03-01', '2024-03-01', '2024-03-01', '2024-03-01']</code></pre></div>
+<p><code>re.VERBOSE</code> lets a pattern spread over several lines with comments, and ignores spaces inside it. Any pattern that someone else will have to maintain should be written like this:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>LOG_LINE = re.compile(<span class="s">r</span><span class="s">"""</span><span class="s">
+</span><span class="s">    (?P&lt;date&gt;</span><span class="s">\</span><span class="s">d</span><span class="s">{4}</span><span class="s">-</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">-</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">)     # 2024-03-01</span><span class="s">
+</span><span class="s">    </span><span class="s">\</span><span class="s">s</span><span class="s">
+</span><span class="s">    (?P&lt;time&gt;</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">:</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">:</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">)     # 09:14:22</span><span class="s">
+</span><span class="s">    </span><span class="s">\</span><span class="s">s</span><span class="s">
+</span><span class="s">    (?P&lt;level&gt;[A-Z]+)               # INFO, WARNING, ERROR</span><span class="s">
+</span><span class="s">    </span><span class="s">\</span><span class="s">s</span><span class="s">
+</span><span class="s">    (?P&lt;message&gt;.+)                 # the rest of the line</span><span class="s">
+</span><span class="s">"""</span>, re.VERBOSE)
+
+found = LOG_LINE.search(log_text)
+<span class="k">if</span> found:
+    <span class="t">print</span>(found.groupdict())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>{'date': '2024-03-01', 'time': '09:14:22', 'level': 'INFO', 'message': 'Order A001 placed'}</code></pre></div>
+<p>There's one rule with <code>re.VERBOSE</code>: ordinary spaces inside the pattern are ignored, so if you need a real space you have to write it differently. The pattern above uses <code>\s</code>, which matches any whitespace. For exactly one space, write <code>[ ]</code> or <code>\ </code>.</p>
+<h3>re.escape: when the pattern comes from data</h3>
+<p>Anything you put into a pattern is read <em>as</em> a pattern. A search term typed by a user, or read from a file, will sooner or later contain a character that means something special to regex:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>term = <span class="s">"</span><span class="s">a.c</span><span class="s">"</span>                            <span class="c"># a literal string someone typed</span>
+haystack = <span class="s">"</span><span class="s">abc and a.c</span><span class="s">"</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">used as a pattern:</span><span class="s">"</span>, re.findall(term, haystack))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>used as a pattern: ['abc', 'a.c']</code></pre></div>
+<p>The dot matched <code>b</code>, so searching for <code>a.c</code> reported a hit on <code>abc</code>, which doesn't contain the search term at all. <code>re.escape</code> puts a backslash in front of every special character, so the text matches itself and nothing else:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="s">"</span><span class="s">escaped     :</span><span class="s">"</span>, re.escape(term))
+<span class="t">print</span>(<span class="s">"</span><span class="s">used escaped:</span><span class="s">"</span>, re.findall(re.escape(term), haystack))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>escaped     : a\.c
+used escaped: ['a.c']</code></pre></div>
+<p>Use it whenever the pattern is built from a value instead of typed by you. That includes filenames, product codes, or anything else that might contain a dot, a bracket or a plus sign.</p>
+
+</section>
+<section id="s8"><h2><span class="n">8</span>Real-world examples</h2>
+<h3>Reading a log file</h3>
+<p>The <code>LOG_LINE</code> pattern above plus chapter 15's <code>Counter</code> turns a log into a summary. A lot of log-processing scripts follow this same shape:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> collections <span class="k">import</span> Counter, defaultdict
+
+levels = Counter()
+by_level = defaultdict(<span class="t">list</span>)
+
+<span class="k">for</span> entry <span class="k">in</span> LOG_LINE.finditer(log_text):
+    fields = entry.groupdict()
+    levels[fields[<span class="s">"</span><span class="s">level</span><span class="s">"</span>]] += <span class="n">1</span>
+    by_level[fields[<span class="s">"</span><span class="s">level</span><span class="s">"</span>]].append(fields[<span class="s">"</span><span class="s">time</span><span class="s">"</span>])
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">counts:</span><span class="s">"</span>, levels.most_common())
+<span class="t">print</span>()
+<span class="k">for</span> level, times <span class="k">in</span> <span class="t">sorted</span>(by_level.items()):
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>level<span class="s">:</span><span class="s">&lt;8</span><span class="s">}</span><span class="s"> </span><span class="s">{</span>times<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>counts: [('INFO', 2), ('WARNING', 1), ('ERROR', 1)]
+
+  ERROR    ['09:15:40']
+  INFO     ['09:14:22', '09:16:00']
+  WARNING  ['09:15:03']</code></pre></div>
+<h3>Cleaning a currency column</h3>
+<p>Amounts typed into spreadsheets come in whatever format the person felt like using. One simple approach is to remove everything that isn't a digit or a dot, then convert. Watch the last value:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>raw_amounts = [<span class="s">"</span><span class="s">$59.98</span><span class="s">"</span>, <span class="s">"</span><span class="s">1,299.00 INR</span><span class="s">"</span>, <span class="s">"</span><span class="s">USD 45</span><span class="s">"</span>, <span class="s">"</span><span class="s">  89.99  </span><span class="s">"</span>, <span class="s">"</span><span class="s">free</span><span class="s">"</span>, <span class="s">"</span><span class="s">Rs. 500</span><span class="s">"</span>]
+
+<span class="k">for</span> raw <span class="k">in</span> raw_amounts:
+    digits = re.sub(<span class="s">r</span><span class="s">"</span><span class="s">[^</span><span class="s">\</span><span class="s">d.]</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>, raw)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>raw<span class="s">!r:</span><span class="s">&lt;16</span><span class="s">}</span><span class="s"> -&gt; </span><span class="s">{</span><span class="t">float</span>(digits) <span class="k">if</span> digits <span class="k">else</span> <span class="k">None</span><span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>  '$59.98'         -&gt; 59.98
+  '1,299.00 INR'   -&gt; 1299.0
+  'USD 45'         -&gt; 45.0
+  '  89.99  '      -&gt; 89.99
+  'free'           -&gt; None
+  'Rs. 500'        -&gt; 0.5</code></pre></div>
+<p>The first five came out right. But <code>Rs. 500</code> became <code>0.5</code>, because the dot after <code>Rs</code> is kept too, leaving <code>.500</code>. Nothing raised an error. A regex does exactly what the pattern says, so always check the output on real data before you trust a cleaning rule.</p>
+<h3>Checking emails, and knowing when to stop</h3>
+<p>Regexes are good at rejecting obvious rubbish and bad at deciding what's truly valid. Email addresses are the classic example. Here's the kind of pattern people usually write first:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>SIMPLE_EMAIL = re.compile(<span class="s">r</span><span class="s">"</span><span class="s">[</span><span class="s">\</span><span class="s">w.]+@</span><span class="s">\</span><span class="s">w+</span><span class="s">\</span><span class="s">.</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>)
+
+<span class="k">for</span> address <span class="k">in</span> [<span class="s">"</span><span class="s">shikhar@example.com</span><span class="s">"</span>, <span class="s">"</span><span class="s">first.last@example.co.uk</span><span class="s">"</span>,
+                <span class="s">"</span><span class="s">a+tag@example.com</span><span class="s">"</span>, <span class="s">"</span><span class="s">not-an-email</span><span class="s">"</span>, <span class="s">"</span><span class="s">@example.com</span><span class="s">"</span>]:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>address<span class="s">:</span><span class="s">&lt;28</span><span class="s">}</span><span class="s"> </span><span class="s">{</span><span class="t">bool</span>(SIMPLE_EMAIL.fullmatch(address))<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>  shikhar@example.com          True
+  first.last@example.co.uk     False
+  a+tag@example.com            False
+  not-an-email                 False
+  @example.com                 False</code></pre></div>
+<p>It rejects the two obvious failures. But it also rejects <code>first.last@example.co.uk</code> and <code>a+tag@example.com</code>, which are perfectly normal addresses that real people use.</p>
+<p>A pattern that follows the full official rules for email addresses is thousands of characters long, and even that only proves the address is written correctly, not that anyone reads mail there. In practice, check for an <code>@</code> with something on each side, and confirm the rest by sending an email.</p>
+<h3>Splitting text into sentences and words</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>review = <span class="s">"</span><span class="s">The book arrived fast! Was it worth 59.98? Yes... mostly. I</span><span class="s">'</span><span class="s">d buy again.</span><span class="s">"</span>
+
+sentences = re.split(<span class="s">r</span><span class="s">"</span><span class="s">(?&lt;=[.!?])</span><span class="s">\</span><span class="s">s+</span><span class="s">"</span>, review)
+<span class="k">for</span> s <span class="k">in</span> sentences:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>s<span class="s">}</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">words:</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">b[</span><span class="s">\</span><span class="s">w</span><span class="s">'</span><span class="s">]+</span><span class="s">\</span><span class="s">b</span><span class="s">"</span>, review.lower())[:<span class="n">8</span>], <span class="s">"</span><span class="s">...</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>  The book arrived fast!
+  Was it worth 59.98?
+  Yes...
+  mostly.
+  I'd buy again.
+
+words: ['the', 'book', 'arrived', 'fast', 'was', 'it', 'worth', '59'] ...</code></pre></div>
+<p><code>(?&lt;=[.!?])</code> is called a <strong>lookbehind</strong>. It requires a <code>.</code>, <code>!</code> or <code>?</code> right before the split point, but doesn't use it up, so the punctuation stays attached to the end of its sentence. <code>59.98</code> wasn't split, because the dot inside the number isn't followed by a space.</p>
+<p><code>Yes...</code> was split off from <code>mostly.</code>, though. Whether that's one sentence or two is a judgement call, and the pattern made it for you.</p>
+<p>The word pattern makes its own decisions too. It breaks <code>59.98</code> into <code>59</code> and <code>98</code>, because a dot isn't a word character. Whether that's right depends on what you're counting. Patterns make these choices quietly, so always look at the output instead of assuming.</p>
+
+</section>
+<section id="s9"><h2><span class="n">9</span>When a regex is the wrong tool</h2>
+<p>A regex can match text that follows a simple, regular shape. Plenty of everyday text doesn't.</p>
+<h3>Don't read HTML with a regex</h3>
+<p>The lazy pattern from section 6 looked convincing. Give it real HTML and it falls apart:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>page = <span class="s">'</span><span class="s">&lt;a href=</span><span class="s">"</span><span class="s">/p1</span><span class="s">"</span><span class="s">&gt;first&lt;/a&gt; &lt;!-- &lt;a href=</span><span class="s">"</span><span class="s">/hidden</span><span class="s">"</span><span class="s">&gt;skip&lt;/a&gt; --&gt; &lt;a</span><span class="s">\n</span><span class="s">   href=</span><span class="s">"</span><span class="s">/p2</span><span class="s">"</span><span class="s">&gt;second&lt;/a&gt;</span><span class="s">'</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">regex   :</span><span class="s">"</span>, re.findall(<span class="s">r</span><span class="s">'</span><span class="s">&lt;a href=</span><span class="s">"</span><span class="s">([^</span><span class="s">"</span><span class="s">]+)</span><span class="s">"</span><span class="s">&gt;</span><span class="s">'</span>, page))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>regex   : ['/p1', '/hidden']</code></pre></div>
+<p>Three <code>&lt;a&gt;</code> tags, two matches, and two mistakes, neither of which you'd notice without checking. It returned <code>/hidden</code>, which is inside an HTML comment and isn't a link on the page at all. And it missed <code>/p2</code> completely, because that tag has a line break between <code>&lt;a</code> and <code>href</code>. Fixing those two cases means adding rules for comments, attribute order, quote styles and whitespace, and every fix uncovers the next gap.</p>
+<p>An HTML parser already knows all of that. Chapter 18 uses BeautifulSoup, which reads this page correctly without a single pattern.</p>
+<h3>Don't read CSV with a regex</h3>
+<p>Cases like this are why chapter 10's <code>csv</code> module exists:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>row = <span class="s">'</span><span class="s">A001,</span><span class="s">"</span><span class="s">Sharma, Alice</span><span class="s">"</span><span class="s">,Books,59.98</span><span class="s">'</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">str.split:</span><span class="s">"</span>, row.split(<span class="s">"</span><span class="s">,</span><span class="s">"</span>))
+<span class="t">print</span>(<span class="s">"</span><span class="s">re.split :</span><span class="s">"</span>, re.split(<span class="s">r</span><span class="s">"</span><span class="s">,</span><span class="s">"</span>, row))
+
+<span class="k">import</span> csv
+<span class="k">import</span> io
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">csv      :</span><span class="s">"</span>, <span class="t">next</span>(csv.reader(io.StringIO(row))))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>str.split: ['A001', '"Sharma', ' Alice"', 'Books', '59.98']
+re.split : ['A001', '"Sharma', ' Alice"', 'Books', '59.98']
+csv      : ['A001', 'Sharma, Alice', 'Books', '59.98']</code></pre></div>
+<p>The comma inside the quoted name is part of the name. Only the <code>csv</code> module understands that.</p>
+<h3>Don't use a regex where a string method will do</h3>
+<p><code>re.search(r&quot;^https://&quot;, url)</code> is a slower, harder-to-read way of writing <code>url.startswith(&quot;https://&quot;)</code>. String methods are clearer for fixed text:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Instead of</th>
+<th>Write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>re.search(r&quot;^abc&quot;, s)</code></td>
+<td><code>s.startswith(&quot;abc&quot;)</code></td>
+</tr>
+<tr>
+<td><code>re.search(r&quot;abc$&quot;, s)</code></td>
+<td><code>s.endswith(&quot;abc&quot;)</code></td>
+</tr>
+<tr>
+<td><code>re.search(r&quot;abc&quot;, s)</code></td>
+<td><code>&quot;abc&quot; in s</code></td>
+</tr>
+<tr>
+<td><code>re.sub(r&quot;abc&quot;, &quot;x&quot;, s)</code></td>
+<td><code>s.replace(&quot;abc&quot;, &quot;x&quot;)</code></td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Use <code>re</code> when you're describing a <em>shape</em>, not a fixed piece of text.</p>
+<h3>Patterns that can freeze your program</h3>
+<p>Some patterns slow down enormously on text that almost matches. <code>(a+)+b</code> run against a string of only <code>a</code>s is the standard example. The engine tries every possible way of splitting the <code>a</code>s between the inner and outer <code>+</code>, and the number of ways doubles with every extra character. This is called <strong>catastrophic backtracking</strong>, and it has taken real websites down.</p>
+<p>We can see it grow safely by timing short strings:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> time
+
+<span class="k">def</span> <span class="t">time_it</span>(n):
+    start = time.perf_counter()
+    re.search(<span class="s">r</span><span class="s">"</span><span class="s">(a+)+b</span><span class="s">"</span>, <span class="s">"</span><span class="s">a</span><span class="s">"</span> * n)
+    <span class="k">return</span> time.perf_counter() - start
+
+short, longer = time_it(<span class="n">18</span>), time_it(<span class="n">22</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">4 more characters made it more than 5 times slower:</span><span class="s">"</span>, longer &gt; short * <span class="n">5</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>4 more characters made it more than 5 times slower: True</code></pre></div>
+<p>On my machine, every 2 extra characters made it about 4 times slower, so a string of 40 <code>a</code>s would take hours. The fix is not to nest quantifiers: never put a <code>+</code> or <code>*</code> around a group that already contains one.</p>
+
+</section>
+<section id="s10"><h2><span class="n">10</span>Redoing chapter 2, properly</h2>
+<p>Here's everything the chapter started with, written the way you'd actually ship it:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>HASHTAG = re.compile(<span class="s">r</span><span class="s">"</span><span class="s">#</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>)
+MENTION = re.compile(<span class="s">r</span><span class="s">"</span><span class="s">@</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>)
+
+<span class="k">def</span> <span class="t">parse_caption</span>(text):
+    <span class="k">return</span> {<span class="s">"</span><span class="s">hashtags</span><span class="s">"</span>: HASHTAG.findall(text),
+            <span class="s">"</span><span class="s">mentions</span><span class="s">"</span>: MENTION.findall(text)}
+
+
+<span class="k">def</span> <span class="t">slugify</span>(text):
+    <span class="k">return</span> re.sub(<span class="s">r</span><span class="s">"</span><span class="s">[^a-z0-9]+</span><span class="s">"</span>, <span class="s">"</span><span class="s">-</span><span class="s">"</span>, text.lower()).strip(<span class="s">"</span><span class="s">-</span><span class="s">"</span>)
+
+
+<span class="t">print</span>(parse_caption(caption))
+<span class="t">print</span>(parse_caption(<span class="s">"</span><span class="s">No tags here, just words.</span><span class="s">"</span>))
+<span class="t">print</span>()
+
+<span class="k">for</span> q <span class="k">in</span> [<span class="s">"</span><span class="s">How to learn Python in 2026?  (beginner guide)</span><span class="s">"</span>,
+          <span class="s">"</span><span class="s">  Data Science &amp; AI: where to start!  </span><span class="s">"</span>,
+          <span class="s">"</span><span class="s">already-a-slug</span><span class="s">"</span>]:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>q<span class="s">!r:</span><span class="s">&lt;48</span><span class="s">}</span><span class="s"> -&gt; </span><span class="s">{</span>slugify(q)<span class="s">!r}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>{'hashtags': ['#Python', '#pandas', '#100DaysOfCode'], 'mentions': ['@guido', '@raymondh']}
+{'hashtags': [], 'mentions': []}
+
+  'How to learn Python in 2026?  (beginner guide)' -&gt; 'how-to-learn-python-in-2026-beginner-guide'
+  '  Data Science &amp; AI: where to start!  '         -&gt; 'data-science-ai-where-to-start'
+  'already-a-slug'                                 -&gt; 'already-a-slug'</code></pre></div>
+<p><code>parse_caption</code> returns empty lists instead of failing when there's nothing to find. <code>slugify</code> handles punctuation, repeated spaces, spaces at the start and end, and text that's already a slug. Neither one needed a special case for any of them.</p>
+
+</section>
+<section id="s11"><h2><span class="n">11</span>Common mistakes</h2>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pattern written without <code>r&quot;...&quot;</code></td>
+<td>Quietly matches nothing</td>
+<td>Always use a raw string</td>
+</tr>
+<tr>
+<td><code>.group()</code> without checking for <code>None</code></td>
+<td><code>AttributeError</code> when nothing matched</td>
+<td>Check the match first</td>
+</tr>
+<tr>
+<td>Using <code>re.match</code> to search</td>
+<td>Only ever looks at the start</td>
+<td>Use <code>re.search</code></td>
+</tr>
+<tr>
+<td>Adding brackets for grouping</td>
+<td><code>findall</code> starts returning tuples or just the group</td>
+<td>Use <code>(?:...)</code></td>
+</tr>
+<tr>
+<td><code>.+</code> where the text has delimiters</td>
+<td>Matches far too much</td>
+<td>Use <code>.+?</code> or <code>[^x]+</code></td>
+</tr>
+<tr>
+<td><code>re.split</code> on CSV</td>
+<td>Breaks on quoted commas</td>
+<td>Use the <code>csv</code> module</td>
+</tr>
+<tr>
+<td>A regex for HTML</td>
+<td>Misses comments, line breaks, attribute order</td>
+<td>Use a parser, as in chapter 18</td>
+</tr>
+<tr>
+<td>A pattern built from a value</td>
+<td>Punctuation in the value acts as a pattern</td>
+<td>Wrap it in <code>re.escape</code></td>
+</tr>
+<tr>
+<td>Nested quantifiers such as <code>(a+)+</code></td>
+<td>Can freeze on near-matches</td>
+<td>Don't nest quantifiers</td>
+</tr>
+</tbody>
+</table></div></div>
+
+</section>
+<section id="s12"><h2><span class="n">12</span>Summary: regex cheat sheet</h2>
+<p><strong>The functions</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> re
+
+re.search(pattern, text)      <span class="c"># first match object, or None</span>
+re.match(pattern, text)       <span class="c"># same, but anchored at the start</span>
+re.fullmatch(pattern, text)   <span class="c"># the whole string must match</span>
+re.findall(pattern, text)     <span class="c"># list of strings</span>
+re.finditer(pattern, text)    <span class="c"># iterator of match objects</span>
+re.sub(pattern, repl, text)   <span class="c"># replace; repl may be a function</span>
+re.split(pattern, text)       <span class="c"># split on a pattern</span>
+re.compile(pattern, flags)    <span class="c"># a reusable pattern object</span>
+re.escape(text)               <span class="c"># treat text as literal, not as a pattern</span></code></pre></div>
+<p><strong>The match object</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>found.group()        <span class="c"># the whole match</span>
+found.group(<span class="n">1</span>)       <span class="c"># the first capture group</span>
+found.group(<span class="s">"</span><span class="s">name</span><span class="s">"</span>)  <span class="c"># a named group</span>
+found.groups()       <span class="c"># every group as a tuple</span>
+found.groupdict()    <span class="c"># named groups as a dict</span>
+found.start(), found.end(), found.span()</code></pre></div>
+<p><strong>What to match</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\d</code> digit</td>
+<td><code>\w</code> word char</td>
+<td><code>\s</code> whitespace</td>
+<td><code>.</code> any char</td>
+</tr>
+<tr>
+<td><code>\D</code> not digit</td>
+<td><code>\W</code> not word</td>
+<td><code>\S</code> not space</td>
+<td><code>[abc]</code> one of</td>
+</tr>
+<tr>
+<td><code>[a-z]</code> a range</td>
+<td><code>[^abc]</code> not these</td>
+<td><code>|</code> or</td>
+<td><code>(?:...)</code> group only</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>How many</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>*</code> 0+</td>
+<td><code>+</code> 1+</td>
+<td><code>?</code> 0 or 1</td>
+<td><code>{3}</code> exactly</td>
+<td><code>{2,4}</code> between</td>
+<td><code>+?</code> lazy</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>Where</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>^</code> start</td>
+<td><code>$</code> end</td>
+<td><code>\b</code> word boundary</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>Groups</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="s">r</span><span class="s">"</span><span class="s">(</span><span class="s">\</span><span class="s">d</span><span class="s">{4}</span><span class="s">)-(</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">)</span><span class="s">"</span>                    <span class="c"># numbered: .group(1), .group(2)</span>
+<span class="s">r</span><span class="s">"</span><span class="s">(?P&lt;year&gt;</span><span class="s">\</span><span class="s">d</span><span class="s">{4}</span><span class="s">)-(?P&lt;month&gt;</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">)</span><span class="s">"</span>   <span class="c"># named: .group("year"), .groupdict()</span>
+<span class="s">r</span><span class="s">"</span><span class="s">(?:ERROR|WARNING)</span><span class="s">"</span>                  <span class="c"># grouped, not captured</span></code></pre></div>
+<p><strong>Flags</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>re.IGNORECASE</code></td>
+<td>case does not matter</td>
+</tr>
+<tr>
+<td><code>re.MULTILINE</code></td>
+<td><code>^</code> and <code>$</code> match on every line</td>
+</tr>
+<tr>
+<td><code>re.VERBOSE</code></td>
+<td>whitespace ignored, <code>#</code> starts a comment</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>Patterns you'll write again</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="s">r</span><span class="s">"</span><span class="s">#</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>                             <span class="c"># hashtag</span>
+<span class="s">r</span><span class="s">"</span><span class="s">@</span><span class="s">\</span><span class="s">w+</span><span class="s">"</span>                             <span class="c"># mention</span>
+<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">d</span><span class="s">{4}</span><span class="s">-</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">-</span><span class="s">\</span><span class="s">d</span><span class="s">{2}</span><span class="s">"</span>                <span class="c"># ISO date</span>
+<span class="s">r</span><span class="s">"</span><span class="s">[^a-z0-9]+</span><span class="s">"</span>                       <span class="c"># runs of punctuation, for slugs</span>
+<span class="s">r</span><span class="s">"</span><span class="s">[^</span><span class="s">\</span><span class="s">d.]</span><span class="s">"</span>                           <span class="c"># everything that is not part of a number</span>
+<span class="s">r</span><span class="s">"</span><span class="s">&lt;[^&gt;]+&gt;</span><span class="s">"</span>                          <span class="c"># a tag, without overrunning</span></code></pre></div>
+
+<p><strong>Next:</strong> chapter 17 goes online. We'll fetch real data over the internet with <code>requests</code>, the first package in this course that needs <code>pip install</code>, so chapter 11's virtual environment finally gets used.</p>
+</section>
+<div class="try" id="try"><h2>Try this</h2><p>Extract every number from the text 'Order 45 costs 1200 rupees'.</p><details class="reveal"><summary>Show a sample answer</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> re
+<span class="t">print</span>(re.findall(<span class="s">r</span><span class="s">'</span><span class="s">\</span><span class="s">d+</span><span class="s">'</span>, <span class="s">'</span><span class="s">Order 45 costs 1200 rupees</span><span class="s">'</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>['45', '1200']</code></pre></div>
+</div></details></div>
+<div class="interview" id="interview"><div class="iv-head"><h2>Interview corner</h2><p>Answer each one aloud before opening it.</p></div><div class="iv-group"><h3>Theory questions</h3><details class="qa"><summary><span class="q">T1</span>match vs search vs fullmatch?</summary><div class="body"><p><code>match</code> checks at the start, <code>search</code> anywhere, <code>fullmatch</code> the whole string.</p></div></details><details class="qa"><summary><span class="q">T2</span>Greedy vs lazy?</summary><div class="body"><p><code>.*</code> takes as much as possible; <code>.*?</code> as little as possible.</p></div></details><details class="qa"><summary><span class="q">T3</span>When should you not use regex?</summary><div class="body"><p>For nested formats such as HTML or JSON; use a parser.</p></div></details></div><div class="iv-group"><h3>Practical questions</h3><details class="qa"><summary><span class="q">P1</span>Compare greedy and lazy.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> re
+s = <span class="s">'</span><span class="s">&lt;a&gt;&lt;b&gt;</span><span class="s">'</span>
+<span class="t">print</span>(re.findall(<span class="s">r</span><span class="s">'</span><span class="s">&lt;.*&gt;</span><span class="s">'</span>, s))
+<span class="t">print</span>(re.findall(<span class="s">r</span><span class="s">'</span><span class="s">&lt;.*?&gt;</span><span class="s">'</span>, s))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>['&lt;a&gt;&lt;b&gt;']
+['&lt;a&gt;', '&lt;b&gt;']</code></pre></div>
+<p>The lazy version stops at the first <code>&gt;</code>.</p></div></details><details class="qa"><summary><span class="q">P2</span>Hide all but the last four digits.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> re
+<span class="t">print</span>(re.sub(<span class="s">r</span><span class="s">'</span><span class="s">\</span><span class="s">d(?=</span><span class="s">\</span><span class="s">d</span><span class="s">{4}</span><span class="s">)</span><span class="s">'</span>, <span class="s">'</span><span class="s">*</span><span class="s">'</span>, <span class="s">'</span><span class="s">9876543210</span><span class="s">'</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>******3210</code></pre></div>
+<p>The lookahead keeps the final four.</p></div></details></div></div>
+<div class="recap" id="recap"><h2>Quick recap</h2><ul><li>Write patterns as raw strings.</li><li><code>search</code>, <code>findall</code>, <code>sub</code>, <code>split</code>.</li><li><code>\d \w \s</code>, quantifiers and anchors are the building blocks.</li><li>Brackets capture groups.</li><li>Check for <code>None</code> before using a match.</li></ul></div>
+<div class="next"><div><small>Coming up next</small><h3>Day 17: Working with APIs</h3><p>Request data over the web, handle failures, pages and rate limits.</p></div><a class="btn" href="17_Working_with_APIs.html">Read Day 17</a></div>
+</article></div>
+<footer><b>Python Programming for Analysts</b>, a 20-day series. Lessons adapted from shikharkumar13/Python-Programming-Code on GitHub.</footer>
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  function prog(){var h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?Math.min(scrollY/h*100,100):0)+'%';}
+  addEventListener('scroll',prog,{passive:true});prog();
+  var links=[].slice.call(document.querySelectorAll('.rail a')),map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('on');});var a=map[e.target.id];if(a)a.classList.add('on');}});},{rootMargin:'-35% 0px -60% 0px'});
+    Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
+  }
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=b.closest('.code').querySelector('code').innerText;
+      function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);}
+      if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,fallback);}else{fallback();}
+      function fallback(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();}
+    });
+  });
+})();
+</script>
+</body></html>

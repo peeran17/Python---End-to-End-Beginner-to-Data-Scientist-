@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 9: Exception handling</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/><style>
+:root{
+  --ink:#16213A; --ink-2:#4A5674; --ink-3:#7C86A2;
+  --paper:#F4F7F6; --surface:#FFFFFF; --line:#DDE5E3; --line-2:#EBF0EF;
+  --lagoon:#0B8A7A; --lagoon-700:#066B5F; --lagoon-50:#E4F3F0; --lagoon-100:#C9E8E2;
+  --saffron:#F2A900; --saffron-800:#7A5300; --saffron-50:#FFF5D6; --saffron-100:#FDE7A6;
+  --indigo:#3D3A9E; --indigo-50:#EEEDFA; --indigo-100:#D9D7F5;
+  --coral:#E8505B; --coral-700:#B42833; --coral-50:#FDECEE;
+  --display:'Bricolage Grotesque', system-ui, sans-serif;
+  --text:'Literata', Georgia, serif;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:var(--text);font-size:18px;line-height:1.75;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--lagoon-700)}
+code{font-family:var(--mono);font-size:.82em;background:var(--lagoon-50);color:var(--lagoon-700);padding:.12em .4em;border-radius:5px}
+strong{font-weight:600}
+:focus-visible{outline:2px solid var(--lagoon);outline-offset:3px;border-radius:4px}
+
+/* ── Top bar ── */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{white-space:nowrap;font-family:var(--display);font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand span{color:var(--lagoon)}
+.where{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:14px;color:var(--ink-2)}
+.part-pill{background:var(--lagoon-50);color:var(--lagoon-700);font-weight:600;padding:3px 10px;border-radius:99px}
+#progress{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--lagoon)}
+
+/* ── Hero ── */
+.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.hero-in{max-width:1180px;margin:0 auto;padding:72px 24px 64px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{text-wrap:balance;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.6vw,66px);line-height:1.02;letter-spacing:-.035em;color:var(--ink)}
+.hero-sub{font-size:20px;line-height:1.6;color:var(--ink-2);margin:22px 0 28px;max-width:30em}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{font-family:var(--display);font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--paper);color:var(--ink-2);border:1px solid var(--line)}
+.fact.hl{background:var(--saffron-50);border-color:var(--saffron-100);color:var(--saffron-800)}
+.er{width:100%;height:auto;max-width:520px;justify-self:end}
+.er .tname{font-family:var(--display);font-weight:700;font-size:17px;fill:#fff}
+.er .col{font-family:var(--mono);font-size:14px;fill:var(--ink)}
+.er .pk{fill:var(--saffron-800);font-weight:600}
+.er .fk{fill:var(--indigo);font-weight:600}
+.er .tag{font-family:var(--display);font-weight:600;font-size:13px}
+.er .link{fill:none;stroke:var(--indigo);stroke-width:2.5;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){
+  .er .link{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1.1s .5s ease-out forwards}
+  .er .end{opacity:0;animation:fade .3s 1.5s forwards}
+}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+
+/* ── Page grid ── */
+.page{max-width:1180px;margin:0 auto;padding:56px 24px 96px;display:grid;grid-template-columns:220px minmax(0,700px);gap:72px;justify-content:center}
+.rail{position:sticky;top:96px;align-self:start;font-family:var(--display)}
+.rail h2{font-size:14px;font-weight:600;color:var(--ink-3);margin-bottom:12px}
+.rail ol{list-style:none;border-left:2px solid var(--line)}
+.rail a{display:flex;gap:10px;padding:6px 0 6px 14px;margin-left:-2px;border-left:2px solid transparent;font-size:14.5px;line-height:1.4;color:var(--ink-2);text-decoration:none}
+.rail a .n{color:var(--ink-3);min-width:12px}
+.rail a:hover{color:var(--ink)}
+.rail a.on{color:var(--lagoon-700);border-left-color:var(--lagoon);font-weight:600}
+.rail a.on .n{color:var(--lagoon)}
+.rail .gap{height:10px}
+article{min-width:0}
+
+/* ── Text blocks ── */
+.lede{font-size:21px;line-height:1.65;color:var(--ink)}
+article p{margin-bottom:18px}
+section{padding-top:56px}
+section h2{text-wrap:balance;font-family:var(--display);font-weight:700;font-size:32px;line-height:1.15;letter-spacing:-.02em;margin-bottom:20px;display:flex;gap:14px;align-items:baseline}
+section h2 .n{font-size:18px;font-weight:700;color:var(--lagoon);min-width:18px}
+h3{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;line-height:1.3}
+
+.note{background:var(--lagoon-50);border-radius:14px;padding:18px 22px;margin:24px 0;font-size:17px;line-height:1.7}
+.note p:last-child{margin-bottom:0}
+.note.sun{background:var(--saffron-50)}
+.note strong{color:var(--ink)}
+
+/* Roadmap track */
+.track{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;margin:36px 0 8px}
+.track h3{margin-bottom:6px}
+.track > p{font-size:16.5px;color:var(--ink-2);margin-bottom:22px}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.steps::before{content:'';position:absolute;top:13px;left:14px;right:14px;height:2px;background:var(--line)}
+.step{position:relative}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink-3);position:relative}
+.step.now .dot{background:var(--lagoon);border-color:var(--lagoon);color:#fff;box-shadow:0 0 0 5px var(--lagoon-50)}
+.step b{display:block;font-family:var(--display);font-size:16px;margin-top:12px}
+.step .days{font-family:var(--display);font-size:13.5px;color:var(--lagoon-700);font-weight:600}
+.step p{font-size:14.5px;line-height:1.5;color:var(--ink-2);margin:6px 0 0}
+.track .after{font-size:15.5px;color:var(--ink-2);border-top:1px solid var(--line-2);margin-top:20px;padding-top:14px;margin-bottom:0}
+
+/* Definitions (DB / DBMS / RDBMS) */
+.defs{border-top:1px solid var(--line);margin:22px 0}
+.def{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
+.def .term{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.def:nth-child(1) .term{color:var(--lagoon)}
+.def:nth-child(2) .term{color:var(--indigo)}
+.def:nth-child(3) .term{color:var(--saffron-800)}
+.def p{margin:0;font-size:17px}
+
+/* Going deeper */
+.deeper{background:var(--indigo-50);border-radius:18px;padding:26px;margin:32px 0}
+.deeper h3{color:var(--indigo);margin-bottom:10px}
+.deeper p{font-size:17px}
+.deeper p:last-child{margin-bottom:0}
+.acid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 20px}
+.acid div{background:var(--surface);border-radius:12px;padding:16px 14px}
+.acid b{display:block;font-family:var(--display);font-size:34px;line-height:1;font-weight:800;color:var(--indigo)}
+.acid span{display:block;font-family:var(--display);font-weight:700;font-size:15px;margin:8px 0 4px}
+.acid em{display:block;font-style:normal;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+
+/* Reasons */
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;margin:26px 0}
+.reason .ic{width:44px;height:44px;border-radius:12px;background:var(--lagoon-50);display:grid;place-items:center;font-size:21px;margin-bottom:12px}
+.reason h3{font-size:18px;margin-bottom:4px}
+.reason p{font-size:16.5px;line-height:1.65;color:var(--ink-2);margin:0}
+
+/* Two-way compare */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.side h3{font-size:18px;padding:14px 18px;color:#fff;background:var(--lagoon)}
+.side.alt h3{background:var(--ink-2)}
+.side ul{list-style:none;padding:14px 18px 6px}
+.side li{font-size:16px;line-height:1.55;padding:6px 0 6px 18px;position:relative}
+.side li::before{content:'';position:absolute;left:0;top:15px;width:7px;height:7px;border-radius:2px;background:var(--lagoon-100)}
+.side.alt li::before{background:var(--line)}
+.side .eg{font-family:var(--display);font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--line-2);padding:10px 18px 14px}
+
+/* Data tables */
+.dbt{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:22px 0}
+.dbt-cap{font-family:var(--display);font-size:15px;font-weight:700;padding:11px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.dbt-cap small{font-weight:500;color:var(--ink-3);font-size:13px}
+.dbt-scroll{overflow-x:auto}
+.dbt table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+.dbt th{text-align:left;font-weight:600;color:var(--ink-2);background:#F2F6F5;padding:10px 16px;white-space:nowrap;font-size:13px}
+.dbt td{padding:10px 16px;border-top:1px solid var(--line-2);vertical-align:top}
+.dbt th.pk{color:var(--saffron-800);background:var(--saffron-50)}
+.dbt th.fk{color:var(--indigo);background:var(--indigo-50)}
+.dbt td.pk{color:var(--saffron-800);font-weight:600;background:#FFFBEC}
+.dbt td.fk{color:var(--indigo);font-weight:600}
+.dbt td.bad{color:var(--coral-700);background:var(--coral-50)}
+.dbt.wrap td{white-space:normal;line-height:1.5}
+
+/* Vocabulary */
+.vocab{margin:26px 0}
+.word{padding:20px 0 18px 20px;border-left:3px solid var(--line);margin-bottom:6px}
+.word h3{font-size:21px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.word h3 small{font-family:var(--text);font-weight:400;font-size:14.5px;font-style:italic;color:var(--ink-3)}
+.word p{margin:0;font-size:17px}
+.word.pk{border-left-color:var(--saffron)} .word.pk h3{color:var(--saffron-800)}
+.word.fk{border-left-color:var(--indigo)} .word.fk h3{color:var(--indigo)}
+.word.rel{border-left-color:var(--lagoon)} .word.rel h3{color:var(--lagoon-700)}
+.word code.k{background:var(--saffron-50);color:var(--saffron-800)}
+.word code.f{background:var(--indigo-50);color:var(--indigo)}
+
+/* Normalization */
+.verdict{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:14.5px;padding:5px 12px;border-radius:99px;margin-top:10px}
+.verdict.bad{background:var(--coral-50);color:var(--coral-700)}
+.verdict.good{background:var(--lagoon-50);color:var(--lagoon-700)}
+.marks{list-style:none;margin:6px 0 10px}
+.marks li{font-size:16.5px;line-height:1.6;padding:6px 0 6px 30px;position:relative}
+.marks li::before{position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:12px;font-weight:800}
+.marks.bad li::before{content:'✕';background:var(--coral-50);color:var(--coral-700)}
+.marks.good li::before{content:'✓';background:var(--lagoon-50);color:var(--lagoon-700)}
+
+/* Try this */
+.try{background:var(--saffron-50);border:1px solid var(--saffron-100);border-radius:18px;padding:26px;margin:64px 0 0}
+.try h2{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
+.try > p{font-size:17px}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.reveal summary{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:15px;background:var(--saffron);color:var(--ink);padding:9px 16px;border-radius:10px}
+.reveal summary::after{content:'+';font-size:18px;line-height:1}
+.reveal[open] summary::after{content:'−'}
+.reveal[open] summary{margin-bottom:14px}
+.reveal .body p,.reveal .body li{font-size:16.5px}
+.reveal .body ul{padding-left:22px;margin-bottom:4px}
+.reveal .body li{margin-bottom:6px}
+
+/* Interview corner */
+.interview{margin-top:64px;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.iv-head{background:var(--indigo);color:#fff;padding:24px 26px}
+.iv-head h2{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.iv-head p{font-size:16.5px;line-height:1.6;color:#DCDBF6;margin:0}
+.iv-group{padding:6px 26px 14px}
+.iv-group h3{font-size:17px;color:var(--indigo);padding:18px 0 8px}
+.qa{border-top:1px solid var(--line-2)}
+.qa summary{display:grid;grid-template-columns:38px 1fr 20px;gap:10px;align-items:baseline;padding:15px 0;font-family:var(--display);font-weight:600;font-size:17px;line-height:1.4}
+.qa summary .q{font-size:14px;font-weight:700;color:var(--indigo);background:var(--indigo-50);border-radius:7px;text-align:center;padding:2px 0}
+.qa summary::after{content:'+';font-size:20px;color:var(--indigo);text-align:right}
+.qa[open] summary::after{content:'−'}
+.qa summary:hover{color:var(--indigo)}
+.qa .body{padding:0 0 16px 48px}
+.qa .body p{font-size:16.5px;margin-bottom:12px}
+.qa .body ul{padding-left:20px;margin-bottom:12px}
+.qa .body li{font-size:16.5px;margin-bottom:4px}
+.qa .dbt{margin:4px 0 14px}
+
+/* Recap */
+.recap{margin-top:64px;background:var(--ink);color:#E6EAF3;border-radius:18px;padding:30px 30px 26px}
+.recap h2{font-family:var(--display);font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;margin-bottom:16px}
+.recap ul{list-style:none}
+.recap li{font-size:16.5px;line-height:1.6;padding:8px 0 8px 32px;position:relative;border-top:1px solid rgba(255,255,255,.08)}
+.recap li:first-child{border-top:0}
+.recap li::before{content:'✓';position:absolute;left:0;top:9px;width:20px;height:20px;border-radius:50%;background:var(--saffron);color:var(--ink);font-family:var(--display);font-size:12px;font-weight:800;display:grid;place-items:center}
+.recap strong{color:#fff}
+
+/* Next */
+.next{margin-top:28px;background:var(--lagoon-50);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.next small{font-family:var(--display);font-size:14px;color:var(--lagoon-700);font-weight:600}
+.next h3{font-size:20px;margin:2px 0 4px}
+.next p{font-size:15.5px;color:var(--ink-2);margin:0}
+.btn{flex-shrink:0;font-family:var(--display);font-weight:700;font-size:15.5px;background:var(--lagoon);color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px}
+.btn:hover{background:var(--lagoon-700)}
+
+footer{border-top:1px solid var(--line);background:var(--surface);text-align:center;padding:30px 24px;font-family:var(--display);font-size:14.5px;color:var(--ink-3)}
+footer b{color:var(--ink);font-weight:700}
+
+/* ── Responsive ── */
+@media (max-width:1080px){
+  .page{grid-template-columns:minmax(0,700px)}
+  .rail{display:none}
+}
+@media (max-width:900px){
+  .hero-in{grid-template-columns:1fr;padding:48px 20px 44px;gap:32px}
+  .er{justify-self:start}
+}
+@media (max-width:640px){
+  body{font-size:17px}
+  .page{padding:40px 18px 72px}
+  .where .day{display:none}
+  .brand{font-size:15px}
+  .brand span{display:none}
+  section h2{font-size:26px}
+  .steps{grid-template-columns:1fr;gap:18px}
+  .steps::before{top:14px;bottom:14px;left:13px;right:auto;width:2px;height:auto}
+  .step{display:grid;grid-template-columns:28px 1fr;column-gap:14px}
+  .step b{margin-top:2px}
+  .step > *:not(.dot){grid-column:2}
+  .def{grid-template-columns:1fr;gap:4px}
+  .acid{grid-template-columns:1fr 1fr}
+  .reasons,.pair{grid-template-columns:1fr}
+  .qa .body{padding-left:0}
+  .next{flex-direction:column;align-items:flex-start}
+  .track,.deeper,.try{padding:20px}
+  .iv-head,.iv-group{padding-left:18px;padding-right:18px}
+}
+
+/* ── Code panels ── */
+.code{background:#16213A;border-radius:14px;margin:22px 0;overflow:hidden}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 10px 7px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--display);font-size:13px;color:#9AA6C4}
+.copy{font-family:var(--display);font-size:13px;font-weight:600;color:#CFE9E4;background:rgba(255,255,255,.08);border:0;border-radius:7px;padding:5px 11px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.code pre{margin:0;padding:16px 18px 18px;overflow-x:auto}
+.code code{background:none;color:#E6EAF3;font-size:14.5px;line-height:1.7;padding:0;border-radius:0;white-space:pre;font-family:var(--mono)}
+.code .k{color:#5EE0CB}.code .t{color:#B7B3FF}.code .s{color:#FFC94D}.code .n{color:#FF9AA0}.code .c{color:#8A96B8;font-style:italic}
+.code.out{background:var(--surface);border:1px solid var(--line)}
+.code.out .code-bar{color:var(--ink-3);border-bottom-color:var(--line)}
+.code.out code{color:var(--ink)}
+
+/* ── Prose tables ── */
+.dbt.prose table{font-family:var(--text);font-size:15.5px}
+.dbt.prose th{font-family:var(--display);font-size:13.5px}
+.dbt.prose td{white-space:normal;line-height:1.55}
+.dbt.prose td code{font-size:.85em}
+
+/* ── Diagrams ── */
+.diagram{overflow-x:auto;margin:24px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.diagram svg{display:block;min-width:620px;width:100%;height:auto}
+.diagram .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--display);font-size:13.5px;color:var(--ink-2);padding:10px 4px 0;min-width:620px}
+.diagram .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ── Family rows ── */
+.fam{display:grid;grid-template-columns:96px minmax(0,1fr);gap:22px;padding:22px 0;border-top:1px solid var(--line)}
+.fam:last-of-type{border-bottom:1px solid var(--line)}
+.fam .abbr{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:-.02em}
+.fam .abbr small{display:block;font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:0;margin-top:8px}
+.fam h3{font-size:19px;margin-bottom:4px}
+.fam p{font-size:16.5px;margin-bottom:10px}
+.fam .cmds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.fam .cmds code{font-size:13.5px}
+.fam .code{margin:12px 0 0}
+.fam > div{min-width:0}
+.fam.c1 .abbr{color:var(--lagoon)}.fam.c2 .abbr{color:var(--indigo)}.fam.c3 .abbr{color:var(--saffron-800)}.fam.c4 .abbr{color:var(--coral-700)}.fam.c5 .abbr{color:var(--ink-2)}
+
+/* ── Schema diagrams ── */
+.schema .tname{font-family:var(--display);font-weight:700;font-size:15px;fill:#fff}
+.schema .col{font-family:var(--mono);font-size:13px;fill:var(--ink)}
+.schema .pk{fill:var(--saffron-800);font-weight:600}
+.schema .fk{fill:var(--indigo);font-weight:600}
+.schema .dim{fill:var(--ink-3)}
+.schema .ln{fill:none;stroke:var(--indigo);stroke-width:2.2;stroke-linecap:round}
+
+/* ── Hero SQL card ── */
+.sqlcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 22px 10px;width:100%;max-width:520px;justify-self:end}
+.sqlcard .hd{font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink-2);margin-bottom:12px}
+.sqlline{font-family:var(--mono);font-size:16px;line-height:2.2;color:var(--ink)}
+.sqlline span{padding:4px 7px;border-radius:7px;white-space:nowrap}
+.sqlline .p1{background:var(--lagoon-100)}.sqlline .p2{background:var(--indigo-100)}.sqlline .p3{background:var(--saffron-100)}
+.reads{list-style:none;margin-top:14px}
+.reads li{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.reads li code{justify-self:start;white-space:nowrap}
+.reads li:nth-child(1) code{background:var(--lagoon-100);color:var(--lagoon-700)}
+.reads li:nth-child(2) code{background:var(--indigo-100);color:var(--indigo)}
+.reads li:nth-child(3) code{background:var(--saffron-100);color:var(--saffron-800)}
+.reads li:nth-child(4) code,.reads li:nth-child(5) code{background:var(--line-2);color:var(--ink-2)}
+.sqlcard .written{font-family:var(--mono);font-size:14.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.6}
+@media (prefers-reduced-motion:no-preference){
+  .sqlline span,.reads li{opacity:0;animation:fade .45s ease-out forwards}
+  .sqlline .p1,.reads li:nth-child(1){animation-delay:.3s}
+  .sqlline .p2,.reads li:nth-child(2){animation-delay:.75s}
+  .sqlline .p3,.reads li:nth-child(3){animation-delay:1.2s}
+  .reads li:nth-child(4){animation-delay:1.65s}
+  .reads li:nth-child(5){animation-delay:2.1s}
+}
+@media (max-width:900px){.sqlcard{justify-self:start}}
+/* ── Rail: room for two-digit section numbers ── */
+.rail a .n{min-width:16px;flex-shrink:0}
+
+/* ── Error panels ── */
+.code.err{background:var(--coral-50);border:1px solid #F4C6CA}
+.code.err .code-bar{color:var(--coral-700);border-bottom-color:#F4C6CA}
+.code.err code{color:#7A1E26;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ── Three-step build order ── */
+.steps.three{grid-template-columns:repeat(3,1fr);margin:26px 0}
+.steps.three .step p code{font-size:13px}
+.steps.five{grid-template-columns:repeat(5,1fr);margin:26px 0}
+@media (max-width:640px){.steps.three,.steps.five{grid-template-columns:1fr}}
+@media (max-width:640px){.fam{grid-template-columns:minmax(0,1fr);gap:6px}.reads li{grid-template-columns:1fr;gap:4px}.sqlline{font-size:14.5px}}
+</style><style>section h2{overflow-wrap:anywhere;min-width:0}.page{grid-auto-columns:minmax(0,1fr)}.code.out code{white-space:pre}.sqlline .p1,.sqlline .p2,.sqlline .p3{display:inline-block;margin-right:4px}
+article h4{font-family:var(--display);margin:22px 0 8px}article h3{margin:30px 0 12px}article ul,article ol:not(.steps){padding-left:24px;margin-bottom:18px}article li{margin-bottom:5px}
+.note>ul:last-child{margin-bottom:0}article pre{max-width:100%}.reads li{grid-template-columns:190px 1fr}@media (max-width:640px){.reads li{grid-template-columns:1fr}}</style></head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="#top">Python Programming <span>for Analysts</span></a><div class="where"><span class="day">Day 9 of 20</span><span class="part-pill">Functions and objects</span></div></div><div id="progress"></div></header>
+<div class="hero" id="top"><div class="hero-in"><div><h1>Exception handling</h1><p class="hero-sub">Stop crashes: catch errors, clean up, raise your own and log what went wrong.</p><div class="facts"><span class="fact">33 minute read</span><span class="fact hl">Includes interview practice</span></div></div><div class="sqlcard"><div class="hd">The safety net</div><div class="sqlline"><span class="p1">try:</span><span class="p2">except ValueError:</span><span class="p3">finally:</span></div><ul class="reads"><li><code>try:</code><span>Code that might fail</span></li><li><code>except ValueError:</code><span>What to do if it does</span></li><li><code>finally:</code><span>Always runs, for cleanup</span></li></ul><p class="written" style="margin:8px 0 12px">try / except / finally</p></div></div></div>
+<div class="page"><nav aria-label="In this lesson" class="rail"><h2>In this lesson</h2><ol><li><a href="#s1"><span class="n">1</span>Three types of errors</a></li><li><a href="#s2"><span class="n">2</span>Exceptions and their hierarchy</a></li><li><a href="#s3"><span class="n">3</span>try, except, else, finally</a></li><li><a href="#s4"><span class="n">4</span>Raising and chaining</a></li><li><a href="#s5"><span class="n">5</span>assert and custom exceptions</a></li><li><a href="#s6"><span class="n">6</span>Logging and advanced tools</a></li><li><a href="#s7"><span class="n">7</span>Cheat sheet</a></li><li class="gap"></li><li><a href="#try"><span class="n"></span>Try this</a></li><li><a href="#interview"><span class="n"></span>Interview corner</a></li><li><a href="#recap"><span class="n"></span>Quick recap</a></li></ol></nav>
+<article><p class="lede">Users type the wrong thing, files disappear and networks drop. Good programs expect this and respond clearly instead of crashing.</p>
+<h3>Exception Handling in Python :Your Complete Guide to Writing Programs That Never (Unexpectedly) Crash</h3>
+
+<p>Picture a tightrope walker crossing between two skyscrapers. Without a safety net below, one small slip means disaster. With a safety net? They can still fall, but they're caught so they recover and try again.</p>
+<p><strong>Exception handling is your code's safety net.</strong></p>
+<p>No matter how carefully you write code, the real world is unpredictable:</p>
+<ul>
+<li>A user types <code>&quot;five&quot;</code> when you expected <code>5</code></li>
+<li>A file gets deleted while your program is running</li>
+<li>The internet goes down mid-request</li>
+<li>A database times out</li>
+</ul>
+<p>Without exception handling, your program <strong>crashes</strong>. With it, your program <strong>recovers gracefully</strong>.</p>
+<p><strong>What you'll master in this notebook:</strong></p>
+<ol>
+<li>The three types of errors in Python</li>
+<li>The difference between Errors and Exceptions</li>
+<li>Python's full exception hierarchy</li>
+<li><code>try</code>, <code>except</code>, <code>else</code>, <code>finally</code> - the complete set</li>
+<li>Raising exceptions with <code>raise</code></li>
+<li>Re-raising and exception chaining</li>
+<li>The <code>assert</code> statement</li>
+<li>Creating your own custom exceptions</li>
+<li>Logging exceptions like a professional</li>
+<li>Advanced tools: <code>contextlib.suppress</code>, <code>sys.exc_info()</code></li>
+<li>Best practices used in real production systems</li>
+</ol>
+<section id="s1"><h2><span class="n">1</span>Three types of errors</h2>
+<p>Before we handle exceptions, let's understand what can go wrong. There are three broad categories of errors in any programming language.</p>
+<h4>Type 1: Syntax Errors (a.k.a. &quot;You broke the grammar rules&quot;)</h4>
+<p>A <strong>Syntax Error</strong> happens when Python can't even understand what you wrote. It's like sending a grammatically broken sentence which the reader can't make sense of.</p>
+<p>These are caught <strong>before</strong> the program even runs. Python's parser reads your code and immediately says &quot;I don't understand this.&quot;</p>
+<p><strong>Common causes:</strong></p>
+<ul>
+<li>Missing colons after <code>if</code>, <code>for</code>, <code>def</code>, <code>class</code></li>
+<li>Mismatched brackets <code>(</code>, <code>)</code>, <code>[</code>, <code>]</code>, <code>{</code>, <code>}</code></li>
+<li>Misspelled keywords</li>
+<li>Bad indentation (<code>IndentationError</code> is a subtype of <code>SyntaxError</code>)</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Missing colon after 'if'</span>
+<span class="k">if</span> <span class="k">True</span>
+  <span class="t">print</span>(<span class="s">"</span><span class="s">Hello</span><span class="s">"</span>)</code></pre></div>
+<div class="code err"><div class="code-bar"><span>Error</span></div><pre><code>SyntaxError: expected ':' (1621482940.py, line 2)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Mismatched brackets</span>
+result = (<span class="n">1</span> + <span class="n">2</span></code></pre></div>
+<div class="code err"><div class="code-bar"><span>Error</span></div><pre><code>SyntaxError: incomplete input (1906561714.py, line 2)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Bad indentation (IndentationError)</span>
+<span class="k">def</span> <span class="t">greet</span>():
+<span class="t">print</span>(<span class="s">"</span><span class="s">Hi</span><span class="s">"</span>)   <span class="c"># not indented</span></code></pre></div>
+<div class="code err"><div class="code-bar"><span>Error</span></div><pre><code>IndentationError: expected an indented block after function definition on line 2 (3583019299.py, line 3)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="s">"</span><span class="s">Syntax errors are caught before the program runs.</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">Python reads the whole file first, then reports all syntax issues.</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">You will never see output from a file with a syntax error.</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Syntax errors are caught before the program runs.
+Python reads the whole file first, then reports all syntax issues.
+You will never see output from a file with a syntax error.</code></pre></div>
+<h4>Type 2: Logical Errors (a.k.a. &quot;You said the wrong thing&quot;)</h4>
+<p>A <strong>Logical Error</strong> is the trickiest kind. The code runs perfectly, no crashes but it produces the <strong>wrong answer</strong>. Python has no way to detect these. Only you (or tests) can catch them.</p>
+<p>These are the bugs that keep senior engineers up at night!</p>
+<p><strong>Common causes:</strong></p>
+<ul>
+<li>Using <code>&gt;</code> instead of <code>&gt;=</code></li>
+<li>Off-by-one errors in loops</li>
+<li>Wrong formula</li>
+<li>Misunderstanding the requirements</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Logical error: no crash, but wrong result!</span>
+<span class="k">def</span> <span class="t">calculate_average</span>(numbers):
+    total = <span class="n">0</span>
+    <span class="k">for</span> n <span class="k">in</span> numbers:
+        total += n
+    <span class="k">return</span> total / <span class="n">10</span>  <span class="c"># BUG: hardcoded 10 instead of len(numbers)!</span>
+
+scores = [<span class="n">80</span>, <span class="n">90</span>, <span class="n">75</span>, <span class="n">95</span>, <span class="n">85</span>]
+avg = calculate_average(scores)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Average score: </span><span class="s">{</span>avg<span class="s">}</span><span class="s">"</span>)           
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Correct average: </span><span class="s">{</span><span class="t">sum</span>(scores) / <span class="t">len</span>(scores)<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Average score: 42.5
+Correct average: 85.0</code></pre></div>
+<h4>Type 3: Runtime Errors / Exceptions (a.k.a. &quot;Something went wrong while running&quot;)</h4>
+<p><strong>Runtime errors</strong> (also called <strong>exceptions</strong>) occur while the program is actually executing. The code has correct syntax and correct logic but something unexpected happens during execution. These are what exception handling is all about.</p>
+<p><strong>Common causes:</strong></p>
+<ul>
+<li>Dividing by zero</li>
+<li>Accessing a list index that doesn't exist</li>
+<li>Opening a file that doesn't exist</li>
+<li>Calling a method on the wrong type</li>
+<li>Network failures, memory limits, etc.</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># All of these cause runtime errors (exceptions)</span>
+<span class="c"># Each line below would crash the program — run them one at a time</span>
+
+examples = [
+    (<span class="s">"</span><span class="s">ZeroDivisionError</span><span class="s">"</span>,   <span class="k">lambda</span>: <span class="n">1</span> / <span class="n">0</span>),
+    (<span class="s">"</span><span class="s">IndexError</span><span class="s">"</span>,          <span class="k">lambda</span>: [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>][<span class="n">10</span>]),
+    (<span class="s">"</span><span class="s">KeyError</span><span class="s">"</span>,            <span class="k">lambda</span>: {<span class="s">"</span><span class="s">a</span><span class="s">"</span>: <span class="n">1</span>}[<span class="s">"</span><span class="s">b</span><span class="s">"</span>]),
+    (<span class="s">"</span><span class="s">TypeError</span><span class="s">"</span>,           <span class="k">lambda</span>: <span class="s">"</span><span class="s">5</span><span class="s">"</span> + <span class="n">5</span>),
+    (<span class="s">"</span><span class="s">ValueError</span><span class="s">"</span>,          <span class="k">lambda</span>: <span class="t">int</span>(<span class="s">"</span><span class="s">hello</span><span class="s">"</span>)),
+    (<span class="s">"</span><span class="s">AttributeError</span><span class="s">"</span>,      <span class="k">lambda</span>: <span class="s">"</span><span class="s">text</span><span class="s">"</span>.non_existent_method()),
+    (<span class="s">"</span><span class="s">NameError</span><span class="s">"</span>,           <span class="k">lambda</span>: undefined_variable),
+    (<span class="s">"</span><span class="s">FileNotFoundError</span><span class="s">"</span>,   <span class="k">lambda</span>: <span class="t">open</span>(<span class="s">"</span><span class="s">ghost.txt</span><span class="s">"</span>)),
+]
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Demonstrating common runtime exceptions:</span><span class="s">"</span>)
+
+<span class="k">for</span> name, trigger <span class="k">in</span> examples:
+    <span class="k">try</span>:
+        trigger()
+    <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>name<span class="s">:</span><span class="s">&lt;22</span><span class="s">}</span><span class="s">: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Demonstrating common runtime exceptions:
+  ZeroDivisionError     : division by zero
+  IndexError            : list index out of range
+  KeyError              : 'b'
+  TypeError             : can only concatenate str (not "int") to str
+  ValueError            : invalid literal for int() with base 10: 'hello'
+  AttributeError        : 'str' object has no attribute 'non_existent_method'
+  NameError             : name 'undefined_variable' is not defined
+  FileNotFoundError     : [Errno 2] No such file or directory: 'ghost.txt'</code></pre></div>
+</section>
+<section id="s2"><h2><span class="n">2</span>Exceptions and their hierarchy</h2>
+<p>You'll often hear these two words used interchangeably, but they have subtle differences in Python:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Errors</strong></th>
+<th><strong>Exceptions</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>When detected</strong></td>
+<td>Before execution (compile/parse time)</td>
+<td>During execution (runtime)</td>
+</tr>
+<tr>
+<td><strong>Examples</strong></td>
+<td><code>SyntaxError</code>, <code>IndentationError</code></td>
+<td><code>ValueError</code>, <code>ZeroDivisionError</code>, <code>FileNotFoundError</code></td>
+</tr>
+<tr>
+<td><strong>Handleable?</strong></td>
+<td>Usually Not (program can't start)</td>
+<td>Yes, this is what <code>try/except</code> is for</td>
+</tr>
+<tr>
+<td><strong>Python's action</strong></td>
+<td>Stops before running</td>
+<td>Creates an exception object and raises it</td>
+</tr>
+</tbody>
+</table></div></div>
+<h3>The Exception Object</h3>
+<p>When a runtime exception occurs, Python automatically creates an <strong>exception object</strong> containing:</p>
+<ul>
+<li>The <strong>type</strong> of exception (e.g., <code>ValueError</code>)</li>
+<li>A <strong>message</strong> describing what went wrong</li>
+<li>A <strong>traceback</strong> showing exactly where in the code it happened</li>
+</ul>
+<p>If you don't handle it, Python prints the traceback and your program stops. If you do handle it, you decide what happens next.</p>
+<h3>3. Python's Exception Hierarchy</h3>
+<p>Python's exceptions form a <strong>family tree</strong>. Every exception is a class, and they inherit from each other. Understanding this tree helps you catch the right exceptions.</p>
+<div class="code"><div class="code-bar"><span>Example</span><button class="copy" type="button">Copy</button></div><pre><code>BaseException
+├── SystemExit              ← raised by sys.exit()
+├── KeyboardInterrupt       ← raised by Ctrl+C
+├── GeneratorExit           ← raised when a generator closes
+└── Exception               ← parent of ALL regular exceptions
+    ├── ArithmeticError
+    │   ├── ZeroDivisionError
+    │   ├── OverflowError
+    │   └── FloatingPointError
+    ├── LookupError
+    │   ├── IndexError
+    │   └── KeyError
+    ├── OSError  (same as IOError, EnvironmentError)
+    │   ├── FileNotFoundError
+    │   ├── PermissionError
+    │   ├── FileExistsError
+    │   └── TimeoutError
+    ├── ValueError
+    ├── TypeError
+    ├── NameError
+    │   └── UnboundLocalError
+    ├── AttributeError
+    ├── ImportError
+    │   └── ModuleNotFoundError
+    ├── RuntimeError
+    │   └── RecursionError
+    ├── StopIteration
+    ├── MemoryError
+    └── AssertionError</code></pre></div>
+<p><strong>Key insight:</strong> If you catch a parent exception, you catch its children exceptions too. Catching <code>OSError</code> catches <code>FileNotFoundError</code>, <code>PermissionError</code>, and all other OS-related errors.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Demonstrating the parent-child relationship</span>
+
+<span class="c"># Catching a parent catches all its children</span>
+<span class="k">try</span>:
+    result = <span class="n">1</span> / <span class="n">0</span>          <span class="c"># ZeroDivisionError</span>
+<span class="k">except</span> <span class="t">ArithmeticError</span> <span class="k">as</span> e:
+    <span class="c"># ZeroDivisionError is a child of ArithmeticError</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Caught as ArithmeticError: </span><span class="s">{</span><span class="t">type</span>(e).__name__<span class="s">}</span><span class="s">: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+
+<span class="k">try</span>:
+    x = [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>][<span class="n">99</span>]      <span class="c"># IndexError</span>
+<span class="k">except</span> <span class="t">LookupError</span> <span class="k">as</span> e:
+    <span class="c"># IndexError is a child of LookupError</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Caught as LookupError: </span><span class="s">{</span><span class="t">type</span>(e).__name__<span class="s">}</span><span class="s">: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+
+<span class="k">try</span>:
+    <span class="t">open</span>(<span class="s">"</span><span class="s">missing.txt</span><span class="s">"</span>)    <span class="c"># FileNotFoundError</span>
+<span class="k">except</span> <span class="t">OSError</span> <span class="k">as</span> e:
+    <span class="c"># FileNotFoundError is a child of OSError</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Caught as OSError: </span><span class="s">{</span><span class="t">type</span>(e).__name__<span class="s">}</span><span class="s">: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+
+<span class="t">print</span>()
+<span class="c"># Check the hierarchy with isinstance</span>
+e = <span class="t">ValueError</span>(<span class="s">"</span><span class="s">test</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">ValueError is an Exception : </span><span class="s">{</span><span class="t">isinstance</span>(e, <span class="t">Exception</span>)<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">ValueError is a BaseException: </span><span class="s">{</span><span class="t">isinstance</span>(e, <span class="t">BaseException</span>)<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">ValueError is a TypeError  : </span><span class="s">{</span><span class="t">isinstance</span>(e, <span class="t">TypeError</span>)<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Caught as ArithmeticError: ZeroDivisionError: division by zero
+Caught as LookupError: IndexError: list index out of range
+Caught as OSError: FileNotFoundError: [Errno 2] No such file or directory: 'missing.txt'
+
+ValueError is an Exception : True
+ValueError is a BaseException: True
+ValueError is a TypeError  : False</code></pre></div>
+<h3>4. The Most Important Exceptions</h3>
+<p>Before learning to handle exceptions, know what you're handling. Here are the most common ones you'll encounter in real projects:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> traceback
+
+<span class="k">def</span> <span class="t">demo</span>(description, expression):
+    <span class="k">try</span>:
+        <span class="t">eval</span>(expression)
+    <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[</span><span class="s">{</span><span class="t">type</span>(e).__name__<span class="s">}</span><span class="s">]</span><span class="s">"</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Scenario : </span><span class="s">{</span>description<span class="s">}</span><span class="s">"</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Message  : </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+        <span class="t">print</span>()
+
+<span class="c"># Set up a namespace for eval</span>
+<span class="k">import</span> builtins
+<span class="t">print</span>()
+
+<span class="c"># TypeError</span>
+<span class="k">try</span>:
+    result = <span class="s">"</span><span class="s">age: </span><span class="s">"</span> + <span class="n">25</span>
+<span class="k">except</span> <span class="t">TypeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[TypeError]</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Scenario : Adding a string and an integer</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Message  : </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Fix      : Convert types — </span><span class="s">'</span><span class="s">age: </span><span class="s">'</span><span class="s"> + str(25)  or  f</span><span class="s">'</span><span class="s">age: </span><span class="s">{{</span><span class="s">25</span><span class="s">}}</span><span class="s">'</span><span class="s">"</span>)
+    <span class="t">print</span>()
+
+<span class="c"># ValueError</span>
+<span class="k">try</span>:
+    num = <span class="t">int</span>(<span class="s">"</span><span class="s">hello</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[ValueError]</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Scenario : int() called with non-numeric string</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Message  : </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Fix      : Validate input before converting</span><span class="s">"</span>)
+    <span class="t">print</span>()
+
+<span class="c"># IndexError</span>
+<span class="k">try</span>:
+    items = [<span class="n">10</span>, <span class="n">20</span>, <span class="n">30</span>]
+    <span class="t">print</span>(items[<span class="n">5</span>])
+<span class="k">except</span> <span class="t">IndexError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[IndexError]</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Scenario : Accessing index 5 in a 3-item list</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Message  : </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Fix      : Check len(list) first, or use .get() pattern</span><span class="s">"</span>)
+    <span class="t">print</span>()
+
+<span class="c"># KeyError</span>
+<span class="k">try</span>:
+    user = {<span class="s">"</span><span class="s">name</span><span class="s">"</span>: <span class="s">"</span><span class="s">Alice</span><span class="s">"</span>, <span class="s">"</span><span class="s">age</span><span class="s">"</span>: <span class="n">28</span>}
+    <span class="t">print</span>(user[<span class="s">"</span><span class="s">email</span><span class="s">"</span>])
+<span class="k">except</span> <span class="t">KeyError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[KeyError]</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Scenario : Accessing key </span><span class="s">'</span><span class="s">email</span><span class="s">'</span><span class="s"> that doesn</span><span class="s">'</span><span class="s">t exist in dict</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Message  : </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Fix      : Use dict.get(</span><span class="s">'</span><span class="s">email</span><span class="s">'</span><span class="s">, default) instead</span><span class="s">"</span>)
+    <span class="t">print</span>()
+
+<span class="c"># AttributeError</span>
+<span class="k">try</span>:
+    x = <span class="n">42</span>
+    x.upper()
+<span class="k">except</span> <span class="t">AttributeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[AttributeError]</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Scenario : Calling .upper() on an integer (not a string)</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Message  : </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Fix      : Check the type before calling the method</span><span class="s">"</span>)
+    <span class="t">print</span>()
+
+<span class="c"># ZeroDivisionError</span>
+<span class="k">try</span>:
+    result = <span class="n">100</span> / <span class="n">0</span>
+<span class="k">except</span> <span class="t">ZeroDivisionError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[ZeroDivisionError]</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Scenario : Dividing by zero</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Message  : </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Fix      : Check denominator != 0 before dividing</span><span class="s">"</span>)
+    <span class="t">print</span>()
+
+<span class="c"># NameError</span>
+<span class="k">try</span>:
+    <span class="t">print</span>(undefined_variable)
+<span class="k">except</span> <span class="t">NameError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[NameError]</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Scenario : Using a variable that was never defined</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Message  : </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Fix      : Check spelling, make sure the variable is assigned first</span><span class="s">"</span>)
+    <span class="t">print</span>()
+
+<span class="c"># RecursionError</span>
+<span class="k">def</span> <span class="t">infinite_recursion</span>():
+    <span class="k">return</span> infinite_recursion()
+
+<span class="k">try</span>:
+    infinite_recursion()
+<span class="k">except</span> <span class="t">RecursionError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[RecursionError]</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Scenario : A function calling itself endlessly</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Message  : </span><span class="s">{</span><span class="t">str</span>(e)[:<span class="n">50</span>]<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Fix      : Add a base case to stop the recursion</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>
+[TypeError]
+  Scenario : Adding a string and an integer
+  Message  : can only concatenate str (not "int") to str
+  Fix      : Convert types — 'age: ' + str(25)  or  f'age: {25}'
+
+[ValueError]
+  Scenario : int() called with non-numeric string
+  Message  : invalid literal for int() with base 10: 'hello'
+  Fix      : Validate input before converting
+
+[IndexError]
+  Scenario : Accessing index 5 in a 3-item list
+  Message  : list index out of range
+  Fix      : Check len(list) first, or use .get() pattern
+
+[KeyError]
+  Scenario : Accessing key 'email' that doesn't exist in dict
+  Message  : 'email'
+  Fix      : Use dict.get('email', default) instead
+
+[AttributeError]
+  Scenario : Calling .upper() on an integer (not a string)
+  Message  : 'int' object has no attribute 'upper'
+  Fix      : Check the type before calling the method
+
+[ZeroDivisionError]
+  Scenario : Dividing by zero
+  Message  : division by zero
+  Fix      : Check denominator != 0 before dividing
+
+[NameError]
+  Scenario : Using a variable that was never defined
+  Message  : name 'undefined_variable' is not defined
+  Fix      : Check spelling, make sure the variable is assigned first
+
+[RecursionError]
+  Scenario : A function calling itself endlessly
+  Message  : maximum recursion depth exceeded
+  Fix      : Add a base case to stop the recursion</code></pre></div>
+</section>
+<section id="s3"><h2><span class="n">3</span>try, except, else, finally</h2>
+<p>The <code>try/except</code> block is the foundation of exception handling in Python.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="c"># Code that might fail</span>
+<span class="k">except</span> SomeException:
+    <span class="c"># What to do if it fails</span></code></pre></div>
+<p><strong>How it works:</strong></p>
+<ol>
+<li>Python runs the <code>try</code> block line by line</li>
+<li>If an exception occurs, Python <strong>immediately jumps</strong> to the connecting <code>except</code> block</li>
+<li>Lines after the exception in <code>try</code> are <strong>skipped</strong></li>
+<li>After the <code>except</code> block runs, the program <strong>continues normally</strong></li>
+</ol>
+<p><strong>The golden rule:</strong> Be as <strong>specific</strong> as possible about which exception you catch.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Basic try/except</span>
+<span class="k">try</span>:
+    result = <span class="n">10</span> / <span class="n">2</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Success: 10 / 2 = </span><span class="s">{</span>result<span class="s">}</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Cannot divide by zero!</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Program continues here...</span><span class="s">\n</span><span class="s">"</span>)
+
+<span class="c"># When an exception is triggered</span>
+<span class="k">try</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Line 1: About to divide...</span><span class="s">"</span>)
+    result = <span class="n">10</span> / <span class="n">0</span>             <span class="c"># Exception happens HERE</span>
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Line 2: This line is skipped!</span><span class="s">"</span>)  <span class="c"># Never runs</span>
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Line 3: Also skipped!</span><span class="s">"</span>)          <span class="c"># Never runs</span>
+<span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Caught: ZeroDivisionError!</span><span class="s">"</span>)  <span class="c">#execution flow jumps here</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Program continues here...</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Success: 10 / 2 = 5.0
+Program continues here...
+
+Line 1: About to divide...
+Caught: ZeroDivisionError!
+Program continues here...</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Capturing the exception object with 'as'</span>
+<span class="c"># The exception object contains the error message and more</span>
+
+<span class="k">try</span>:
+    data = {<span class="s">"</span><span class="s">price</span><span class="s">"</span>: <span class="s">"</span><span class="s">19.99</span><span class="s">"</span>, <span class="s">"</span><span class="s">currency</span><span class="s">"</span>: <span class="s">"</span><span class="s">USD</span><span class="s">"</span>}
+    quantity = <span class="t">int</span>(data[<span class="s">"</span><span class="s">quantity</span><span class="s">"</span>])    <span class="c"># KeyError: 'quantity' not in dict</span>
+<span class="k">except</span> <span class="t">KeyError</span> <span class="k">as</span> e:
+    <span class="c"># 'e' is the exception object — access the message with str(e) or e.args</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">KeyError caught!</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Exception type    : </span><span class="s">{</span><span class="t">type</span>(e).__name__<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Exception message : </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Exception args    : </span><span class="s">{</span>e.args<span class="s">}</span><span class="s">"</span>)
+
+<span class="t">print</span>()
+
+<span class="k">try</span>:
+    age = <span class="t">int</span>(<span class="s">"</span><span class="s">twenty five</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">ValueError caught!</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Full error: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="c"># You can use the exception info to make smart decisions</span>
+    <span class="k">if</span> <span class="s">"</span><span class="s">invalid literal</span><span class="s">"</span> <span class="k">in</span> <span class="t">str</span>(e):
+        <span class="t">print</span>(<span class="s">"</span><span class="s">  Hint: The input contains letters, not digits</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>KeyError caught!
+  Exception type    : KeyError
+  Exception message : 'quantity'
+  Exception args    : ('quantity',)
+
+ValueError caught!
+  Full error: invalid literal for int() with base 10: 'twenty five'
+  Hint: The input contains letters, not digits</code></pre></div>
+<h3>Real-World Scenario: Payment Processing Like Stripe</h3>
+<p>Stripe processes millions of payments per day. Every payment attempt can fail for dozens of different reasons — invalid card number, insufficient funds, expired card, network timeout. Each failure needs a different response:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Simulated payment processing system like Stripe or PayPal</span>
+
+<span class="k">class</span> <span class="t">CardExpiredError</span>(<span class="t">Exception</span>): 
+    <span class="k">pass</span>
+
+<span class="k">class</span> <span class="t">InsufficientFundsError</span>(<span class="t">Exception</span>): 
+    <span class="k">pass</span>
+
+<span class="k">class</span> <span class="t">InvalidCardError</span>(<span class="t">Exception</span>): 
+    <span class="k">pass</span>
+
+<span class="k">class</span> <span class="t">NetworkTimeoutError</span>(<span class="t">Exception</span>): 
+    <span class="k">pass</span>
+
+<span class="k">def</span> <span class="t">process_payment</span>(card_number, amount, card_balance):
+    <span class="s">"""Process a payment which can fail in many ways."""</span>
+    <span class="k">if</span> <span class="k">not</span> card_number.isdigit() <span class="k">or</span> <span class="t">len</span>(card_number) != <span class="n">16</span>:
+        <span class="k">raise</span> InvalidCardError(<span class="s">f</span><span class="s">"</span><span class="s">Card </span><span class="s">'</span><span class="s">{</span>card_number<span class="s">}</span><span class="s">'</span><span class="s"> is not a valid 16-digit number</span><span class="s">"</span>)
+    <span class="k">if</span> card_number.startswith(<span class="s">"</span><span class="s">0000</span><span class="s">"</span>):
+        <span class="k">raise</span> CardExpiredError(<span class="s">"</span><span class="s">Card has expired</span><span class="s">"</span>)
+    <span class="k">if</span> card_balance &lt; amount:
+        <span class="k">raise</span> InsufficientFundsError(
+            <span class="s">f</span><span class="s">"</span><span class="s">Card balance $</span><span class="s">{</span>card_balance<span class="s">:</span><span class="s">.2f</span><span class="s">}</span><span class="s"> is less than charge $</span><span class="s">{</span>amount<span class="s">:</span><span class="s">.2f</span><span class="s">}</span><span class="s">"</span>
+        )
+    <span class="k">return</span> {<span class="s">"</span><span class="s">status</span><span class="s">"</span>: <span class="s">"</span><span class="s">success</span><span class="s">"</span>, <span class="s">"</span><span class="s">charged</span><span class="s">"</span>: amount, <span class="s">"</span><span class="s">remaining</span><span class="s">"</span>: card_balance - amount}
+
+<span class="k">def</span> <span class="t">checkout</span>(card_number, amount, card_balance):
+    <span class="s">"""Checkout with friendly error messages, just like a real payment page."""</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Processing $</span><span class="s">{</span>amount<span class="s">:</span><span class="s">.2f</span><span class="s">}</span><span class="s"> on card ending in </span><span class="s">{</span>card_number[-<span class="n">4</span>:]<span class="s">}</span><span class="s">...</span><span class="s">"</span>)
+    <span class="k">try</span>:
+        result = process_payment(card_number, amount, card_balance)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Payment approved! Remaining balance: $</span><span class="s">{</span>result[<span class="s">'</span><span class="s">remaining</span><span class="s">'</span>]<span class="s">:</span><span class="s">.2f</span><span class="s">}</span><span class="s">"</span>)
+    <span class="k">except</span> InvalidCardError <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Declined: Invalid card details. (</span><span class="s">{</span>e<span class="s">}</span><span class="s">)</span><span class="s">"</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Action: Ask user to re-enter card number</span><span class="s">"</span>)
+    <span class="k">except</span> CardExpiredError:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Declined: Your card has expired.</span><span class="s">"</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Action: Ask user to update their payment method</span><span class="s">"</span>)
+    <span class="k">except</span> InsufficientFundsError <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Declined: Insufficient funds.</span><span class="s">"</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Action: Suggest a smaller order or different payment method</span><span class="s">"</span>)
+    <span class="k">except</span> NetworkTimeoutError:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Error: Network timeout. Please try again.</span><span class="s">"</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Action: Retry automatically up to 3 times</span><span class="s">"</span>)
+    <span class="t">print</span>()
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Stripe-style Payment Processing</span><span class="s">\n</span><span class="s">"</span>)
+checkout(<span class="s">"</span><span class="s">4532015112830366</span><span class="s">"</span>, <span class="n">49.99</span>, <span class="n">200.00</span>)   <span class="c"># Success</span>
+checkout(<span class="s">"</span><span class="s">abc123</span><span class="s">"</span>,           <span class="n">49.99</span>, <span class="n">200.00</span>)   <span class="c"># Invalid card</span>
+checkout(<span class="s">"</span><span class="s">0000111122223333</span><span class="s">"</span>, <span class="n">49.99</span>, <span class="n">200.00</span>)   <span class="c"># Expired</span>
+checkout(<span class="s">"</span><span class="s">4532015112830366</span><span class="s">"</span>, <span class="n">49.99</span>, <span class="n">30.00</span>)    <span class="c"># Insufficient funds</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Stripe-style Payment Processing
+
+  Processing $49.99 on card ending in 0366...
+  Payment approved! Remaining balance: $150.01
+
+  Processing $49.99 on card ending in c123...
+  Declined: Invalid card details. (Card 'abc123' is not a valid 16-digit number)
+  Action: Ask user to re-enter card number
+
+  Processing $49.99 on card ending in 3333...
+  Declined: Your card has expired.
+  Action: Ask user to update their payment method
+
+  Processing $49.99 on card ending in 0366...
+  Declined: Insufficient funds.
+  Action: Suggest a smaller order or different payment method</code></pre></div>
+<h3>6. The else Clause : &quot;Only if Everything Went Fine&quot;</h3>
+<p>The <code>else</code> block in a <code>try</code> statement runs <strong>only if no exception occurred</strong> in the <code>try</code> block. It's the &quot;success path.&quot;</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    risky_operation()
+<span class="k">except</span> SomeError:
+    handle_error()
+<span class="k">else</span>:
+    <span class="c"># Only runs if try block succeeded with no exceptions</span>
+    do_success_work()</code></pre></div>
+<p><strong>Why use <code>else</code> instead of putting success code in <code>try</code>?</strong></p>
+<p>Because code in <code>try</code> should be only the <strong>risky part</strong>. If your success code also raises an exception, you don't want it accidentally caught by your <code>except</code> block. <code>else</code> keeps the risk zone tight.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Without else — risky! Success code is inside try</span>
+<span class="k">def</span> <span class="t">divide_v1</span>(a, b):
+    <span class="k">try</span>:
+        result = a / b
+        <span class="c"># This is 'success code' but it's inside try</span>
+        <span class="c"># If this line had an error, the except below would catch it!</span>
+        formatted = <span class="s">f</span><span class="s">"</span><span class="s">Result: </span><span class="s">{</span>result<span class="s">:</span><span class="s">.4f</span><span class="s">}</span><span class="s">"</span>
+        <span class="t">print</span>(formatted)
+    <span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+        <span class="t">print</span>(<span class="s">"</span><span class="s">Cannot divide by zero</span><span class="s">"</span>)
+
+<span class="c"># With else — cleaner and safer</span>
+<span class="k">def</span> <span class="t">divide_v2</span>(a, b):
+    <span class="k">try</span>:
+        result = a / b          <span class="c"># ONLY the risky part is in try</span>
+    <span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+        <span class="t">print</span>(<span class="s">"</span><span class="s">Cannot divide by zero</span><span class="s">"</span>)
+    <span class="k">else</span>:
+        <span class="c"># Only runs on success</span>
+        formatted = <span class="s">f</span><span class="s">"</span><span class="s">Result: </span><span class="s">{</span>result<span class="s">:</span><span class="s">.4f</span><span class="s">}</span><span class="s">"</span>
+        <span class="t">print</span>(formatted)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">divide_v1 (without else):</span><span class="s">"</span>)
+divide_v1(<span class="n">10</span>, <span class="n">3</span>)
+divide_v1(<span class="n">10</span>, <span class="n">0</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">divide_v2 (with else, a better style):</span><span class="s">"</span>)
+divide_v2(<span class="n">10</span>, <span class="n">3</span>)
+divide_v2(<span class="n">10</span>, <span class="n">0</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>divide_v1 (without else):
+Result: 3.3333
+Cannot divide by zero
+
+divide_v2 (with else, a better style):
+Result: 3.3333
+Cannot divide by zero</code></pre></div>
+<h3>7. The finally Clause : &quot;Always Run This, No Matter What&quot;</h3>
+<p>The <code>finally</code> block <strong>always runs</strong>, whether the <code>try</code> succeeded, whether an exception was caught, whether an exception was NOT caught, even if there's a <code>return</code> statement.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    risky_operation()
+<span class="k">except</span> SomeError:
+    handle_error()
+<span class="k">finally</span>:
+    <span class="c"># ALWAYS runs no matter what happened above</span>
+    cleanup()</code></pre></div>
+<p><strong>What is <code>finally</code> used for?</strong></p>
+<p>Cleanup operations that must happen regardless of success or failure:</p>
+<ul>
+<li>Closing database connections</li>
+<li>Closing files</li>
+<li>Releasing network sockets</li>
+<li>Releasing locks (so other threads aren't blocked)</li>
+<li>Logging &quot;operation finished&quot;</li>
+</ul>
+<p><strong>Real-world analogy:</strong> A surgeon must close the patient up (suture the incision) whether the operation succeeded or failed. <code>finally</code> is that suturing step.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># finally always runs, even with an exception</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">Scenario 1: No exception</span><span class="s">"</span>)
+<span class="k">try</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">try: doing work</span><span class="s">"</span>)
+    result = <span class="n">10</span> / <span class="n">2</span>
+<span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">except: caught error</span><span class="s">"</span>)
+<span class="k">else</span>:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">else: success! result = </span><span class="s">{</span>result<span class="s">}</span><span class="s">"</span>)
+<span class="k">finally</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">  finally: always runs</span><span class="s">"</span>)
+
+<span class="t">print</span>()
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Scenario 2: Exception caught</span><span class="s">"</span>)
+<span class="k">try</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">try: doing work</span><span class="s">"</span>)
+    result = <span class="n">10</span> / <span class="n">0</span>
+<span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">except: caught ZeroDivisionError</span><span class="s">"</span>)
+<span class="k">finally</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">finally: always runs!</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Scenario 1: No exception
+try: doing work
+else: success! result = 5.0
+  finally: always runs
+
+Scenario 2: Exception caught
+try: doing work
+except: caught ZeroDivisionError
+finally: always runs!</code></pre></div>
+<h3>Real-World Scenario: Database Connections Like PostgreSQL / MySQL</h3>
+<p>Every database operation in production must close its connection — even if an error occurs. Leaving connections open wastes server resources and can crash apps under high load. <code>finally</code> is the industry standard for this:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Simulated database connection management like SQLAlchemy</span>
+
+<span class="k">class</span> <span class="t">DatabaseConnection</span>:
+    <span class="s">"""Simulates a database connection (like PostgreSQL, MySQL)."""</span>
+    
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, db_name):
+        <span class="t">self</span>.db_name = db_name
+        <span class="t">self</span>.is_open = <span class="k">False</span>
+    
+    <span class="k">def</span> <span class="t">connect</span>(<span class="t">self</span>):
+        <span class="t">self</span>.is_open = <span class="k">True</span>
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[DB] Connected to </span><span class="s">'</span><span class="s">{</span><span class="t">self</span>.db_name<span class="s">}</span><span class="s">'</span><span class="s">"</span>)
+    
+    <span class="k">def</span> <span class="t">execute</span>(<span class="t">self</span>, query):
+        <span class="k">if</span> <span class="k">not</span> <span class="t">self</span>.is_open:
+            <span class="k">raise</span> <span class="t">RuntimeError</span>(<span class="s">"</span><span class="s">Cannot execute: connection is closed!</span><span class="s">"</span>)
+        <span class="k">if</span> <span class="s">"</span><span class="s">DROP</span><span class="s">"</span> <span class="k">in</span> query.upper():
+            <span class="k">raise</span> <span class="t">PermissionError</span>(<span class="s">"</span><span class="s">DROP operations require admin privileges!</span><span class="s">"</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[DB] Executed: </span><span class="s">{</span>query<span class="s">}</span><span class="s">"</span>)
+        <span class="k">return</span> [{<span class="s">"</span><span class="s">id</span><span class="s">"</span>: <span class="n">1</span>, <span class="s">"</span><span class="s">name</span><span class="s">"</span>: <span class="s">"</span><span class="s">Alice</span><span class="s">"</span>}, {<span class="s">"</span><span class="s">id</span><span class="s">"</span>: <span class="n">2</span>, <span class="s">"</span><span class="s">name</span><span class="s">"</span>: <span class="s">"</span><span class="s">Bob</span><span class="s">"</span>}]
+    
+    <span class="k">def</span> <span class="t">close</span>(<span class="t">self</span>):
+        <span class="t">self</span>.is_open = <span class="k">False</span>
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[DB] Connection to </span><span class="s">'</span><span class="s">{</span><span class="t">self</span>.db_name<span class="s">}</span><span class="s">'</span><span class="s"> closed</span><span class="s">"</span>)
+
+<span class="k">def</span> <span class="t">run_query</span>(query):
+    db = DatabaseConnection(<span class="s">"</span><span class="s">production_db</span><span class="s">"</span>)
+    <span class="k">try</span>:
+        db.connect()
+        results = db.execute(query)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[DB] Got </span><span class="s">{</span><span class="t">len</span>(results)<span class="s">}</span><span class="s"> rows</span><span class="s">"</span>)
+        <span class="k">return</span> results
+    <span class="k">except</span> <span class="t">PermissionError</span> <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[ERROR] Permission denied: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+        <span class="k">return</span> []
+    <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[ERROR] Unexpected error: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+        <span class="k">return</span> []
+    <span class="k">finally</span>:
+        db.close()   <span class="c"># ALWAYS close the connection!</span>
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[DB] Resources freed</span><span class="s">\n</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Query 1: Safe SELECT</span><span class="s">"</span>)
+run_query(<span class="s">"</span><span class="s">SELECT * FROM users WHERE active=1</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Query 2: Dangerous DROP (permission error)</span><span class="s">"</span>)
+run_query(<span class="s">"</span><span class="s">DROP TABLE users</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Query 1: Safe SELECT
+[DB] Connected to 'production_db'
+[DB] Executed: SELECT * FROM users WHERE active=1
+[DB] Got 2 rows
+[DB] Connection to 'production_db' closed
+[DB] Resources freed
+
+Query 2: Dangerous DROP (permission error)
+[DB] Connected to 'production_db'
+[ERROR] Permission denied: DROP operations require admin privileges!
+[DB] Connection to 'production_db' closed
+[DB] Resources freed
+
+[]</code></pre></div>
+<h3>8. The Complete Structure: try / except / else / finally</h3>
+<p>All four clauses together form the complete exception handling toolkit. Here's when each runs:</p>
+<div class="code"><div class="code-bar"><span>Example</span><button class="copy" type="button">Copy</button></div><pre><code>try:
+    [risky code]
+except SomeError:
+    [runs only if 'try' raises SomeError]
+except AnotherError:
+    [runs only if 'try' raises AnotherError]
+else:
+    [runs only if 'try' had no exceptions]
+finally:
+    [always runs success or failure, caught or uncaught]</code></pre></div>
+<p><strong>Memory trick — think of it as a story:</strong></p>
+<ul>
+<li><code>try</code> : &quot;Let me try this&quot;</li>
+<li><code>except</code> : &quot;If it goes wrong like THIS, I'll do THAT&quot;</li>
+<li><code>else</code> : &quot;If it went perfectly, here's what I'll do next&quot;</li>
+<li><code>finally</code> : &quot;Either way, I'll always clean up.&quot;</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">safe_divide</span>(a, b):
+    <span class="k">try</span>:
+        result = a / b                         <span class="c"># risky operation</span>
+    <span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+        <span class="t">print</span>(<span class="s">"</span><span class="s">Error: Cannot divide by zero.</span><span class="s">"</span>)
+    <span class="k">except</span> <span class="t">TypeError</span> <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">TypeError: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="k">else</span>:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Result: </span><span class="s">{</span>result<span class="s">}</span><span class="s">"</span>)           <span class="c"># runs only if no exception</span>
+    <span class="k">finally</span>:
+        <span class="t">print</span>(<span class="s">"</span><span class="s">Execution complete.</span><span class="s">\n</span><span class="s">"</span>)      <span class="c"># always runs</span>
+
+safe_divide(<span class="n">10</span>, <span class="n">2</span>)    <span class="c"># Normal case</span>
+safe_divide(<span class="n">10</span>, <span class="n">0</span>)    <span class="c"># ZeroDivisionError</span>
+safe_divide(<span class="n">10</span>, <span class="s">"</span><span class="s">x</span><span class="s">"</span>)  <span class="c"># TypeError</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Result: 5.0
+Execution complete.
+
+Error: Cannot divide by zero.
+Execution complete.
+
+TypeError: unsupported operand type(s) for /: 'int' and 'str'
+Execution complete.</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">read_data</span>(filepath):
+    file = <span class="k">None</span>
+    <span class="k">try</span>:
+        file = <span class="t">open</span>(filepath, <span class="s">"</span><span class="s">r</span><span class="s">"</span>)
+        data = file.read()
+    <span class="k">except</span> <span class="t">FileNotFoundError</span>:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">File </span><span class="s">'</span><span class="s">{</span>filepath<span class="s">}</span><span class="s">'</span><span class="s"> not found.</span><span class="s">"</span>)
+    <span class="k">except</span> <span class="t">PermissionError</span>:
+        <span class="t">print</span>(<span class="s">"</span><span class="s">Permission denied to read the file.</span><span class="s">"</span>)
+    <span class="k">except</span> <span class="t">Exception</span> <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Unexpected error: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="k">else</span>:
+        <span class="t">print</span>(<span class="s">"</span><span class="s">File read successfully!</span><span class="s">"</span>)
+        <span class="t">print</span>(data)
+    <span class="k">finally</span>:
+        <span class="k">if</span> file:
+            file.close()           <span class="c"># always close the file</span>
+            <span class="t">print</span>(<span class="s">"</span><span class="s">File closed.</span><span class="s">"</span>)
+
+read_data(<span class="s">"</span><span class="s">data.csv</span><span class="s">"</span>)    <span class="c"># If file exists → else + finally run</span>
+read_data(<span class="s">"</span><span class="s">missing.csv</span><span class="s">"</span>) <span class="c"># FileNotFoundError → except + finally run</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>File 'data.csv' not found.
+File 'missing.csv' not found.</code></pre></div>
+</section>
+<section id="s4"><h2><span class="n">4</span>Raising and chaining</h2>
+<p>You don't have to wait for Python to raise an exception. You can raise one yourself using the <code>raise</code> keyword. This is how you <strong>enforce rules</strong> and <strong>signal problems</strong> to the caller.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">raise</span> ExceptionType(<span class="s">"</span><span class="s">Your descriptive error message here</span><span class="s">"</span>)</code></pre></div>
+<p><strong>When should you raise exceptions?</strong></p>
+<ul>
+<li>Input validation : input doesn't meet requirements</li>
+<li>Business rule violations : an operation isn't allowed</li>
+<li>Impossible states : something that should never happen, did</li>
+<li>API contracts : letting callers know they used your function wrong</li>
+</ul>
+<p><strong>Think of <code>raise</code> as a red flag:</strong> you're saying &quot;I detected a problem that I can't solve here, the caller needs to deal with this.&quot;</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># raise with validation</span>
+<span class="k">def</span> <span class="t">set_age</span>(age):
+    <span class="k">if</span> <span class="k">not</span> <span class="t">isinstance</span>(age, <span class="t">int</span>):
+        <span class="k">raise</span> <span class="t">TypeError</span>(<span class="s">f</span><span class="s">"</span><span class="s">Age must be an integer, got </span><span class="s">{</span><span class="t">type</span>(age).__name__<span class="s">}</span><span class="s">"</span>)
+    <span class="k">if</span> age &lt; <span class="n">0</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="s">f</span><span class="s">"</span><span class="s">Age cannot be negative, got </span><span class="s">{</span>age<span class="s">}</span><span class="s">"</span>)
+    <span class="k">if</span> age &gt; <span class="n">150</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="s">f</span><span class="s">"</span><span class="s">Age </span><span class="s">{</span>age<span class="s">}</span><span class="s"> is unrealistically high</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Age set to </span><span class="s">{</span>age<span class="s">}</span><span class="s">"</span>)
+
+<span class="c"># Valid calls</span>
+set_age(<span class="n">25</span>)
+set_age(<span class="n">0</span>)
+
+<span class="c"># Invalid calls</span>
+<span class="k">for</span> bad_input <span class="k">in</span> [-<span class="n">5</span>, <span class="n">200</span>, <span class="s">"</span><span class="s">twenty</span><span class="s">"</span>]:
+    <span class="k">try</span>:
+        set_age(bad_input)
+    <span class="k">except</span> (<span class="t">ValueError</span>, <span class="t">TypeError</span>) <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Error for </span><span class="s">{</span><span class="t">repr</span>(bad_input)<span class="s">}</span><span class="s">: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Age set to 25
+Age set to 0
+Error for -5: Age cannot be negative, got -5
+Error for 200: Age 200 is unrealistically high
+Error for 'twenty': Age must be an integer, got str</code></pre></div>
+<h3>10. Re-Raising and Exception Chaining</h3>
+<p>Catching an exception does not always mean you can deal with it. Often you want to record that it happened and then let it carry on to whoever called you.</p>
+<p>A bare <code>raise</code> inside an <code>except</code> block does exactly that. It re-raises the exception you are handling, with its original traceback intact.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">load_config</span>(path):
+    <span class="k">try</span>:
+        <span class="k">with</span> <span class="t">open</span>(path) <span class="k">as</span> f:
+            <span class="k">return</span> f.read()
+    <span class="k">except</span> <span class="t">FileNotFoundError</span>:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[log] config missing at </span><span class="s">{</span>path<span class="s">}</span><span class="s">, cannot continue</span><span class="s">"</span>)
+        <span class="k">raise</span>                       <span class="c"># send the same exception onward</span>
+
+
+<span class="k">try</span>:
+    load_config(<span class="s">"</span><span class="s">settings/production.ini</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">FileNotFoundError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">caller saw:</span><span class="s">"</span>, <span class="t">type</span>(e).__name__, <span class="s">"</span><span class="s">-</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[log] config missing at settings/production.ini, cannot continue
+caller saw: FileNotFoundError - [Errno 2] No such file or directory: 'settings/production.ini'</code></pre></div>
+<p>Note that <code>raise</code> is on its own. Writing <code>raise e</code> would work too, but it replaces the traceback with a new one starting at that line, which loses the record of where the problem actually began.</p>
+<p><strong>Exception chaining with <code>raise ... from</code></strong></p>
+<p>Sometimes you want to raise a <em>different</em> exception, because the caller should not have to know about the internals of your function. <code>raise NewError(...) from original</code> keeps both.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">ConfigError</span>(<span class="t">Exception</span>):
+    <span class="s">"""Something is wrong with the configuration."""</span>
+
+
+<span class="k">def</span> <span class="t">get_setting</span>(path):
+    <span class="k">try</span>:
+        <span class="k">with</span> <span class="t">open</span>(path) <span class="k">as</span> f:
+            <span class="k">return</span> f.read()
+    <span class="k">except</span> <span class="t">FileNotFoundError</span> <span class="k">as</span> e:
+        <span class="k">raise</span> ConfigError(<span class="s">f</span><span class="s">"</span><span class="s">cannot read settings from </span><span class="s">{</span>path<span class="s">}</span><span class="s">"</span>) <span class="k">from</span> e
+
+
+<span class="k">try</span>:
+    get_setting(<span class="s">"</span><span class="s">settings/production.ini</span><span class="s">"</span>)
+<span class="k">except</span> ConfigError <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">raised     :</span><span class="s">"</span>, e)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">caused by  :</span><span class="s">"</span>, <span class="t">type</span>(e.__cause__).__name__, <span class="s">"</span><span class="s">-</span><span class="s">"</span>, e.__cause__)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>raised     : cannot read settings from settings/production.ini
+caused by  : FileNotFoundError - [Errno 2] No such file or directory: 'settings/production.ini'</code></pre></div>
+<p><code>__cause__</code> holds the original exception, so nothing is lost. When this reaches a real traceback, Python prints both and joins them with &quot;The above exception was the direct cause of the following exception&quot;.</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>You write</th>
+<th>You get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>raise</code></td>
+<td>the same exception, same traceback</td>
+</tr>
+<tr>
+<td><code>raise NewError(...)</code></td>
+<td>a new exception, and Python still shows the old one as context</td>
+</tr>
+<tr>
+<td><code>raise NewError(...) from e</code></td>
+<td>a new exception, explicitly linked to <code>e</code></td>
+</tr>
+<tr>
+<td><code>raise NewError(...) from None</code></td>
+<td>a new exception, with the original hidden</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Use <code>from e</code> whenever you translate one exception into another. It costs four characters and it is the difference between a traceback that explains itself and one that does not.</p>
+</section>
+<section id="s5"><h2><span class="n">5</span>assert and custom exceptions</h2>
+<p><code>assert</code> checks something you believe is already true, and raises <code>AssertionError</code> if it is not.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">assert</span> condition, <span class="s">"</span><span class="s">message if the condition is false</span><span class="s">"</span></code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">average</span>(numbers):
+    <span class="k">assert</span> <span class="t">len</span>(numbers) &gt; <span class="n">0</span>, <span class="s">"</span><span class="s">average() was given an empty list</span><span class="s">"</span>
+    <span class="k">return</span> <span class="t">sum</span>(numbers) / <span class="t">len</span>(numbers)
+
+
+<span class="t">print</span>(average([<span class="n">10</span>, <span class="n">20</span>, <span class="n">30</span>]))
+
+<span class="k">try</span>:
+    average([])
+<span class="k">except</span> <span class="t">AssertionError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">AssertionError:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>20.0
+AssertionError: average() was given an empty list</code></pre></div>
+<p>It looks like a neat way to validate input, and it is not one, for a reason that catches people out: running Python with the <code>-O</code> flag <strong>removes every assert statement from the compiled code</strong>. A guard that vanishes in production is worse than no guard at all.</p>
+<p>So the rule is:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Use</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>assert</code></td>
+<td>an assumption you are documenting for yourself</td>
+</tr>
+<tr>
+<td><code>raise ValueError</code></td>
+<td>checking anything that came from a user, a file or a network</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Chapter 19 demonstrates the <code>-O</code> behaviour, with a withdrawal of minus fifty pounds sailing straight past an assert.</p>
+<h3>12. Custom Exceptions : Building Your Own Error Types</h3>
+<p>Python lets you create your own exception classes. This is one of the most powerful and professional features of exception handling.</p>
+<p><strong>Why create custom exceptions?</strong></p>
+<ul>
+<li><strong>Clarity:</strong> <code>InsufficientFundsError</code> is far more descriptive than a plain <code>ValueError</code></li>
+<li><strong>Control:</strong> Callers can catch YOUR specific error without catching everything else</li>
+<li><strong>Context:</strong> You can attach extra information to the exception (like error codes, user IDs)</li>
+<li><strong>Separation:</strong> Separate library/module errors from Python built-in errors</li>
+</ul>
+<p><strong>How to create one:</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">MyError</span>(<span class="t">Exception</span>):
+    <span class="k">pass</span></code></pre></div>
+<p>That's the minimum. You can also add <code>__init__</code> to carry extra data.</p>
+<p><strong>Best practices:</strong></p>
+<ul>
+<li>Always inherit from <code>Exception</code> (not <code>BaseException</code>)</li>
+<li>Name them with <code>Error</code> at the end</li>
+<li>Group related custom exceptions under a common base class</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Basic custom exception</span>
+<span class="k">class</span> <span class="t">NegativeValueError</span>(<span class="t">Exception</span>):
+    <span class="s">"""Raised when a value that must be positive is negative."""</span>
+    <span class="k">pass</span>
+
+<span class="k">class</span> <span class="t">EmptyInputError</span>(<span class="t">Exception</span>):
+    <span class="s">"""Raised when required input is empty or None."""</span>
+    <span class="k">pass</span>
+
+<span class="k">def</span> <span class="t">calculate_square_root</span>(number):
+    <span class="k">if</span> number <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> number == <span class="s">"</span><span class="s">"</span>:
+        <span class="k">raise</span> EmptyInputError(<span class="s">"</span><span class="s">Input cannot be None or empty</span><span class="s">"</span>)
+    <span class="k">if</span> number &lt; <span class="n">0</span>:
+        <span class="k">raise</span> NegativeValueError(
+            <span class="s">f</span><span class="s">"</span><span class="s">Cannot calculate square root of negative number: </span><span class="s">{</span>number<span class="s">}</span><span class="s">"</span>
+        )
+    <span class="k">return</span> number ** <span class="n">0.5</span>
+
+test_inputs = [<span class="n">16</span>, <span class="n">0</span>, -<span class="n">9</span>, <span class="k">None</span>]
+<span class="k">for</span> val <span class="k">in</span> test_inputs:
+    <span class="k">try</span>:
+        result = calculate_square_root(val)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  sqrt(</span><span class="s">{</span>val<span class="s">}</span><span class="s">) = </span><span class="s">{</span>result<span class="s">}</span><span class="s">"</span>)
+    <span class="k">except</span> EmptyInputError <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  EmptyInputError: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+    <span class="k">except</span> NegativeValueError <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  NegativeValueError: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>  sqrt(16) = 4.0
+  sqrt(0) = 0.0
+  NegativeValueError: Cannot calculate square root of negative number: -9
+  EmptyInputError: Input cannot be None or empty</code></pre></div>
+</section>
+<section id="s6"><h2><span class="n">6</span>Logging and advanced tools</h2>
+<p>Every example so far has used <code>print()</code> to report a problem. That is fine while you are learning and wrong for anything that runs unattended: a <code>print</code> cannot be switched off, carries no severity, and says nothing about where it came from.</p>
+<p>The <code>logging</code> module fixes all three. Inside an <code>except</code> block, <code>logger.exception()</code> is the call to know, because it records your message <strong>and</strong> the full traceback.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> logging
+<span class="k">import</span> sys
+
+logger = logging.getLogger(<span class="s">"</span><span class="s">billing</span><span class="s">"</span>)
+logger.setLevel(logging.DEBUG)
+logger.handlers.clear()
+
+handler = logging.StreamHandler(sys.stdout)
+handler.setFormatter(logging.Formatter(<span class="s">"</span><span class="s">%(levelname)-8s</span><span class="s"> </span><span class="s">%(name)s</span><span class="s"> | </span><span class="s">%(message)s</span><span class="s">"</span>))
+logger.addHandler(handler)
+logger.propagate = <span class="k">False</span>
+
+
+<span class="k">def</span> <span class="t">charge</span>(amount):
+    <span class="k">if</span> amount &lt;= <span class="n">0</span>:
+        <span class="k">raise</span> <span class="t">ValueError</span>(<span class="s">f</span><span class="s">"</span><span class="s">amount must be positive, got </span><span class="s">{</span>amount<span class="s">}</span><span class="s">"</span>)
+    <span class="k">return</span> amount * <span class="n">1.18</span>
+
+
+<span class="k">for</span> value <span class="k">in</span> [<span class="n">100</span>, -<span class="n">50</span>]:
+    <span class="k">try</span>:
+        logger.info(<span class="s">"</span><span class="s">charging </span><span class="s">%s</span><span class="s">"</span>, value)
+        <span class="t">print</span>(<span class="s">"</span><span class="s">  charged:</span><span class="s">"</span>, charge(value))
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        logger.error(<span class="s">"</span><span class="s">could not charge </span><span class="s">%s</span><span class="s">"</span>, value)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>INFO     billing | charging 100
+  charged: 118.0
+INFO     billing | charging -50
+ERROR    billing | could not charge -50</code></pre></div>
+<p>Five levels are available, and they exist so you can turn the volume down without deleting anything: <code>debug</code>, <code>info</code>, <code>warning</code>, <code>error</code> and <code>critical</code>.</p>
+<p>Swap <code>logger.error(...)</code> for <code>logger.exception(...)</code> and the traceback comes with it, which is what you want the first time something fails at three in the morning.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    charge(-<span class="n">50</span>)
+<span class="k">except</span> <span class="t">ValueError</span>:
+    logger.exception(<span class="s">"</span><span class="s">charge failed and here is why</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>ERROR    billing | charge failed and here is why
+Traceback (most recent call last):
+  File "/var/folders/6t/w0q7sf4n28n8p23_b3rqs2x80000gn/T/ipykernel_76578/4289724127.py", line 2, in &lt;module&gt;
+    charge(-50)
+  File "/var/folders/6t/w0q7sf4n28n8p23_b3rqs2x80000gn/T/ipykernel_76578/1090358487.py", line 16, in charge
+    raise ValueError(f"amount must be positive, got {amount}")
+ValueError: amount must be positive, got -50</code></pre></div>
+<p>Compare that with <code>except ValueError: pass</code>, which leaves no evidence at all.</p>
+<p>A real script configures logging once, at the top, and every module then feeds into it:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>logging.basicConfig(
+    level=logging.INFO,
+    <span class="t">format</span>=<span class="s">"</span><span class="s">%(asctime)s</span><span class="s"> </span><span class="s">%(levelname)-8s</span><span class="s"> </span><span class="s">%(name)s</span><span class="s"> | </span><span class="s">%(message)s</span><span class="s">"</span>,
+    handlers=[logging.FileHandler(<span class="s">"</span><span class="s">app.log</span><span class="s">"</span>), logging.StreamHandler()],
+)</code></pre></div>
+<p>Chapter 19 covers the module properly, including loggers per module and what belongs at each level.</p>
+<h3>14. Two More Advanced Tools</h3>
+<h4>sys.exc_info() : Inspecting the Current Exception</h4>
+<p><code>sys.exc_info()</code> returns a tuple of <code>(type, value, traceback)</code> about the exception currently being handled. This is useful when you're writing generic exception handlers that need to inspect what went wrong.</p>
+<p>It returns <code>(None, None, None)</code> when no exception is being handled.</p>
+<div class="note">
+<p><strong>Note:</strong> In most modern code, using <code>except Exception as e</code> and inspecting <code>e</code> directly is cleaner. <code>sys.exc_info()</code> is most useful in frameworks, decorators, and low-level exception tooling.</p>
+</div>
+<h4>contextlib.suppress : Ignoring One Kind of Error on Purpose</h4>
+<p>Sometimes the only sensible response to an exception really is to ignore it. Deleting a temporary file that has already gone is the classic case.</p>
+<p>Written the long way that is four lines, and <code>contextlib.suppress</code> is one:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> os
+<span class="k">from</span> contextlib <span class="k">import</span> suppress
+
+<span class="c"># The long way</span>
+<span class="k">try</span>:
+    os.remove(<span class="s">"</span><span class="s">no_such_temp_file.txt</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">FileNotFoundError</span>:
+    <span class="k">pass</span>
+
+<span class="c"># The same thing</span>
+<span class="k">with</span> suppress(<span class="t">FileNotFoundError</span>):
+    os.remove(<span class="s">"</span><span class="s">no_such_temp_file.txt</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">neither version crashed, and both say which error they ignore</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>neither version crashed, and both say which error they ignore</code></pre></div>
+<p>Unlike a bare <code>except: pass</code>, it names exactly what you are willing to ignore, so it cannot quietly swallow something you did not expect. You can list several: <code>suppress(FileNotFoundError, PermissionError)</code>.</p>
+<p>One trap comes with it. <code>suppress</code> ends the <strong>whole block</strong> when something raises, not just the failing line, so keep the block to one statement. Chapter 14 covers it in full, along with the <code>with</code> statement it is built on.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> sys
+<span class="k">import</span> traceback
+
+<span class="k">def</span> <span class="t">risky_operation</span>(value):
+    <span class="k">if</span> value == <span class="n">0</span>:
+        <span class="k">raise</span> <span class="t">ZeroDivisionError</span>(<span class="s">"</span><span class="s">Cannot process zero</span><span class="s">"</span>)
+    <span class="k">if</span> <span class="t">isinstance</span>(value, <span class="t">str</span>):
+        <span class="k">raise</span> <span class="t">TypeError</span>(<span class="s">f</span><span class="s">"</span><span class="s">Expected number, got string: </span><span class="s">{</span>value<span class="s">!r}</span><span class="s">"</span>)
+    <span class="k">return</span> <span class="n">100</span> / value
+
+<span class="k">def</span> <span class="t">generic_error_reporter</span>(func, *args):
+    <span class="s">"""Generic wrapper that reports exceptions using sys.exc_info()."""</span>
+    <span class="k">try</span>:
+        <span class="k">return</span> func(*args)
+    <span class="k">except</span> <span class="t">Exception</span>:
+        exc_type, exc_value, exc_tb = sys.exc_info()
+        
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Exception type    : </span><span class="s">{</span>exc_type.__name__<span class="s">}</span><span class="s">"</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Exception message : </span><span class="s">{</span>exc_value<span class="s">}</span><span class="s">"</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  At line           : </span><span class="s">{</span>exc_tb.tb_lineno<span class="s">}</span><span class="s">"</span>)
+        
+        <span class="c"># Get the full traceback as a string</span>
+        tb_lines = traceback.format_exception(exc_type, exc_value, exc_tb)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Traceback preview : </span><span class="s">{</span>tb_lines[-<span class="n">1</span>].strip()<span class="s">}</span><span class="s">"</span>)
+        <span class="k">return</span> <span class="k">None</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Using sys.exc_info() to inspect exceptions:</span><span class="s">\n</span><span class="s">"</span>)
+result = generic_error_reporter(risky_operation, <span class="n">5</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Success: </span><span class="s">{</span>result<span class="s">}</span><span class="s">\n</span><span class="s">"</span>)
+
+generic_error_reporter(risky_operation, <span class="n">0</span>)
+<span class="t">print</span>()
+generic_error_reporter(risky_operation, <span class="s">"</span><span class="s">hello</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Using sys.exc_info() to inspect exceptions:
+
+  Success: 20.0
+
+  Exception type    : ZeroDivisionError
+  Exception message : Cannot process zero
+  At line           : 14
+  Traceback preview : ZeroDivisionError: Cannot process zero
+
+  Exception type    : TypeError
+  Exception message : Expected number, got string: 'hello'
+  At line           : 14
+  Traceback preview : TypeError: Expected number, got string: 'hello'</code></pre></div>
+</section>
+<section id="s7"><h2><span class="n">7</span>Cheat sheet</h2>
+<h3>Three Types of Errors</h3>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>When</th>
+<th>Handleable?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Syntax Error</strong></td>
+<td>Before running</td>
+<td>No</td>
+</tr>
+<tr>
+<td><strong>Logical Error</strong></td>
+<td>During running, wrong output</td>
+<td>Only by you (tests)</td>
+</tr>
+<tr>
+<td><strong>Runtime Error (Exception)</strong></td>
+<td>During running, crash</td>
+<td>Yes with <code>try/except</code></td>
+</tr>
+</tbody>
+</table></div></div>
+<h3>The Complete try/except/else/finally Structure</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    result = risky_operation()     <span class="c"># Only the risky code here!</span>
+<span class="k">except</span> SpecificError <span class="k">as</span> e:
+    handle_specific(e)             <span class="c"># Runs ONLY for SpecificError</span>
+<span class="k">except</span> (ErrorA, ErrorB) <span class="k">as</span> e:
+    handle_multiple(e)             <span class="c"># Runs for ErrorA OR ErrorB</span>
+<span class="k">else</span>:
+    use_result(result)             <span class="c"># Runs ONLY if try had no exception</span>
+<span class="k">finally</span>:
+    cleanup()                      <span class="c"># ALWAYS runs — no matter what</span></code></pre></div>
+<h3>Custom Exceptions</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">MyError</span>(<span class="t">Exception</span>):
+    <span class="k">pass</span>
+
+<span class="k">class</span> <span class="t">DetailedError</span>(<span class="t">Exception</span>):
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, message, code=<span class="k">None</span>):
+        <span class="t">super</span>().<span class="t">__init__</span>(message)
+        <span class="t">self</span>.code = code</code></pre></div>
+<h3>Exception Hierarchy (key relationships)</h3>
+<div class="code"><div class="code-bar"><span>Example</span><button class="copy" type="button">Copy</button></div><pre><code>Exception
+├── ValueError, TypeError, NameError, AttributeError
+├── ArithmeticError → ZeroDivisionError, OverflowError
+├── LookupError → IndexError, KeyError
+└── OSError → FileNotFoundError, PermissionError, TimeoutError</code></pre></div>
+</section>
+<div class="try" id="try"><h2>Try this</h2><p>Write safe_divide(a, b) that returns None when b is zero.</p><details class="reveal"><summary>Show a sample answer</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">safe_divide</span>(a, b):
+    <span class="k">try</span>:
+        <span class="k">return</span> a / b
+    <span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+        <span class="k">return</span> <span class="k">None</span>
+
+<span class="t">print</span>(safe_divide(<span class="n">10</span>, <span class="n">2</span>))
+<span class="t">print</span>(safe_divide(<span class="n">10</span>, <span class="n">0</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>5.0
+None</code></pre></div>
+</div></details></div>
+<div class="interview" id="interview"><div class="iv-head"><h2>Interview corner</h2><p>Answer each one aloud before opening it.</p></div><div class="iv-group"><h3>Theory questions</h3><details class="qa"><summary><span class="q">T1</span>Syntax error vs exception?</summary><div class="body"><p>A syntax error stops the code from starting. An exception happens while it runs and can be caught.</p></div></details><details class="qa"><summary><span class="q">T2</span>When do else and finally run?</summary><div class="body"><p><code>else</code> runs when no exception occurred. <code>finally</code> runs in every case.</p></div></details><details class="qa"><summary><span class="q">T3</span>Why avoid a bare except?</summary><div class="body"><p>It also catches <code>KeyboardInterrupt</code> and <code>SystemExit</code> and hides real bugs. Name the exception you expect.</p></div></details></div><div class="iv-group"><h3>Practical questions</h3><details class="qa"><summary><span class="q">P1</span>Convert a list of strings, skipping bad values.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>out = []
+<span class="k">for</span> s <span class="k">in</span> [<span class="s">'</span><span class="s">10</span><span class="s">'</span>, <span class="s">'</span><span class="s">five</span><span class="s">'</span>, <span class="s">'</span><span class="s">30</span><span class="s">'</span>]:
+    <span class="k">try</span>:
+        out.append(<span class="t">int</span>(s))
+    <span class="k">except</span> <span class="t">ValueError</span>:
+        <span class="t">print</span>(<span class="s">'</span><span class="s">skipped</span><span class="s">'</span>, s)
+<span class="t">print</span>(out)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>skipped five
+[10, 30]</code></pre></div>
+<p>Keep the <code>try</code> block small.</p></div></details><details class="qa"><summary><span class="q">P2</span>Raise a custom exception.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">LowBalance</span>(<span class="t">Exception</span>):
+    <span class="k">pass</span>
+
+<span class="k">try</span>:
+    <span class="k">raise</span> LowBalance(<span class="s">'</span><span class="s">need 200 more</span><span class="s">'</span>)
+<span class="k">except</span> LowBalance <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">'</span><span class="s">Error:</span><span class="s">'</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Error: need 200 more</code></pre></div>
+<p>Custom types let callers handle your errors separately.</p></div></details></div></div>
+<div class="recap" id="recap"><h2>Quick recap</h2><ul><li>Three error kinds: syntax, logical and runtime.</li><li>Catch <strong>specific</strong> exceptions.</li><li><code>else</code> for success, <code>finally</code> for cleanup.</li><li><code>raise ... from</code> keeps the original cause.</li><li>Do not use <code>assert</code> to validate user input.</li></ul></div>
+<div class="next"><div><small>Coming up next</small><h3>Day 10: File handling</h3><p>Read and write text, CSV and JSON files, and manage folders safely.</p></div><a class="btn" href="10_File_Handling.html">Read Day 10</a></div>
+</article></div>
+<footer><b>Python Programming for Analysts</b>, a 20-day series. Lessons adapted from shikharkumar13/Python-Programming-Code on GitHub.</footer>
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  function prog(){var h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?Math.min(scrollY/h*100,100):0)+'%';}
+  addEventListener('scroll',prog,{passive:true});prog();
+  var links=[].slice.call(document.querySelectorAll('.rail a')),map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('on');});var a=map[e.target.id];if(a)a.classList.add('on');}});},{rootMargin:'-35% 0px -60% 0px'});
+    Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
+  }
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=b.closest('.code').querySelector('code').innerText;
+      function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);}
+      if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,fallback);}else{fallback();}
+      function fallback(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();}
+    });
+  });
+})();
+</script>
+</body></html>

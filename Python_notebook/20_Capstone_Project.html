@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 20: Capstone: a book catalogue pipeline</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/><style>
+:root{
+  --ink:#16213A; --ink-2:#4A5674; --ink-3:#7C86A2;
+  --paper:#F4F7F6; --surface:#FFFFFF; --line:#DDE5E3; --line-2:#EBF0EF;
+  --lagoon:#0B8A7A; --lagoon-700:#066B5F; --lagoon-50:#E4F3F0; --lagoon-100:#C9E8E2;
+  --saffron:#F2A900; --saffron-800:#7A5300; --saffron-50:#FFF5D6; --saffron-100:#FDE7A6;
+  --indigo:#3D3A9E; --indigo-50:#EEEDFA; --indigo-100:#D9D7F5;
+  --coral:#E8505B; --coral-700:#B42833; --coral-50:#FDECEE;
+  --display:'Bricolage Grotesque', system-ui, sans-serif;
+  --text:'Literata', Georgia, serif;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:var(--text);font-size:18px;line-height:1.75;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--lagoon-700)}
+code{font-family:var(--mono);font-size:.82em;background:var(--lagoon-50);color:var(--lagoon-700);padding:.12em .4em;border-radius:5px}
+strong{font-weight:600}
+:focus-visible{outline:2px solid var(--lagoon);outline-offset:3px;border-radius:4px}
+
+/* ── Top bar ── */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{white-space:nowrap;font-family:var(--display);font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand span{color:var(--lagoon)}
+.where{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:14px;color:var(--ink-2)}
+.part-pill{background:var(--lagoon-50);color:var(--lagoon-700);font-weight:600;padding:3px 10px;border-radius:99px}
+#progress{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--lagoon)}
+
+/* ── Hero ── */
+.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.hero-in{max-width:1180px;margin:0 auto;padding:72px 24px 64px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{text-wrap:balance;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.6vw,66px);line-height:1.02;letter-spacing:-.035em;color:var(--ink)}
+.hero-sub{font-size:20px;line-height:1.6;color:var(--ink-2);margin:22px 0 28px;max-width:30em}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{font-family:var(--display);font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--paper);color:var(--ink-2);border:1px solid var(--line)}
+.fact.hl{background:var(--saffron-50);border-color:var(--saffron-100);color:var(--saffron-800)}
+.er{width:100%;height:auto;max-width:520px;justify-self:end}
+.er .tname{font-family:var(--display);font-weight:700;font-size:17px;fill:#fff}
+.er .col{font-family:var(--mono);font-size:14px;fill:var(--ink)}
+.er .pk{fill:var(--saffron-800);font-weight:600}
+.er .fk{fill:var(--indigo);font-weight:600}
+.er .tag{font-family:var(--display);font-weight:600;font-size:13px}
+.er .link{fill:none;stroke:var(--indigo);stroke-width:2.5;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){
+  .er .link{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1.1s .5s ease-out forwards}
+  .er .end{opacity:0;animation:fade .3s 1.5s forwards}
+}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+
+/* ── Page grid ── */
+.page{max-width:1180px;margin:0 auto;padding:56px 24px 96px;display:grid;grid-template-columns:220px minmax(0,700px);gap:72px;justify-content:center}
+.rail{position:sticky;top:96px;align-self:start;font-family:var(--display)}
+.rail h2{font-size:14px;font-weight:600;color:var(--ink-3);margin-bottom:12px}
+.rail ol{list-style:none;border-left:2px solid var(--line)}
+.rail a{display:flex;gap:10px;padding:6px 0 6px 14px;margin-left:-2px;border-left:2px solid transparent;font-size:14.5px;line-height:1.4;color:var(--ink-2);text-decoration:none}
+.rail a .n{color:var(--ink-3);min-width:12px}
+.rail a:hover{color:var(--ink)}
+.rail a.on{color:var(--lagoon-700);border-left-color:var(--lagoon);font-weight:600}
+.rail a.on .n{color:var(--lagoon)}
+.rail .gap{height:10px}
+article{min-width:0}
+
+/* ── Text blocks ── */
+.lede{font-size:21px;line-height:1.65;color:var(--ink)}
+article p{margin-bottom:18px}
+section{padding-top:56px}
+section h2{text-wrap:balance;font-family:var(--display);font-weight:700;font-size:32px;line-height:1.15;letter-spacing:-.02em;margin-bottom:20px;display:flex;gap:14px;align-items:baseline}
+section h2 .n{font-size:18px;font-weight:700;color:var(--lagoon);min-width:18px}
+h3{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;line-height:1.3}
+
+.note{background:var(--lagoon-50);border-radius:14px;padding:18px 22px;margin:24px 0;font-size:17px;line-height:1.7}
+.note p:last-child{margin-bottom:0}
+.note.sun{background:var(--saffron-50)}
+.note strong{color:var(--ink)}
+
+/* Roadmap track */
+.track{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;margin:36px 0 8px}
+.track h3{margin-bottom:6px}
+.track > p{font-size:16.5px;color:var(--ink-2);margin-bottom:22px}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.steps::before{content:'';position:absolute;top:13px;left:14px;right:14px;height:2px;background:var(--line)}
+.step{position:relative}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink-3);position:relative}
+.step.now .dot{background:var(--lagoon);border-color:var(--lagoon);color:#fff;box-shadow:0 0 0 5px var(--lagoon-50)}
+.step b{display:block;font-family:var(--display);font-size:16px;margin-top:12px}
+.step .days{font-family:var(--display);font-size:13.5px;color:var(--lagoon-700);font-weight:600}
+.step p{font-size:14.5px;line-height:1.5;color:var(--ink-2);margin:6px 0 0}
+.track .after{font-size:15.5px;color:var(--ink-2);border-top:1px solid var(--line-2);margin-top:20px;padding-top:14px;margin-bottom:0}
+
+/* Definitions (DB / DBMS / RDBMS) */
+.defs{border-top:1px solid var(--line);margin:22px 0}
+.def{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
+.def .term{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.def:nth-child(1) .term{color:var(--lagoon)}
+.def:nth-child(2) .term{color:var(--indigo)}
+.def:nth-child(3) .term{color:var(--saffron-800)}
+.def p{margin:0;font-size:17px}
+
+/* Going deeper */
+.deeper{background:var(--indigo-50);border-radius:18px;padding:26px;margin:32px 0}
+.deeper h3{color:var(--indigo);margin-bottom:10px}
+.deeper p{font-size:17px}
+.deeper p:last-child{margin-bottom:0}
+.acid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 20px}
+.acid div{background:var(--surface);border-radius:12px;padding:16px 14px}
+.acid b{display:block;font-family:var(--display);font-size:34px;line-height:1;font-weight:800;color:var(--indigo)}
+.acid span{display:block;font-family:var(--display);font-weight:700;font-size:15px;margin:8px 0 4px}
+.acid em{display:block;font-style:normal;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+
+/* Reasons */
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;margin:26px 0}
+.reason .ic{width:44px;height:44px;border-radius:12px;background:var(--lagoon-50);display:grid;place-items:center;font-size:21px;margin-bottom:12px}
+.reason h3{font-size:18px;margin-bottom:4px}
+.reason p{font-size:16.5px;line-height:1.65;color:var(--ink-2);margin:0}
+
+/* Two-way compare */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.side h3{font-size:18px;padding:14px 18px;color:#fff;background:var(--lagoon)}
+.side.alt h3{background:var(--ink-2)}
+.side ul{list-style:none;padding:14px 18px 6px}
+.side li{font-size:16px;line-height:1.55;padding:6px 0 6px 18px;position:relative}
+.side li::before{content:'';position:absolute;left:0;top:15px;width:7px;height:7px;border-radius:2px;background:var(--lagoon-100)}
+.side.alt li::before{background:var(--line)}
+.side .eg{font-family:var(--display);font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--line-2);padding:10px 18px 14px}
+
+/* Data tables */
+.dbt{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:22px 0}
+.dbt-cap{font-family:var(--display);font-size:15px;font-weight:700;padding:11px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.dbt-cap small{font-weight:500;color:var(--ink-3);font-size:13px}
+.dbt-scroll{overflow-x:auto}
+.dbt table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+.dbt th{text-align:left;font-weight:600;color:var(--ink-2);background:#F2F6F5;padding:10px 16px;white-space:nowrap;font-size:13px}
+.dbt td{padding:10px 16px;border-top:1px solid var(--line-2);vertical-align:top}
+.dbt th.pk{color:var(--saffron-800);background:var(--saffron-50)}
+.dbt th.fk{color:var(--indigo);background:var(--indigo-50)}
+.dbt td.pk{color:var(--saffron-800);font-weight:600;background:#FFFBEC}
+.dbt td.fk{color:var(--indigo);font-weight:600}
+.dbt td.bad{color:var(--coral-700);background:var(--coral-50)}
+.dbt.wrap td{white-space:normal;line-height:1.5}
+
+/* Vocabulary */
+.vocab{margin:26px 0}
+.word{padding:20px 0 18px 20px;border-left:3px solid var(--line);margin-bottom:6px}
+.word h3{font-size:21px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.word h3 small{font-family:var(--text);font-weight:400;font-size:14.5px;font-style:italic;color:var(--ink-3)}
+.word p{margin:0;font-size:17px}
+.word.pk{border-left-color:var(--saffron)} .word.pk h3{color:var(--saffron-800)}
+.word.fk{border-left-color:var(--indigo)} .word.fk h3{color:var(--indigo)}
+.word.rel{border-left-color:var(--lagoon)} .word.rel h3{color:var(--lagoon-700)}
+.word code.k{background:var(--saffron-50);color:var(--saffron-800)}
+.word code.f{background:var(--indigo-50);color:var(--indigo)}
+
+/* Normalization */
+.verdict{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:14.5px;padding:5px 12px;border-radius:99px;margin-top:10px}
+.verdict.bad{background:var(--coral-50);color:var(--coral-700)}
+.verdict.good{background:var(--lagoon-50);color:var(--lagoon-700)}
+.marks{list-style:none;margin:6px 0 10px}
+.marks li{font-size:16.5px;line-height:1.6;padding:6px 0 6px 30px;position:relative}
+.marks li::before{position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:12px;font-weight:800}
+.marks.bad li::before{content:'✕';background:var(--coral-50);color:var(--coral-700)}
+.marks.good li::before{content:'✓';background:var(--lagoon-50);color:var(--lagoon-700)}
+
+/* Try this */
+.try{background:var(--saffron-50);border:1px solid var(--saffron-100);border-radius:18px;padding:26px;margin:64px 0 0}
+.try h2{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
+.try > p{font-size:17px}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.reveal summary{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:15px;background:var(--saffron);color:var(--ink);padding:9px 16px;border-radius:10px}
+.reveal summary::after{content:'+';font-size:18px;line-height:1}
+.reveal[open] summary::after{content:'−'}
+.reveal[open] summary{margin-bottom:14px}
+.reveal .body p,.reveal .body li{font-size:16.5px}
+.reveal .body ul{padding-left:22px;margin-bottom:4px}
+.reveal .body li{margin-bottom:6px}
+
+/* Interview corner */
+.interview{margin-top:64px;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.iv-head{background:var(--indigo);color:#fff;padding:24px 26px}
+.iv-head h2{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.iv-head p{font-size:16.5px;line-height:1.6;color:#DCDBF6;margin:0}
+.iv-group{padding:6px 26px 14px}
+.iv-group h3{font-size:17px;color:var(--indigo);padding:18px 0 8px}
+.qa{border-top:1px solid var(--line-2)}
+.qa summary{display:grid;grid-template-columns:38px 1fr 20px;gap:10px;align-items:baseline;padding:15px 0;font-family:var(--display);font-weight:600;font-size:17px;line-height:1.4}
+.qa summary .q{font-size:14px;font-weight:700;color:var(--indigo);background:var(--indigo-50);border-radius:7px;text-align:center;padding:2px 0}
+.qa summary::after{content:'+';font-size:20px;color:var(--indigo);text-align:right}
+.qa[open] summary::after{content:'−'}
+.qa summary:hover{color:var(--indigo)}
+.qa .body{padding:0 0 16px 48px}
+.qa .body p{font-size:16.5px;margin-bottom:12px}
+.qa .body ul{padding-left:20px;margin-bottom:12px}
+.qa .body li{font-size:16.5px;margin-bottom:4px}
+.qa .dbt{margin:4px 0 14px}
+
+/* Recap */
+.recap{margin-top:64px;background:var(--ink);color:#E6EAF3;border-radius:18px;padding:30px 30px 26px}
+.recap h2{font-family:var(--display);font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;margin-bottom:16px}
+.recap ul{list-style:none}
+.recap li{font-size:16.5px;line-height:1.6;padding:8px 0 8px 32px;position:relative;border-top:1px solid rgba(255,255,255,.08)}
+.recap li:first-child{border-top:0}
+.recap li::before{content:'✓';position:absolute;left:0;top:9px;width:20px;height:20px;border-radius:50%;background:var(--saffron);color:var(--ink);font-family:var(--display);font-size:12px;font-weight:800;display:grid;place-items:center}
+.recap strong{color:#fff}
+
+/* Next */
+.next{margin-top:28px;background:var(--lagoon-50);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.next small{font-family:var(--display);font-size:14px;color:var(--lagoon-700);font-weight:600}
+.next h3{font-size:20px;margin:2px 0 4px}
+.next p{font-size:15.5px;color:var(--ink-2);margin:0}
+.btn{flex-shrink:0;font-family:var(--display);font-weight:700;font-size:15.5px;background:var(--lagoon);color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px}
+.btn:hover{background:var(--lagoon-700)}
+
+footer{border-top:1px solid var(--line);background:var(--surface);text-align:center;padding:30px 24px;font-family:var(--display);font-size:14.5px;color:var(--ink-3)}
+footer b{color:var(--ink);font-weight:700}
+
+/* ── Responsive ── */
+@media (max-width:1080px){
+  .page{grid-template-columns:minmax(0,700px)}
+  .rail{display:none}
+}
+@media (max-width:900px){
+  .hero-in{grid-template-columns:1fr;padding:48px 20px 44px;gap:32px}
+  .er{justify-self:start}
+}
+@media (max-width:640px){
+  body{font-size:17px}
+  .page{padding:40px 18px 72px}
+  .where .day{display:none}
+  .brand{font-size:15px}
+  .brand span{display:none}
+  section h2{font-size:26px}
+  .steps{grid-template-columns:1fr;gap:18px}
+  .steps::before{top:14px;bottom:14px;left:13px;right:auto;width:2px;height:auto}
+  .step{display:grid;grid-template-columns:28px 1fr;column-gap:14px}
+  .step b{margin-top:2px}
+  .step > *:not(.dot){grid-column:2}
+  .def{grid-template-columns:1fr;gap:4px}
+  .acid{grid-template-columns:1fr 1fr}
+  .reasons,.pair{grid-template-columns:1fr}
+  .qa .body{padding-left:0}
+  .next{flex-direction:column;align-items:flex-start}
+  .track,.deeper,.try{padding:20px}
+  .iv-head,.iv-group{padding-left:18px;padding-right:18px}
+}
+
+/* ── Code panels ── */
+.code{background:#16213A;border-radius:14px;margin:22px 0;overflow:hidden}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 10px 7px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--display);font-size:13px;color:#9AA6C4}
+.copy{font-family:var(--display);font-size:13px;font-weight:600;color:#CFE9E4;background:rgba(255,255,255,.08);border:0;border-radius:7px;padding:5px 11px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.code pre{margin:0;padding:16px 18px 18px;overflow-x:auto}
+.code code{background:none;color:#E6EAF3;font-size:14.5px;line-height:1.7;padding:0;border-radius:0;white-space:pre;font-family:var(--mono)}
+.code .k{color:#5EE0CB}.code .t{color:#B7B3FF}.code .s{color:#FFC94D}.code .n{color:#FF9AA0}.code .c{color:#8A96B8;font-style:italic}
+.code.out{background:var(--surface);border:1px solid var(--line)}
+.code.out .code-bar{color:var(--ink-3);border-bottom-color:var(--line)}
+.code.out code{color:var(--ink)}
+
+/* ── Prose tables ── */
+.dbt.prose table{font-family:var(--text);font-size:15.5px}
+.dbt.prose th{font-family:var(--display);font-size:13.5px}
+.dbt.prose td{white-space:normal;line-height:1.55}
+.dbt.prose td code{font-size:.85em}
+
+/* ── Diagrams ── */
+.diagram{overflow-x:auto;margin:24px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.diagram svg{display:block;min-width:620px;width:100%;height:auto}
+.diagram .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--display);font-size:13.5px;color:var(--ink-2);padding:10px 4px 0;min-width:620px}
+.diagram .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ── Family rows ── */
+.fam{display:grid;grid-template-columns:96px minmax(0,1fr);gap:22px;padding:22px 0;border-top:1px solid var(--line)}
+.fam:last-of-type{border-bottom:1px solid var(--line)}
+.fam .abbr{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:-.02em}
+.fam .abbr small{display:block;font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:0;margin-top:8px}
+.fam h3{font-size:19px;margin-bottom:4px}
+.fam p{font-size:16.5px;margin-bottom:10px}
+.fam .cmds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.fam .cmds code{font-size:13.5px}
+.fam .code{margin:12px 0 0}
+.fam > div{min-width:0}
+.fam.c1 .abbr{color:var(--lagoon)}.fam.c2 .abbr{color:var(--indigo)}.fam.c3 .abbr{color:var(--saffron-800)}.fam.c4 .abbr{color:var(--coral-700)}.fam.c5 .abbr{color:var(--ink-2)}
+
+/* ── Schema diagrams ── */
+.schema .tname{font-family:var(--display);font-weight:700;font-size:15px;fill:#fff}
+.schema .col{font-family:var(--mono);font-size:13px;fill:var(--ink)}
+.schema .pk{fill:var(--saffron-800);font-weight:600}
+.schema .fk{fill:var(--indigo);font-weight:600}
+.schema .dim{fill:var(--ink-3)}
+.schema .ln{fill:none;stroke:var(--indigo);stroke-width:2.2;stroke-linecap:round}
+
+/* ── Hero SQL card ── */
+.sqlcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 22px 10px;width:100%;max-width:520px;justify-self:end}
+.sqlcard .hd{font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink-2);margin-bottom:12px}
+.sqlline{font-family:var(--mono);font-size:16px;line-height:2.2;color:var(--ink)}
+.sqlline span{padding:4px 7px;border-radius:7px;white-space:nowrap}
+.sqlline .p1{background:var(--lagoon-100)}.sqlline .p2{background:var(--indigo-100)}.sqlline .p3{background:var(--saffron-100)}
+.reads{list-style:none;margin-top:14px}
+.reads li{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.reads li code{justify-self:start;white-space:nowrap}
+.reads li:nth-child(1) code{background:var(--lagoon-100);color:var(--lagoon-700)}
+.reads li:nth-child(2) code{background:var(--indigo-100);color:var(--indigo)}
+.reads li:nth-child(3) code{background:var(--saffron-100);color:var(--saffron-800)}
+.reads li:nth-child(4) code,.reads li:nth-child(5) code{background:var(--line-2);color:var(--ink-2)}
+.sqlcard .written{font-family:var(--mono);font-size:14.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.6}
+@media (prefers-reduced-motion:no-preference){
+  .sqlline span,.reads li{opacity:0;animation:fade .45s ease-out forwards}
+  .sqlline .p1,.reads li:nth-child(1){animation-delay:.3s}
+  .sqlline .p2,.reads li:nth-child(2){animation-delay:.75s}
+  .sqlline .p3,.reads li:nth-child(3){animation-delay:1.2s}
+  .reads li:nth-child(4){animation-delay:1.65s}
+  .reads li:nth-child(5){animation-delay:2.1s}
+}
+@media (max-width:900px){.sqlcard{justify-self:start}}
+/* ── Rail: room for two-digit section numbers ── */
+.rail a .n{min-width:16px;flex-shrink:0}
+
+/* ── Error panels ── */
+.code.err{background:var(--coral-50);border:1px solid #F4C6CA}
+.code.err .code-bar{color:var(--coral-700);border-bottom-color:#F4C6CA}
+.code.err code{color:#7A1E26;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ── Three-step build order ── */
+.steps.three{grid-template-columns:repeat(3,1fr);margin:26px 0}
+.steps.three .step p code{font-size:13px}
+.steps.five{grid-template-columns:repeat(5,1fr);margin:26px 0}
+@media (max-width:640px){.steps.three,.steps.five{grid-template-columns:1fr}}
+@media (max-width:640px){.fam{grid-template-columns:minmax(0,1fr);gap:6px}.reads li{grid-template-columns:1fr;gap:4px}.sqlline{font-size:14.5px}}
+</style><style>section h2{overflow-wrap:anywhere;min-width:0}.page{grid-auto-columns:minmax(0,1fr)}.code.out code{white-space:pre}.sqlline .p1,.sqlline .p2,.sqlline .p3{display:inline-block;margin-right:4px}
+article h4{font-family:var(--display);margin:22px 0 8px}article h3{margin:30px 0 12px}article ul,article ol:not(.steps){padding-left:24px;margin-bottom:18px}article li{margin-bottom:5px}
+.note>ul:last-child{margin-bottom:0}article pre{max-width:100%}.reads li{grid-template-columns:190px 1fr}@media (max-width:640px){.reads li{grid-template-columns:1fr}}</style></head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="#top">Python Programming <span>for Analysts</span></a><div class="where"><span class="day">Day 20 of 20</span><span class="part-pill">Real projects</span></div></div><div id="progress"></div></header>
+<div class="hero" id="top"><div class="hero-in"><div><h1>Capstone: a book catalogue pipeline</h1><p class="hero-sub">Fetch, parse, clean, save and test: everything from the series in one project.</p><div class="facts"><span class="fact">29 minute read</span><span class="fact hl">Includes interview practice</span></div></div><div class="sqlcard"><div class="hd">The pipeline</div><div class="sqlline"><span class="p1">read</span><span class="p2">clean</span><span class="p3">write</span></div><ul class="reads"><li><code>read</code><span>Get the page</span></li><li><code>clean</code><span>Turn messy strings into values</span></li><li><code>write</code><span>Save the results</span></li></ul><p class="written" style="margin:8px 0 12px">read -&gt; clean -&gt; write</p></div></div></div>
+<div class="page"><nav aria-label="In this lesson" class="rail"><h2>In this lesson</h2><ol><li><a href="#s1"><span class="n">1</span>The project layout</a></li><li><a href="#s2"><span class="n">2</span>The exceptions</a></li><li><a href="#s3"><span class="n">3</span>Cleaning the strings</a></li><li><a href="#s4"><span class="n">4</span>What a book is</a></li><li><a href="#s5"><span class="n">5</span>Reading the page</a></li><li><a href="#s6"><span class="n">6</span>Walking the catalogue</a></li><li><a href="#s7"><span class="n">7</span>Writing the output</a></li><li><a href="#s8"><span class="n">8</span>The entry point</a></li><li><a href="#s9"><span class="n">9</span>The tests</a></li><li><a href="#s10"><span class="n">10</span>Running it</a></li><li><a href="#s11"><span class="n">11</span>Making it fetch over HTTP</a></li><li><a href="#s12"><span class="n">12</span>Where this goes next</a></li><li><a href="#s13"><span class="n">13</span>What you now know</a></li><li class="gap"></li><li><a href="#try"><span class="n"></span>Try this</a></li><li><a href="#interview"><span class="n"></span>Interview corner</a></li><li><a href="#recap"><span class="n"></span>Quick recap</a></li></ol></nav>
+<article><p class="lede">This project joins the earlier chapters into one small program laid out the way real projects are.</p>
+<p>Nineteen chapters of pieces. This one builds something out of them.</p>
+<p>We're going to write a small program that reads a shop's catalogue across several pages, pulls out the fields that matter, throws away the rows that can't be used, and writes a clean dataset to disk. That isn't a toy. It's the shape of most of the work that happens before anyone in data science opens a notebook.</p>
+<p><strong>What it does, in one line each:</strong></p>
+<ol>
+<li>Walks the catalogue page by page, following the &quot;next&quot; link until there isn't one</li>
+<li>Pulls the fields out of each product card</li>
+<li>Cleans the messy strings into numbers and booleans</li>
+<li>Rejects anything that fails validation, and says why</li>
+<li>Writes <code>books.csv</code> and <code>books.json</code>, plus a summary of what happened</li>
+</ol>
+<p><strong>The chapters it uses:</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>From</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A package with modules and <code>__main__</code></td>
+<td>11</td>
+</tr>
+<tr>
+<td>A generator that walks the pages</td>
+<td>12</td>
+</tr>
+<tr>
+<td>A <code>@retry</code> decorator on the loading step</td>
+<td>13</td>
+</tr>
+<tr>
+<td><code>with</code> for every file</td>
+<td>10, 14</td>
+</tr>
+<tr>
+<td><code>dataclass</code>, <code>Counter</code>, <code>datetime</code></td>
+<td>8, 15</td>
+</tr>
+<tr>
+<td>Regex for prices, stock counts and ratings</td>
+<td>16</td>
+</tr>
+<tr>
+<td>Retries with backoff, and the HTTP version in section 11</td>
+<td>17</td>
+</tr>
+<tr>
+<td>BeautifulSoup for the parsing</td>
+<td>18</td>
+</tr>
+<tr>
+<td>Type hints, docstrings, logging, tests</td>
+<td>19</td>
+</tr>
+<tr>
+<td>Custom exceptions for the rejections</td>
+<td>9</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>One decision worth explaining up front.</strong> The pipeline reads pages through a function you pass in, so this notebook runs it on the HTML saved in <code>sample_data/</code>. It needs no internet and gives the same answer every time. Section 11 shows what you'd change to make it fetch pages over HTTP instead, the way chapter 18 did with its one live request.</p>
+
+<section id="s1"><h2><span class="n">1</span>The project layout</h2>
+<p>Chapter 11 said that once a project grows, keeping everything in one file gets uncomfortable, and the fix is a package. This project is big enough for that:</p>
+<div class="code"><div class="code-bar"><span>Example</span><button class="copy" type="button">Copy</button></div><pre><code>capstone_demo/
+├── bookshop/
+│   ├── __init__.py       what the package exposes
+│   ├── errors.py         the exceptions this package raises
+│   ├── models.py         what a Book is, and what makes one valid
+│   ├── clean.py          messy strings to real values
+│   ├── parse.py          HTML to raw fields
+│   ├── pipeline.py       walking the pages, building the catalogue
+│   ├── storage.py        writing CSV and JSON
+│   └── __main__.py       so `python -m bookshop` runs it
+├── tests/
+│   ├── test_clean.py
+│   └── test_models.py
+├── data/                 the pages to read
+├── output/               what we produce
+└── check_retry.py        a scratch script, not part of the package</code></pre></div>
+<p>Each module has one job, and the imports only ever point one way: <code>__main__</code> uses <code>pipeline</code> and <code>storage</code>, <code>pipeline</code> uses <code>parse</code> and <code>models</code>, <code>parse</code> uses <code>clean</code>, and <code>models</code> uses <code>errors</code>. Nothing imports back up the chain. That's what lets you test each piece on its own.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> os
+<span class="k">import</span> shutil
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+ROOT = Path(<span class="s">"</span><span class="s">capstone_demo</span><span class="s">"</span>)
+
+shutil.rmtree(ROOT, ignore_errors=<span class="k">True</span>)                 <span class="c"># chapter 10's shutil</span>
+<span class="k">for</span> folder <span class="k">in</span> [<span class="s">"</span><span class="s">bookshop</span><span class="s">"</span>, <span class="s">"</span><span class="s">tests</span><span class="s">"</span>, <span class="s">"</span><span class="s">data</span><span class="s">"</span>, <span class="s">"</span><span class="s">output</span><span class="s">"</span>]:
+    (ROOT / folder).mkdir(parents=<span class="k">True</span>)
+
+<span class="k">for</span> page <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, <span class="n">4</span>):                                <span class="c"># the pages to read</span>
+    shutil.copy(<span class="s">f</span><span class="s">"</span><span class="s">sample_data/shop_page_</span><span class="s">{</span>page<span class="s">}</span><span class="s">.html</span><span class="s">"</span>, ROOT / <span class="s">"</span><span class="s">data</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="t">sorted</span>(p.name <span class="k">for</span> p <span class="k">in</span> ROOT.iterdir()))
+<span class="t">print</span>(<span class="t">sorted</span>(p.name <span class="k">for</span> p <span class="k">in</span> (ROOT / <span class="s">"</span><span class="s">data</span><span class="s">"</span>).iterdir()))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>['bookshop', 'data', 'output', 'tests']
+['shop_page_1.html', 'shop_page_2.html', 'shop_page_3.html']</code></pre></div>
+
+</section>
+<section id="s2"><h2><span class="n">2</span>The exceptions</h2>
+<p>Chapter 9 made the case for your own exception classes, so a caller can catch exactly the failure it knows how to handle. Three are enough here. They share a base class, so any code using this package can catch <code>BookshopError</code> and know it has caught everything the package raises.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/bookshop/errors.py
+<span class="s">"""Everything this package raises."""</span>
+
+
+<span class="k">class</span> <span class="t">BookshopError</span>(<span class="t">Exception</span>):
+    <span class="s">"""Base class, so a caller can catch everything from this package."""</span>
+
+
+<span class="k">class</span> <span class="t">PageUnavailable</span>(BookshopError):
+    <span class="s">"""A page could not be read."""</span>
+
+
+<span class="k">class</span> <span class="t">InvalidBook</span>(BookshopError):
+    <span class="s">"""A product card was parsed but is not usable."""</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, sku: <span class="t">str</span>, reason: <span class="t">str</span>):
+        <span class="t">self</span>.sku = sku
+        <span class="t">self</span>.reason = reason
+        <span class="t">super</span>().<span class="t">__init__</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>sku<span class="s">}</span><span class="s">: </span><span class="s">{</span>reason<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/bookshop/errors.py</code></pre></div>
+<p><code>InvalidBook</code> stores the sku and the reason as attributes, not just inside the message. That way, the code that catches it can count the reasons instead of picking apart strings. It's a small detail, but it's what turns a log you can only read into one you can act on.</p>
+
+</section>
+<section id="s3"><h2><span class="n">3</span>Cleaning the strings</h2>
+<p>Everything on a web page is a string. <code>&quot;£51.77&quot;</code>, <code>&quot;In stock (22 available)&quot;</code> and <code>&quot;rating star-four&quot;</code> have to become a number, a true/false value with a count, and a whole number.</p>
+<p>This is chapter 16's work. It gets its own module because it's the part with rules in it, which makes it the part most worth testing.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/bookshop/clean.py
+<span class="s">"""Turning the strings on the page into real values."""</span>
+<span class="k">import</span> re
+
+PRICE = re.compile(<span class="s">r</span><span class="s">"</span><span class="s">(?P&lt;currency&gt;[^</span><span class="s">\</span><span class="s">d</span><span class="s">\</span><span class="s">s.,]*)</span><span class="s">\</span><span class="s">s*(?P&lt;amount&gt;[</span><span class="s">\</span><span class="s">d,]+</span><span class="s">\</span><span class="s">.?</span><span class="s">\</span><span class="s">d*)</span><span class="s">"</span>)
+STOCK_COUNT = re.compile(<span class="s">r</span><span class="s">"</span><span class="s">\</span><span class="s">((?P&lt;count&gt;</span><span class="s">\</span><span class="s">d+)</span><span class="s">\</span><span class="s">s+available</span><span class="s">\</span><span class="s">)</span><span class="s">"</span>)
+
+WORD_TO_NUMBER = {<span class="s">"</span><span class="s">one</span><span class="s">"</span>: <span class="n">1</span>, <span class="s">"</span><span class="s">two</span><span class="s">"</span>: <span class="n">2</span>, <span class="s">"</span><span class="s">three</span><span class="s">"</span>: <span class="n">3</span>, <span class="s">"</span><span class="s">four</span><span class="s">"</span>: <span class="n">4</span>, <span class="s">"</span><span class="s">five</span><span class="s">"</span>: <span class="n">5</span>}
+
+
+<span class="k">def</span> <span class="t">to_price</span>(text: <span class="t">str</span> | <span class="k">None</span>) -&gt; <span class="t">tuple</span>[<span class="t">str</span> | <span class="k">None</span>, <span class="t">float</span> | <span class="k">None</span>]:
+    <span class="s">"""Split a price string into its currency symbol and its amount.
+
+    "£1,299.00" becomes ("£", 1299.0). Anything without digits in it
+    becomes (None, None).
+    """</span>
+    <span class="k">if</span> <span class="k">not</span> text:
+        <span class="k">return</span> <span class="k">None</span>, <span class="k">None</span>
+    found = PRICE.search(text)
+    <span class="k">if</span> <span class="k">not</span> found:
+        <span class="k">return</span> <span class="k">None</span>, <span class="k">None</span>
+    amount = found.group(<span class="s">"</span><span class="s">amount</span><span class="s">"</span>).replace(<span class="s">"</span><span class="s">,</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>)
+    <span class="k">return</span> found.group(<span class="s">"</span><span class="s">currency</span><span class="s">"</span>) <span class="k">or</span> <span class="k">None</span>, <span class="t">float</span>(amount)
+
+
+<span class="k">def</span> <span class="t">to_stock</span>(text: <span class="t">str</span> | <span class="k">None</span>) -&gt; <span class="t">tuple</span>[<span class="t">bool</span>, <span class="t">int</span> | <span class="k">None</span>]:
+    <span class="s">"""Read an availability string.
+
+    "In stock (22 available)" becomes (True, 22), "Out of stock"
+    becomes (False, None), and anything unrecognised becomes (False, None).
+    """</span>
+    <span class="k">if</span> <span class="k">not</span> text <span class="k">or</span> <span class="k">not</span> text.lower().startswith(<span class="s">"</span><span class="s">in stock</span><span class="s">"</span>):
+        <span class="k">return</span> <span class="k">False</span>, <span class="k">None</span>
+    found = STOCK_COUNT.search(text)
+    <span class="k">return</span> <span class="k">True</span>, <span class="t">int</span>(found.group(<span class="s">"</span><span class="s">count</span><span class="s">"</span>)) <span class="k">if</span> found <span class="k">else</span> <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="t">to_rating</span>(classes: <span class="t">list</span>[<span class="t">str</span>]) -&gt; <span class="t">int</span> | <span class="k">None</span>:
+    <span class="s">"""Read a star rating out of a list of CSS classes.
+
+    ["rating", "star-four"] becomes 4. Returns None if no star class is there.
+    """</span>
+    <span class="k">for</span> name <span class="k">in</span> classes:
+        <span class="k">if</span> name.startswith(<span class="s">"</span><span class="s">star-</span><span class="s">"</span>):
+            <span class="k">return</span> WORD_TO_NUMBER.get(name.removeprefix(<span class="s">"</span><span class="s">star-</span><span class="s">"</span>))
+    <span class="k">return</span> <span class="k">None</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/bookshop/clean.py</code></pre></div>
+<p>Three functions, each with one job, and each one returns something the caller can check instead of raising an error. <code>name.removeprefix(&quot;star-&quot;)</code> gives back the name with <code>star-</code> taken off the front (Python 3.9 and later).</p>
+<p>Nothing here knows anything about HTML or files, which is why the tests for it in section 9 don't need any files or setup at all.</p>
+<p>Notice that <code>to_price</code> returns a <strong>tuple</strong>. A price of <code>51.77</code> doesn't mean much unless you know it's in pounds, and returning both keeps them together.</p>
+
+</section>
+<section id="s4"><h2><span class="n">4</span>What a book is</h2>
+<p>Chapter 15 introduced <code>@dataclass</code> for when &quot;a namedtuple isn't enough&quot;. This is exactly that case: a record with fields, a value calculated from them, and rules about what counts as valid.</p>
+<p>The checks happen in <code>__post_init__</code>, a method a dataclass calls automatically right after it fills in the fields. A book with no price isn't a bug in the parser. It's a book we can't use, and saying that precisely is what <code>InvalidBook</code> is for.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/bookshop/models.py
+<span class="s">"""The Book record, and the rules for a usable one."""</span>
+<span class="k">from</span> dataclasses <span class="k">import</span> asdict, dataclass
+
+<span class="k">from</span> .errors <span class="k">import</span> InvalidBook
+
+
+<span class="t">@dataclass</span>
+<span class="k">class</span> <span class="t">Book</span>:
+    <span class="s">"""One product from the catalogue."""</span>
+
+    sku: <span class="t">str</span>
+    title: <span class="t">str</span>
+    author: <span class="t">str</span> | <span class="k">None</span>
+    currency: <span class="t">str</span> | <span class="k">None</span>
+    price: <span class="t">float</span> | <span class="k">None</span>
+    in_stock: <span class="t">bool</span>
+    stock_count: <span class="t">int</span> | <span class="k">None</span>
+    rating: <span class="t">int</span> | <span class="k">None</span>
+
+    <span class="k">def</span> <span class="t">__post_init__</span>(<span class="t">self</span>) -&gt; <span class="k">None</span>:
+        <span class="k">if</span> <span class="k">not</span> <span class="t">self</span>.sku:
+            <span class="k">raise</span> InvalidBook(<span class="s">"</span><span class="s">(no sku)</span><span class="s">"</span>, <span class="s">"</span><span class="s">the card has no data-sku attribute</span><span class="s">"</span>)
+        <span class="k">if</span> <span class="k">not</span> <span class="t">self</span>.title:
+            <span class="k">raise</span> InvalidBook(<span class="t">self</span>.sku, <span class="s">"</span><span class="s">no title</span><span class="s">"</span>)
+        <span class="k">if</span> <span class="t">self</span>.price <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">raise</span> InvalidBook(<span class="t">self</span>.sku, <span class="s">"</span><span class="s">no price on the page</span><span class="s">"</span>)
+        <span class="k">if</span> <span class="t">self</span>.price &lt;= <span class="n">0</span>:
+            <span class="k">raise</span> InvalidBook(<span class="t">self</span>.sku, <span class="s">f</span><span class="s">"</span><span class="s">price is not positive: </span><span class="s">{</span><span class="t">self</span>.price<span class="s">}</span><span class="s">"</span>)
+        <span class="k">if</span> <span class="t">self</span>.rating <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> <span class="k">not</span> <span class="n">1</span> &lt;= <span class="t">self</span>.rating &lt;= <span class="n">5</span>:
+            <span class="k">raise</span> InvalidBook(<span class="t">self</span>.sku, <span class="s">f</span><span class="s">"</span><span class="s">rating out of range: </span><span class="s">{</span><span class="t">self</span>.rating<span class="s">}</span><span class="s">"</span>)
+
+    <span class="t">@property</span>
+    <span class="k">def</span> <span class="t">value_score</span>(<span class="t">self</span>) -&gt; <span class="t">float</span> | <span class="k">None</span>:
+        <span class="s">"""Rating per pound, for the cheapest-good-book question."""</span>
+        <span class="k">if</span> <span class="t">self</span>.rating <span class="k">is</span> <span class="k">None</span> <span class="k">or</span> <span class="k">not</span> <span class="t">self</span>.price:
+            <span class="k">return</span> <span class="k">None</span>
+        <span class="k">return</span> <span class="t">round</span>(<span class="t">self</span>.rating / <span class="t">self</span>.price, <span class="n">4</span>)
+
+    <span class="k">def</span> <span class="t">as_row</span>(<span class="t">self</span>) -&gt; <span class="t">dict</span>:
+        <span class="s">"""A flat dict, ready for csv.DictWriter or json.dump."""</span>
+        row = asdict(<span class="t">self</span>)
+        row[<span class="s">"</span><span class="s">value_score</span><span class="s">"</span>] = <span class="t">self</span>.value_score
+        <span class="k">return</span> row</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/bookshop/models.py</code></pre></div>
+<p><code>@property</code> is from chapter 13, <code>asdict</code> comes free with dataclasses, and <code>InvalidBook</code> is chapter 9's idea. All the rules are in one place, so there's exactly one answer to &quot;what makes a book usable&quot;, and you can read it in about ten lines.</p>
+<p>Notice that <code>__post_init__</code> raises an error instead of setting a &quot;valid&quot; flag. That means a <code>Book</code> object either exists and is valid, or doesn't exist at all. No code later on has to wonder.</p>
+
+</section>
+<section id="s5"><h2><span class="n">5</span>Reading the page</h2>
+<p>This is chapter 18's job, along with its main lesson: every field goes through a helper that copes with the field being missing.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/bookshop/parse.py
+<span class="s">"""HTML in, raw field dictionaries out."""</span>
+<span class="k">from</span> bs4 <span class="k">import</span> BeautifulSoup
+
+<span class="k">from</span> .clean <span class="k">import</span> to_price, to_rating, to_stock
+
+
+<span class="k">def</span> <span class="t">text_of</span>(parent, selector: <span class="t">str</span>) -&gt; <span class="t">str</span> | <span class="k">None</span>:
+    <span class="s">"""The first match for selector as tidy text, or None."""</span>
+    found = parent.select_one(selector)
+    <span class="k">return</span> found.get_text(strip=<span class="k">True</span>) <span class="k">if</span> found <span class="k">else</span> <span class="k">None</span>
+
+
+<span class="k">def</span> <span class="t">parse_card</span>(article) -&gt; <span class="t">dict</span>:
+    <span class="s">"""Pull the fields out of one product card."""</span>
+    currency, price = to_price(text_of(article, <span class="s">"</span><span class="s">p.price</span><span class="s">"</span>))
+    in_stock, stock_count = to_stock(text_of(article, <span class="s">"</span><span class="s">p.stock</span><span class="s">"</span>))
+    rating_tag = article.select_one(<span class="s">"</span><span class="s">p.rating</span><span class="s">"</span>)
+
+    <span class="k">return</span> {
+        <span class="s">"</span><span class="s">sku</span><span class="s">"</span>: article.get(<span class="s">"</span><span class="s">data-sku</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>),
+        <span class="s">"</span><span class="s">title</span><span class="s">"</span>: text_of(article, <span class="s">"</span><span class="s">h3 a</span><span class="s">"</span>) <span class="k">or</span> <span class="s">"</span><span class="s">"</span>,
+        <span class="s">"</span><span class="s">author</span><span class="s">"</span>: text_of(article, <span class="s">"</span><span class="s">p.author</span><span class="s">"</span>),
+        <span class="s">"</span><span class="s">currency</span><span class="s">"</span>: currency,
+        <span class="s">"</span><span class="s">price</span><span class="s">"</span>: price,
+        <span class="s">"</span><span class="s">in_stock</span><span class="s">"</span>: in_stock,
+        <span class="s">"</span><span class="s">stock_count</span><span class="s">"</span>: stock_count,
+        <span class="s">"</span><span class="s">rating</span><span class="s">"</span>: to_rating(rating_tag.get(<span class="s">"</span><span class="s">class</span><span class="s">"</span>, []) <span class="k">if</span> rating_tag <span class="k">else</span> []),
+    }
+
+
+<span class="k">def</span> <span class="t">parse_page</span>(html: <span class="t">str</span>) -&gt; <span class="t">tuple</span>[<span class="t">list</span>[<span class="t">dict</span>], <span class="t">str</span> | <span class="k">None</span>]:
+    <span class="s">"""Every card on a page, and the link to the next page if there is one."""</span>
+    soup = BeautifulSoup(html, <span class="s">"</span><span class="s">html.parser</span><span class="s">"</span>)
+    cards = [parse_card(article) <span class="k">for</span> article <span class="k">in</span> soup.select(<span class="s">"</span><span class="s">article.product</span><span class="s">"</span>)]
+    next_link = soup.select_one(<span class="s">"</span><span class="s">nav.pagination a.next</span><span class="s">"</span>)
+    <span class="k">return</span> cards, next_link[<span class="s">"</span><span class="s">href</span><span class="s">"</span>] <span class="k">if</span> next_link <span class="k">else</span> <span class="k">None</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/bookshop/parse.py</code></pre></div>
+<p><code>parse_page</code> returns the cards <strong>and</strong> where to go next, because only the page knows that. The pipeline in the next section doesn't have to guess how many pages there are or build URLs itself.</p>
+
+</section>
+<section id="s6"><h2><span class="n">6</span>Walking the catalogue</h2>
+<p>This is the centre of the project, and where the most chapters meet. <code>crawl</code> is a generator (chapter 12), <code>load_page</code> is wrapped in a retry decorator (chapters 13 and 17), and everything that happens gets logged (chapter 19).</p>
+<p>Two new type hints appear here, both from <code>collections.abc</code>:</p>
+<ul>
+<li><code>Callable[[str], str]</code> means &quot;a function that takes one string and returns a string&quot;.</li>
+<li><code>Iterator[dict]</code> means &quot;something you can loop over that gives dictionaries&quot;, which is what a generator is.</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/bookshop/pipeline.py
+<span class="s">"""Walking the pages and building the catalogue."""</span>
+<span class="k">import</span> functools
+<span class="k">import</span> logging
+<span class="k">import</span> time
+<span class="k">from</span> collections.abc <span class="k">import</span> Callable, Iterator
+
+<span class="k">from</span> .errors <span class="k">import</span> InvalidBook, PageUnavailable
+<span class="k">from</span> .models <span class="k">import</span> Book
+<span class="k">from</span> .parse <span class="k">import</span> parse_page
+
+logger = logging.getLogger(__name__)
+
+
+<span class="k">def</span> <span class="t">retry</span>(times: <span class="t">int</span> = <span class="n">3</span>, delay: <span class="t">float</span> = <span class="n">0.5</span>):
+    <span class="s">"""Retry a function that raises PageUnavailable, backing off each time."""</span>
+    <span class="k">def</span> <span class="t">decorator</span>(func):
+        <span class="t">@functools</span>.wraps(func)
+        <span class="k">def</span> <span class="t">wrapper</span>(*args, **kwargs):
+            wait = delay
+            <span class="k">for</span> attempt <span class="k">in</span> <span class="t">range</span>(<span class="n">1</span>, times + <span class="n">1</span>):
+                <span class="k">try</span>:
+                    <span class="k">return</span> func(*args, **kwargs)
+                <span class="k">except</span> PageUnavailable <span class="k">as</span> e:
+                    <span class="k">if</span> attempt == times:
+                        <span class="k">raise</span>
+                    logger.warning(<span class="s">"</span><span class="s">attempt </span><span class="s">%s</span><span class="s"> failed (</span><span class="s">%s</span><span class="s">), waiting </span><span class="s">%s</span><span class="s">s</span><span class="s">"</span>,
+                                   attempt, e, wait)
+                    time.sleep(wait)
+                    wait *= <span class="n">2</span>
+        <span class="k">return</span> wrapper
+    <span class="k">return</span> decorator
+
+
+<span class="k">def</span> <span class="t">crawl</span>(start: <span class="t">str</span>, load: Callable[[<span class="t">str</span>], <span class="t">str</span>]) -&gt; Iterator[<span class="t">dict</span>]:
+    <span class="s">"""Yield every product card, following the next link until it runs out."""</span>
+    page = start
+    <span class="k">while</span> page:
+        logger.info(<span class="s">"</span><span class="s">reading </span><span class="s">%s</span><span class="s">"</span>, page)
+        cards, page = parse_page(load(page))
+        logger.debug(<span class="s">"</span><span class="s">%s</span><span class="s"> cards on that page</span><span class="s">"</span>, <span class="t">len</span>(cards))
+        <span class="k">yield from</span> cards
+
+
+<span class="k">def</span> <span class="t">build_catalogue</span>(
+    start: <span class="t">str</span>, load: Callable[[<span class="t">str</span>], <span class="t">str</span>]
+) -&gt; <span class="t">tuple</span>[<span class="t">list</span>[Book], <span class="t">list</span>[InvalidBook]]:
+    <span class="s">"""Return the books that validated, and the rejections with reasons."""</span>
+    books: <span class="t">list</span>[Book] = []
+    rejected: <span class="t">list</span>[InvalidBook] = []
+
+    <span class="k">for</span> card <span class="k">in</span> crawl(start, load):
+        <span class="k">try</span>:
+            books.append(Book(**card))
+        <span class="k">except</span> InvalidBook <span class="k">as</span> e:
+            logger.warning(<span class="s">"</span><span class="s">rejected </span><span class="s">%s</span><span class="s">"</span>, e)
+            rejected.append(e)
+
+    logger.info(<span class="s">"</span><span class="s">kept </span><span class="s">%s</span><span class="s"> books, rejected </span><span class="s">%s</span><span class="s">"</span>, <span class="t">len</span>(books), <span class="t">len</span>(rejected))
+    <span class="k">return</span> books, rejected</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/bookshop/pipeline.py</code></pre></div>
+<p>Three things worth pausing on.</p>
+<p><code>crawl</code> <strong>yields cards, not pages</strong>, so the code using it never has to think about pagination. That's chapter 12's point, put to work.</p>
+<p><code>load</code> is a <strong>parameter</strong>: the function that fetches a page. The pipeline doesn't know or care whether pages come from your disk or a web server. That's what makes it easy to test, and it's what lets section 11 move the project onto the internet by rewriting one function.</p>
+<p><code>build_catalogue</code> returns <strong>both</strong> the successes and the failures. <code>Book(**card)</code> spreads each card's dictionary into the <code>Book</code>'s fields (chapter 13's <code>**</code>). A pipeline that quietly drops bad rows is how you end up with a dataset that's missing a tenth of its data without anyone knowing.</p>
+<h3>Does the retry actually work?</h3>
+<p><code>retry</code> is on <code>load_page</code> in section 8. But reading a file that's sitting right there will never fail, so nothing in this project as it stands will ever make the retry happen. If you've never seen a decorator do its job, you don't really know it works. So here's a scratch script that fails twice and then succeeds.</p>
+<p>The <code>run</code> helper below is how this notebook runs the project's files with a separate Python, like a terminal would. Setting <code>PYTHONPATH</code> to <code>&quot;.&quot;</code> lets those files import the <code>bookshop</code> package from the project folder. As in chapter 19, the helper also blanks out timings, so the saved output is the same on every run.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/check_retry.py
+<span class="s">"""Prove the retry decorator does what section 6 claims."""</span>
+<span class="k">import</span> logging
+<span class="k">import</span> sys
+
+<span class="k">from</span> bookshop.errors <span class="k">import</span> PageUnavailable
+<span class="k">from</span> bookshop.pipeline <span class="k">import</span> retry
+
+logging.basicConfig(level=logging.INFO,
+                    <span class="t">format</span>=<span class="s">"</span><span class="s">%(levelname)-8s</span><span class="s"> </span><span class="s">%(name)s</span><span class="s"> | </span><span class="s">%(message)s</span><span class="s">"</span>,
+                    stream=sys.stdout)
+
+attempts = {<span class="s">"</span><span class="s">count</span><span class="s">"</span>: <span class="n">0</span>}
+
+
+<span class="t">@retry</span>(times=<span class="n">3</span>, delay=<span class="n">0.1</span>)
+<span class="k">def</span> <span class="t">flaky_page</span>() -&gt; <span class="t">str</span>:
+    attempts[<span class="s">"</span><span class="s">count</span><span class="s">"</span>] += <span class="n">1</span>
+    <span class="k">if</span> attempts[<span class="s">"</span><span class="s">count</span><span class="s">"</span>] &lt; <span class="n">3</span>:
+        <span class="k">raise</span> PageUnavailable(
+            <span class="s">f</span><span class="s">"</span><span class="s">connection reset on attempt </span><span class="s">{</span>attempts[<span class="s">'</span><span class="s">count</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+    <span class="k">return</span> <span class="s">"</span><span class="s">&lt;html&gt;the page, finally&lt;/html&gt;</span><span class="s">"</span>
+
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">got:</span><span class="s">"</span>, flaky_page())
+<span class="t">print</span>(<span class="s">"</span><span class="s">after</span><span class="s">"</span>, attempts[<span class="s">"</span><span class="s">count</span><span class="s">"</span>], <span class="s">"</span><span class="s">attempts</span><span class="s">"</span>)
+
+
+<span class="t">@retry</span>(times=<span class="n">2</span>, delay=<span class="n">0.1</span>)
+<span class="k">def</span> <span class="t">always_missing</span>() -&gt; <span class="t">str</span>:
+    <span class="k">raise</span> PageUnavailable(<span class="s">"</span><span class="s">no such page: shop_page_99.html</span><span class="s">"</span>)
+
+
+<span class="k">try</span>:
+    always_missing()
+<span class="k">except</span> PageUnavailable <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">gave up, and said so:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/check_retry.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> re
+<span class="k">import</span> subprocess
+<span class="k">import</span> sys
+
+
+<span class="k">def</span> <span class="t">run</span>(*args, cwd=<span class="s">"</span><span class="s">capstone_demo</span><span class="s">"</span>):
+    result = subprocess.run([sys.executable, *args], cwd=cwd,
+                            capture_output=<span class="k">True</span>, text=<span class="k">True</span>,
+                            env={**os.environ, <span class="s">"</span><span class="s">COLUMNS</span><span class="s">"</span>: <span class="s">"</span><span class="s">80</span><span class="s">"</span>, <span class="s">"</span><span class="s">PYTHONPATH</span><span class="s">"</span>: <span class="s">"</span><span class="s">.</span><span class="s">"</span>})
+    <span class="c"># pytest and the pipeline both print a duration, which changes every run.</span>
+    <span class="c"># "waiting 0.1s" is deliberately not of that shape, so the backoff stays visible.</span>
+    <span class="t">print</span>(re.sub(<span class="s">r</span><span class="s">"</span><span class="s">in </span><span class="s">\</span><span class="s">d+</span><span class="s">\</span><span class="s">.</span><span class="s">\</span><span class="s">d+s</span><span class="s">"</span>, <span class="s">"</span><span class="s">in Xs</span><span class="s">"</span>, result.stdout + result.stderr))
+    <span class="k">return</span> result.returncode
+
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">exit code:</span><span class="s">"</span>, run(<span class="s">"</span><span class="s">check_retry.py</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>WARNING  bookshop.pipeline | attempt 1 failed (connection reset on attempt 1), waiting 0.1s
+WARNING  bookshop.pipeline | attempt 2 failed (connection reset on attempt 2), waiting 0.2s
+got: &lt;html&gt;the page, finally&lt;/html&gt;
+after 3 attempts
+WARNING  bookshop.pipeline | attempt 1 failed (no such page: shop_page_99.html), waiting 0.1s
+gave up, and said so: no such page: shop_page_99.html
+
+exit code: 0</code></pre></div>
+<p>Two warnings, then success on the third attempt, with the wait doubling from 0.1 to 0.2 seconds. And when the page is never going to arrive, the error comes through instead of being swallowed. That's the rule from chapters 14 and 17, and it's what stops a pipeline reporting a clean run when data is missing.</p>
+
+</section>
+<section id="s7"><h2><span class="n">7</span>Writing the output</h2>
+<p>This is chapter 10's file writing, with chapter 14's <code>with</code> on every file.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/bookshop/storage.py
+<span class="s">"""Writing the catalogue out."""</span>
+<span class="k">import</span> csv
+<span class="k">import</span> json
+<span class="k">import</span> logging
+<span class="k">from</span> datetime <span class="k">import</span> datetime, timezone
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">from</span> .models <span class="k">import</span> Book
+
+logger = logging.getLogger(__name__)
+
+FIELDS = [<span class="s">"</span><span class="s">sku</span><span class="s">"</span>, <span class="s">"</span><span class="s">title</span><span class="s">"</span>, <span class="s">"</span><span class="s">author</span><span class="s">"</span>, <span class="s">"</span><span class="s">currency</span><span class="s">"</span>, <span class="s">"</span><span class="s">price</span><span class="s">"</span>,
+          <span class="s">"</span><span class="s">in_stock</span><span class="s">"</span>, <span class="s">"</span><span class="s">stock_count</span><span class="s">"</span>, <span class="s">"</span><span class="s">rating</span><span class="s">"</span>, <span class="s">"</span><span class="s">value_score</span><span class="s">"</span>]
+
+
+<span class="k">def</span> <span class="t">write_csv</span>(books: <span class="t">list</span>[Book], path: Path) -&gt; <span class="k">None</span>:
+    <span class="s">"""Write the books as CSV, one row each, with a header."""</span>
+    <span class="k">with</span> <span class="t">open</span>(path, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, newline=<span class="s">"</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(book.as_row() <span class="k">for</span> book <span class="k">in</span> books)
+    logger.info(<span class="s">"</span><span class="s">wrote </span><span class="s">%s</span><span class="s"> rows to </span><span class="s">%s</span><span class="s">"</span>, <span class="t">len</span>(books), path)
+
+
+<span class="k">def</span> <span class="t">write_json</span>(books: <span class="t">list</span>[Book], path: Path, source: <span class="t">str</span>) -&gt; <span class="k">None</span>:
+    <span class="s">"""Write the books as JSON, with a little about where they came from."""</span>
+    document = {
+        <span class="s">"</span><span class="s">generated_at</span><span class="s">"</span>: datetime.now(timezone.utc).isoformat(
+            timespec=<span class="s">"</span><span class="s">seconds</span><span class="s">"</span>),
+        <span class="s">"</span><span class="s">source</span><span class="s">"</span>: source,
+        <span class="s">"</span><span class="s">count</span><span class="s">"</span>: <span class="t">len</span>(books),
+        <span class="s">"</span><span class="s">books</span><span class="s">"</span>: [book.as_row() <span class="k">for</span> book <span class="k">in</span> books],
+    }
+    <span class="k">with</span> <span class="t">open</span>(path, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+        json.dump(document, f, indent=<span class="n">2</span>, ensure_ascii=<span class="k">False</span>)
+    logger.info(<span class="s">"</span><span class="s">wrote </span><span class="s">%s</span><span class="s"> books to </span><span class="s">%s</span><span class="s">"</span>, <span class="t">len</span>(books), path)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/bookshop/storage.py</code></pre></div>
+<p>The JSON file records <strong>when</strong> it was made and <strong>where the data came from</strong>. Six months later, that header is the difference between a dataset you can trust and a file called <code>books_final_v2.json</code> that nobody dares to use.</p>
+<p>By default, <code>json.dump</code> writes characters like <code>£</code> and <code>ç</code> as escape codes such as <code>£</code>. <code>ensure_ascii=False</code> keeps them as the real characters, so the file stays readable. After chapter 18's mojibake, you'll see why that's worth caring about.</p>
+
+</section>
+<section id="s8"><h2><span class="n">8</span>The entry point</h2>
+<p>Chapter 11 showed <code>if __name__ == &quot;__main__&quot;</code>. A package takes the same idea one step further: a file called <code>__main__.py</code> inside the package is what runs when you type <code>python -m bookshop</code>, just like <code>python -m venv</code> runs the <code>venv</code> module.</p>
+<p><code>__init__.py</code> runs when the package is imported. <code>__all__</code> lists the names that <code>from bookshop import *</code> hands over, and <code>__version__</code> is a common habit for recording which version of the package this is.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/bookshop/<span class="t">__init__</span>.py
+<span class="s">"""A small pipeline that turns a shop's catalogue pages into a dataset."""</span>
+<span class="k">from</span> .models <span class="k">import</span> Book
+<span class="k">from</span> .pipeline <span class="k">import</span> build_catalogue
+
+__all__ = [<span class="s">"</span><span class="s">Book</span><span class="s">"</span>, <span class="s">"</span><span class="s">build_catalogue</span><span class="s">"</span>]
+__version__ = <span class="s">"</span><span class="s">1.0.0</span><span class="s">"</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/bookshop/__init__.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/bookshop/__main__.py
+<span class="s">"""Run the whole pipeline: python -m bookshop"""</span>
+<span class="k">import</span> logging
+<span class="k">import</span> sys
+<span class="k">import</span> time
+<span class="k">from</span> collections <span class="k">import</span> Counter
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">from</span> .errors <span class="k">import</span> PageUnavailable
+<span class="k">from</span> .pipeline <span class="k">import</span> build_catalogue, retry
+<span class="k">from</span> .storage <span class="k">import</span> write_csv, write_json
+
+DATA = Path(<span class="s">"</span><span class="s">data</span><span class="s">"</span>)
+OUTPUT = Path(<span class="s">"</span><span class="s">output</span><span class="s">"</span>)
+START_PAGE = <span class="s">"</span><span class="s">shop_page_1.html</span><span class="s">"</span>
+
+logger = logging.getLogger(__name__)
+
+
+<span class="t">@retry</span>(times=<span class="n">3</span>, delay=<span class="n">0.2</span>)
+<span class="k">def</span> <span class="t">load_page</span>(name: <span class="t">str</span>) -&gt; <span class="t">str</span>:
+    <span class="s">"""Read one page. Raises PageUnavailable if it is not there."""</span>
+    path = DATA / name
+    <span class="k">if</span> <span class="k">not</span> path.exists():
+        <span class="k">raise</span> PageUnavailable(<span class="s">f</span><span class="s">"</span><span class="s">no such page: </span><span class="s">{</span>name<span class="s">}</span><span class="s">"</span>)
+    <span class="k">return</span> path.read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+
+
+<span class="k">def</span> <span class="t">main</span>() -&gt; <span class="t">int</span>:
+    <span class="s">"""Build the catalogue and write it out. Returns a process exit code."""</span>
+    logging.basicConfig(
+        level=logging.INFO,
+        <span class="t">format</span>=<span class="s">"</span><span class="s">%(levelname)-8s</span><span class="s"> </span><span class="s">%(name)s</span><span class="s"> | </span><span class="s">%(message)s</span><span class="s">"</span>,
+        stream=sys.stdout,
+    )
+
+    started = time.perf_counter()
+    OUTPUT.mkdir(exist_ok=<span class="k">True</span>)
+
+    <span class="k">try</span>:
+        books, rejected = build_catalogue(START_PAGE, load_page)
+    <span class="k">except</span> PageUnavailable <span class="k">as</span> e:
+        logger.error(<span class="s">"</span><span class="s">could not start: </span><span class="s">%s</span><span class="s">"</span>, e)
+        <span class="k">return</span> <span class="n">1</span>
+
+    <span class="k">if</span> <span class="k">not</span> books:
+        logger.error(<span class="s">"</span><span class="s">no usable books found</span><span class="s">"</span>)
+        <span class="k">return</span> <span class="n">1</span>
+
+    write_csv(books, OUTPUT / <span class="s">"</span><span class="s">books.csv</span><span class="s">"</span>)
+    write_json(books, OUTPUT / <span class="s">"</span><span class="s">books.json</span><span class="s">"</span>, source=<span class="t">str</span>(DATA))
+
+    <span class="t">print</span>()
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span><span class="t">len</span>(books)<span class="s">}</span><span class="s"> books kept, </span><span class="s">{</span><span class="t">len</span>(rejected)<span class="s">}</span><span class="s"> rejected</span><span class="s">"</span>)
+    <span class="k">for</span> reason, count <span class="k">in</span> Counter(e.reason <span class="k">for</span> e <span class="k">in</span> rejected).most_common():
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>count<span class="s">}</span><span class="s"> x </span><span class="s">{</span>reason<span class="s">}</span><span class="s">"</span>)
+
+    in_stock = <span class="t">sum</span>(<span class="n">1</span> <span class="k">for</span> b <span class="k">in</span> books <span class="k">if</span> b.in_stock)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>in_stock<span class="s">}</span><span class="s"> of </span><span class="s">{</span><span class="t">len</span>(books)<span class="s">}</span><span class="s"> in stock</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">finished in </span><span class="s">{</span>time.perf_counter() - started<span class="s">:</span><span class="s">.1f</span><span class="s">}</span><span class="s">s</span><span class="s">"</span>)
+    <span class="k">return</span> <span class="n">0</span>
+
+
+<span class="k">if</span> __name__ == <span class="s">"</span><span class="s">__main__</span><span class="s">"</span>:
+    sys.exit(main())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/bookshop/__main__.py</code></pre></div>
+<p><code>main()</code> <strong>returns an exit code</strong> instead of calling <code>sys.exit</code> itself. That keeps it usable from a test or another script, and the <code>if __name__</code> block at the bottom is the only place that actually ends the program. (An exit code is a number a program hands back when it finishes. <code>0</code> means success, and anything else means something went wrong.)</p>
+<p>The <code>Counter</code> of rejection reasons is only three lines, and it's one of the most useful parts of the output. &quot;8 books kept, 1 rejected&quot; tells you something is wrong. &quot;1 x no price on the page&quot; tells you what.</p>
+
+</section>
+<section id="s9"><h2><span class="n">9</span>The tests</h2>
+<p>Chapter 19's rule: test the parts with rules in them. Here that's <code>clean.py</code> and <code>models.py</code>. Neither needs a file, a network or any setup, because neither knows anything about where the data came from.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/tests/test_clean.py
+<span class="s">"""Tests for the string cleaners."""</span>
+<span class="k">import</span> pytest
+
+<span class="k">from</span> bookshop.clean <span class="k">import</span> to_price, to_rating, to_stock
+
+
+<span class="t">@pytest</span>.mark.parametrize(<span class="s">"</span><span class="s">text, expected</span><span class="s">"</span>, [
+    (<span class="s">"</span><span class="s">£51.77</span><span class="s">"</span>, (<span class="s">"</span><span class="s">£</span><span class="s">"</span>, <span class="n">51.77</span>)),
+    (<span class="s">"</span><span class="s">£1,299.00</span><span class="s">"</span>, (<span class="s">"</span><span class="s">£</span><span class="s">"</span>, <span class="n">1299.0</span>)),
+    (<span class="s">"</span><span class="s">51.77</span><span class="s">"</span>, (<span class="k">None</span>, <span class="n">51.77</span>)),
+    (<span class="s">"</span><span class="s">USD 45</span><span class="s">"</span>, (<span class="s">"</span><span class="s">USD</span><span class="s">"</span>, <span class="n">45.0</span>)),
+    (<span class="s">"</span><span class="s">"</span>, (<span class="k">None</span>, <span class="k">None</span>)),
+    (<span class="s">"</span><span class="s">free</span><span class="s">"</span>, (<span class="k">None</span>, <span class="k">None</span>)),
+    (<span class="k">None</span>, (<span class="k">None</span>, <span class="k">None</span>)),
+])
+<span class="k">def</span> <span class="t">test_to_price</span>(text, expected):
+    <span class="k">assert</span> to_price(text) == expected
+
+
+<span class="t">@pytest</span>.mark.parametrize(<span class="s">"</span><span class="s">text, expected</span><span class="s">"</span>, [
+    (<span class="s">"</span><span class="s">In stock (22 available)</span><span class="s">"</span>, (<span class="k">True</span>, <span class="n">22</span>)),
+    (<span class="s">"</span><span class="s">In stock</span><span class="s">"</span>, (<span class="k">True</span>, <span class="k">None</span>)),
+    (<span class="s">"</span><span class="s">Out of stock</span><span class="s">"</span>, (<span class="k">False</span>, <span class="k">None</span>)),
+    (<span class="s">"</span><span class="s">"</span>, (<span class="k">False</span>, <span class="k">None</span>)),
+    (<span class="k">None</span>, (<span class="k">False</span>, <span class="k">None</span>)),
+])
+<span class="k">def</span> <span class="t">test_to_stock</span>(text, expected):
+    <span class="k">assert</span> to_stock(text) == expected
+
+
+<span class="t">@pytest</span>.mark.parametrize(<span class="s">"</span><span class="s">classes, expected</span><span class="s">"</span>, [
+    ([<span class="s">"</span><span class="s">rating</span><span class="s">"</span>, <span class="s">"</span><span class="s">star-four</span><span class="s">"</span>], <span class="n">4</span>),
+    ([<span class="s">"</span><span class="s">rating</span><span class="s">"</span>, <span class="s">"</span><span class="s">star-one</span><span class="s">"</span>], <span class="n">1</span>),
+    ([<span class="s">"</span><span class="s">rating</span><span class="s">"</span>], <span class="k">None</span>),
+    ([], <span class="k">None</span>),
+    ([<span class="s">"</span><span class="s">rating</span><span class="s">"</span>, <span class="s">"</span><span class="s">star-eleven</span><span class="s">"</span>], <span class="k">None</span>),
+])
+<span class="k">def</span> <span class="t">test_to_rating</span>(classes, expected):
+    <span class="k">assert</span> to_rating(classes) == expected</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/tests/test_clean.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile capstone_demo/tests/test_models.py
+<span class="s">"""Tests for the Book rules."""</span>
+<span class="k">import</span> pytest
+
+<span class="k">from</span> bookshop.errors <span class="k">import</span> InvalidBook
+<span class="k">from</span> bookshop.models <span class="k">import</span> Book
+
+GOOD = {
+    <span class="s">"</span><span class="s">sku</span><span class="s">"</span>: <span class="s">"</span><span class="s">9781617294433</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">title</span><span class="s">"</span>: <span class="s">"</span><span class="s">Deep Learning with Python</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">author</span><span class="s">"</span>: <span class="s">"</span><span class="s">François Chollet</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">currency</span><span class="s">"</span>: <span class="s">"</span><span class="s">£</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">price</span><span class="s">"</span>: <span class="n">51.77</span>,
+    <span class="s">"</span><span class="s">in_stock</span><span class="s">"</span>: <span class="k">True</span>,
+    <span class="s">"</span><span class="s">stock_count</span><span class="s">"</span>: <span class="n">22</span>,
+    <span class="s">"</span><span class="s">rating</span><span class="s">"</span>: <span class="n">4</span>,
+}
+
+
+<span class="k">def</span> <span class="t">test_a_good_book_is_accepted</span>():
+    book = Book(**GOOD)
+    <span class="k">assert</span> book.title == <span class="s">"</span><span class="s">Deep Learning with Python</span><span class="s">"</span>
+    <span class="k">assert</span> book.value_score == <span class="t">round</span>(<span class="n">4</span> / <span class="n">51.77</span>, <span class="n">4</span>)
+
+
+<span class="k">def</span> <span class="t">test_value_score_is_none_without_a_rating</span>():
+    <span class="k">assert</span> Book(**{**GOOD, <span class="s">"</span><span class="s">rating</span><span class="s">"</span>: <span class="k">None</span>}).value_score <span class="k">is</span> <span class="k">None</span>
+
+
+<span class="t">@pytest</span>.mark.parametrize(<span class="s">"</span><span class="s">field, value, reason</span><span class="s">"</span>, [
+    (<span class="s">"</span><span class="s">sku</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>, <span class="s">"</span><span class="s">data-sku</span><span class="s">"</span>),
+    (<span class="s">"</span><span class="s">title</span><span class="s">"</span>, <span class="s">"</span><span class="s">"</span>, <span class="s">"</span><span class="s">no title</span><span class="s">"</span>),
+    (<span class="s">"</span><span class="s">price</span><span class="s">"</span>, <span class="k">None</span>, <span class="s">"</span><span class="s">no price</span><span class="s">"</span>),
+    (<span class="s">"</span><span class="s">price</span><span class="s">"</span>, -<span class="n">1.0</span>, <span class="s">"</span><span class="s">not positive</span><span class="s">"</span>),
+    (<span class="s">"</span><span class="s">rating</span><span class="s">"</span>, <span class="n">9</span>, <span class="s">"</span><span class="s">out of range</span><span class="s">"</span>),
+])
+<span class="k">def</span> <span class="t">test_bad_books_are_rejected</span>(field, value, reason):
+    <span class="k">with</span> pytest.raises(InvalidBook, match=reason):
+        Book(**{**GOOD, field: value})
+
+
+<span class="k">def</span> <span class="t">test_the_rejection_says_which_book</span>():
+    <span class="k">with</span> pytest.raises(InvalidBook) <span class="k">as</span> caught:
+        Book(**{**GOOD, <span class="s">"</span><span class="s">price</span><span class="s">"</span>: <span class="k">None</span>})
+    <span class="k">assert</span> caught.value.sku == GOOD[<span class="s">"</span><span class="s">sku</span><span class="s">"</span>]</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing capstone_demo/tests/test_models.py</code></pre></div>
+<p><code>test_bad_books_are_rejected</code> is five tests in one, and each one names the field it breaks. That's chapter 13's decorators and chapter 19's <code>parametrize</code>, doing exactly the job they were made for.</p>
+<p>Now run them, with the same <code>run</code> helper from section 6:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="s">"</span><span class="s">exit code:</span><span class="s">"</span>, run(<span class="s">"</span><span class="s">-m</span><span class="s">"</span>, <span class="s">"</span><span class="s">pytest</span><span class="s">"</span>, <span class="s">"</span><span class="s">tests</span><span class="s">"</span>, <span class="s">"</span><span class="s">-q</span><span class="s">"</span>, <span class="s">"</span><span class="s">--no-header</span><span class="s">"</span>,
+                        <span class="s">"</span><span class="s">--color=no</span><span class="s">"</span>, <span class="s">"</span><span class="s">-p</span><span class="s">"</span>, <span class="s">"</span><span class="s">no:cacheprovider</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>.........................                                                [100%]
+25 passed in Xs
+
+exit code: 0</code></pre></div>
+
+</section>
+<section id="s10"><h2><span class="n">10</span>Running it</h2>
+<p>Everything's in place. This is what a user of the project would type.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>exit_code = run(<span class="s">"</span><span class="s">-m</span><span class="s">"</span>, <span class="s">"</span><span class="s">bookshop</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">exit code:</span><span class="s">"</span>, exit_code)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>INFO     bookshop.pipeline | reading shop_page_1.html
+INFO     bookshop.pipeline | reading shop_page_2.html
+WARNING  bookshop.pipeline | rejected 9781098139482: no price on the page
+INFO     bookshop.pipeline | reading shop_page_3.html
+INFO     bookshop.pipeline | kept 8 books, rejected 1
+INFO     bookshop.storage | wrote 8 rows to output/books.csv
+INFO     bookshop.storage | wrote 8 books to output/books.json
+
+8 books kept, 1 rejected
+  1 x no price on the page
+6 of 8 in stock
+finished in Xs
+
+exit code: 0</code></pre></div>
+<p>Read the log from the top. Three pages read, one card rejected with the reason attached, the counts written out, and both files produced. The one rejection is the book on page 2 with no price, which chapter 18 first ran into and chapter 19 tested for.</p>
+<p>An exit code of <code>0</code> means success. That's what a scheduler, or a CI service (a tool that automatically runs your tests whenever code changes), checks to know whether the run worked.</p>
+<p>The <code>finished in Xs</code> line is the notebook hiding the timing again, for the same reason it did with <code>pytest</code>. Run it yourself and you'll see a real number there.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(Path(<span class="s">"</span><span class="s">capstone_demo/output/books.csv</span><span class="s">"</span>).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>sku,title,author,currency,price,in_stock,stock_count,rating,value_score
+9781617294433,Deep Learning with Python,François Chollet,£,51.77,True,22,4,0.0773
+9781593279288,Python Crash Course,Eric Matthes,£,23.99,True,8,5,0.2084
+9781492056355,Fluent Python,Luciano Ramalho,£,44.5,False,,5,0.1124
+9781593279929,Automate the Boring Stuff,Al Sweigart,£,27.95,True,13,4,0.1431
+9781492041139,Data Science from Scratch,Joel Grus,£,41.05,True,11,4,0.0974
+9781449373320,Designing Data-Intensive Applications,Martin Kleppmann,£,55.0,True,5,5,0.0909
+9780135957059,The Pragmatic Programmer,Dave Thomas,£,39.99,True,17,5,0.125
+9781617292231,Grokking Algorithms,Aditya Bhargava,£,31.4,False,,4,0.1274</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> json
+
+document = json.loads(Path(<span class="s">"</span><span class="s">capstone_demo/output/books.json</span><span class="s">"</span>).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>))
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">keys      :</span><span class="s">"</span>, <span class="t">list</span>(document))
+<span class="t">print</span>(<span class="s">"</span><span class="s">source    :</span><span class="s">"</span>, document[<span class="s">"</span><span class="s">source</span><span class="s">"</span>])
+<span class="t">print</span>(<span class="s">"</span><span class="s">count     :</span><span class="s">"</span>, document[<span class="s">"</span><span class="s">count</span><span class="s">"</span>])
+<span class="t">print</span>(<span class="s">"</span><span class="s">first book:</span><span class="s">"</span>)
+<span class="k">for</span> field, value <span class="k">in</span> document[<span class="s">"</span><span class="s">books</span><span class="s">"</span>][<span class="n">0</span>].items():
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">    </span><span class="s">{</span>field<span class="s">:</span><span class="s">&lt;12</span><span class="s">}</span><span class="s"> </span><span class="s">{</span>value<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>keys      : ['generated_at', 'source', 'count', 'books']
+source    : data
+count     : 8
+first book:
+    sku          9781617294433
+    title        Deep Learning with Python
+    author       François Chollet
+    currency     £
+    price        51.77
+    in_stock     True
+    stock_count  22
+    rating       4
+    value_score  0.0773</code></pre></div>
+<p>Eight rows and nine columns. The only blanks are <code>stock_count</code> for the two books that are out of stock, and that's information, not a gap: there's no count because there's no stock. Every other cell has a value, and every column holds one kind of thing.</p>
+<p>The JSON version has the same data, plus a note about where it came from. <code>generated_at</code> isn't printed above because it's a timestamp, and it would be different every time you ran this.</p>
+
+</section>
+<section id="s11"><h2><span class="n">11</span>Making it fetch over HTTP</h2>
+<p>The pipeline reads pages through whatever function you give it. So for a site laid out like our sample pages, fetching over the internet only means rewriting <code>load_page</code> in <code>__main__.py</code>:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> urllib.parse <span class="k">import</span> urljoin
+
+<span class="k">import</span> requests
+
+BASE = <span class="s">"</span><span class="s">https://example.com/catalogue/</span><span class="s">"</span>          <span class="c"># where the shop's pages live</span>
+SESSION = requests.Session()
+SESSION.headers.update({<span class="s">"</span><span class="s">User-Agent</span><span class="s">"</span>: <span class="s">"</span><span class="s">bookshop/1.0 (you@example.com)</span><span class="s">"</span>})
+
+RETRYABLE = (requests.exceptions.ConnectionError, requests.exceptions.Timeout)
+
+
+<span class="t">@retry</span>(times=<span class="n">3</span>, delay=<span class="n">1.0</span>)
+<span class="k">def</span> <span class="t">load_page</span>(name: <span class="t">str</span>) -&gt; <span class="t">str</span>:
+    <span class="s">"""Fetch one page. Raises PageUnavailable for problems worth retrying."""</span>
+    url = urljoin(BASE, name)                    <span class="c"># the "next" links are relative</span>
+    <span class="k">try</span>:
+        response = SESSION.get(url, timeout=<span class="n">10</span>)
+    <span class="k">except</span> RETRYABLE <span class="k">as</span> e:
+        <span class="k">raise</span> PageUnavailable(<span class="t">str</span>(e)) <span class="k">from</span> e
+    <span class="k">if</span> response.status_code &gt;= <span class="n">500</span>:              <span class="c"># the server's problem: retry</span>
+        <span class="k">raise</span> PageUnavailable(<span class="s">f</span><span class="s">"</span><span class="s">{</span>url<span class="s">}</span><span class="s"> returned </span><span class="s">{</span>response.status_code<span class="s">}</span><span class="s">"</span>)
+    response.raise_for_status()                  <span class="c"># a 404 won't fix itself: stop</span>
+
+    response.encoding = <span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>                  <span class="c"># chapter 18's mojibake</span>
+    time.sleep(<span class="n">2</span>)                                <span class="c"># chapter 18's politeness</span>
+    <span class="k">return</span> response.text</code></pre></div>
+<p><code>crawl</code>, <code>build_catalogue</code>, <code>parse_page</code>, <code>Book</code> and the tests all stay exactly the same, because none of them ever knew where the HTML came from. A different shop would also need its own selectors in <code>parse.py</code>, which is idea 5 in the next section.</p>
+<p>That function is chapters 17 and 18 in miniature:</p>
+<ul>
+<li>a <code>timeout</code>, so it can't hang forever</li>
+<li>only connection problems, timeouts and <code>5xx</code> errors become <code>PageUnavailable</code>, so <code>@retry</code> only retries what might work next time</li>
+<li><code>raise_for_status()</code> stops the run on a <code>404</code> instead of retrying it, or quietly reading the error page as an empty catalogue</li>
+<li><code>raise ... from e</code> (chapter 9's exception chaining) keeps the original error attached for the traceback</li>
+</ul>
+<p>This notebook doesn't run that version, on purpose. A final project you can run offline, twice, and get the same answer is worth more than one that depends on a website being up. Chapter 18 already made a live request, and section 12 suggests where to point this.</p>
+
+</section>
+<section id="s12"><h2><span class="n">12</span>Where this goes next</h2>
+<p><code>books.csv</code> is what you hand over. It's tidy: one row per book, one column per field, no merged cells, no notes in the margins, no units mixed into the values. That's the format every analysis tool wants, and producing it is what this course has been building up to.</p>
+<p>The next course in this series starts right where this one ends:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> pandas <span class="k">as</span> pd
+
+books = pd.read_csv(<span class="s">"</span><span class="s">capstone_demo/output/books.csv</span><span class="s">"</span>)
+
+books.describe()                                   <span class="c"># the numbers, summarised</span>
+books.groupby(<span class="s">"</span><span class="s">rating</span><span class="s">"</span>)[<span class="s">"</span><span class="s">price</span><span class="s">"</span>].mean()            <span class="c"># average price by rating</span>
+books.sort_values(<span class="s">"</span><span class="s">value_score</span><span class="s">"</span>, ascending=<span class="k">False</span>)  <span class="c"># best rating per pound</span>
+books.plot.scatter(x=<span class="s">"</span><span class="s">price</span><span class="s">"</span>, y=<span class="s">"</span><span class="s">rating</span><span class="s">"</span>)          <span class="c"># and a picture</span></code></pre></div>
+<p>Every one of those lines works because the pipeline did its job first. <code>price</code> is a number, not <code>&quot;£51.77&quot;</code>. <code>in_stock</code> is a boolean, not <code>&quot;In stock (22 available)&quot;</code>. And there are no rows with a missing price, because they were rejected and counted.</p>
+<p><strong>pandas is deliberately not installed in this repository.</strong> It belongs to the course on NumPy, pandas and exploring data, and that's where you go next. This one has done what it set out to do: get you to the point where a clean dataset exists and you know exactly how it was made.</p>
+<h3>If you want to keep going with this project</h3>
+<p>Roughly in order of how much you'll learn:</p>
+<ol>
+<li><strong>Point it at a real site.</strong> Section 11 has the code. Check <code>robots.txt</code> first, as chapter 18 insisted.</li>
+<li><strong>Add command-line options.</strong> The standard library's <code>argparse</code> module turns the constants at the top of <code>__main__.py</code> into options like <code>python -m bookshop --pages 5 --output data/</code>.</li>
+<li><strong>Cache the pages.</strong> Save each page to disk as you go, and skip fetching any page you already have. Chapter 17's <code>cached_json</code> is a good starting point.</li>
+<li><strong>Write the rejections to their own file.</strong> You already have the reasons, and a <code>rejected.csv</code> shows whoever uses the dataset how good the data is.</li>
+<li><strong>Add a second shop.</strong> A second <code>parse.py</code> with different selectors, feeding the same <code>Book</code>. This is where a clean layout really pays off.</li>
+<li><strong>Run it on a schedule</strong> and keep each day's output. That gives you a time series, and that's where the interesting questions are.</li>
+</ol>
+
+</section>
+<section id="s13"><h2><span class="n">13</span>What you now know</h2>
+<p>Twenty chapters, and this project used nearly all of them.</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Chapter</th>
+<th>What the project did with it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Values and types</td>
+<td>1</td>
+<td>Every field has a type, and the right one</td>
+</tr>
+<tr>
+<td>Lists, tuples, strings</td>
+<td>2</td>
+<td>Rows, records, and all the text handling</td>
+</tr>
+<tr>
+<td>Sets and dictionaries</td>
+<td>3</td>
+<td><code>WORD_TO_NUMBER</code>, every parsed card</td>
+</tr>
+<tr>
+<td>Operators</td>
+<td>4</td>
+<td><code>1 &lt;= rating &lt;= 5</code></td>
+</tr>
+<tr>
+<td>Conditionals and loops</td>
+<td>5</td>
+<td>Every validation rule</td>
+</tr>
+<tr>
+<td>Functions</td>
+<td>6</td>
+<td>Thirteen of them, each with one job</td>
+</tr>
+<tr>
+<td>Types of functions</td>
+<td>7</td>
+<td><code>load</code> passed in as an argument</td>
+</tr>
+<tr>
+<td>OOP</td>
+<td>8</td>
+<td><code>Book</code>, and the exception classes</td>
+</tr>
+<tr>
+<td>Exceptions</td>
+<td>9</td>
+<td><code>InvalidBook</code> carrying a reason</td>
+</tr>
+<tr>
+<td>Files</td>
+<td>10</td>
+<td>CSV and JSON, read and written</td>
+</tr>
+<tr>
+<td>Modules and venvs</td>
+<td>11</td>
+<td>The package, and <code>python -m bookshop</code></td>
+</tr>
+<tr>
+<td>Iterators and generators</td>
+<td>12</td>
+<td><code>crawl</code> yielding cards, not pages</td>
+</tr>
+<tr>
+<td>Closures and decorators</td>
+<td>13</td>
+<td><code>@retry</code>, <code>@property</code>, <code>@parametrize</code></td>
+</tr>
+<tr>
+<td>Context managers</td>
+<td>14</td>
+<td><code>with</code> on every file, <code>pytest.raises</code></td>
+</tr>
+<tr>
+<td>Standard library</td>
+<td>15</td>
+<td><code>Counter</code>, <code>dataclass</code>, <code>datetime</code></td>
+</tr>
+<tr>
+<td>Regular expressions</td>
+<td>16</td>
+<td>Prices, stock counts, star ratings</td>
+</tr>
+<tr>
+<td>APIs</td>
+<td>17</td>
+<td>Retries, backoff, timeouts, sessions</td>
+</tr>
+<tr>
+<td>Web scraping</td>
+<td>18</td>
+<td>The parser, and the politeness</td>
+</tr>
+<tr>
+<td>Reliable code</td>
+<td>19</td>
+<td>Hints, docstrings, logging, 25 tests</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>If you started this course unable to write a <code>for</code> loop, you can now build a program that runs on its own, fails loudly, explains what it did, and produces something another person can use. That's not a beginner's skill any more.</p>
+<p><strong>Where to go from here</strong></p>
+<ol>
+<li><strong>NumPy, pandas and exploring data</strong> come next, and <code>books.csv</code> is the file you bring with you.</li>
+<li><strong>Then machine learning</strong>, which is a separate course again: scikit-learn, testing how good a model is, and the MLOps and AI engineering that follow.</li>
+<li><strong>In the meantime, build something small of your own.</strong> Not a tutorial project. Something you actually want to exist. That's the one step on this list you can't skip.</li>
+</ol>
+<p>Thanks for reading. Now go and build something.</p>
+</section>
+<div class="try" id="try"><h2>Try this</h2><p>Clean the price string '₹ 1,299.00' into a float.</p><details class="reveal"><summary>Show a sample answer</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> re
+<span class="t">print</span>(<span class="t">float</span>(re.sub(<span class="s">r</span><span class="s">'</span><span class="s">[^0-9.]</span><span class="s">'</span>, <span class="s">'</span><span class="s">'</span>, <span class="s">'</span><span class="s">₹ 1,299.00</span><span class="s">'</span>)))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>1299.0</code></pre></div>
+</div></details></div>
+<div class="interview" id="interview"><div class="iv-head"><h2>Interview corner</h2><p>Answer each one aloud before opening it.</p></div><div class="iv-group"><h3>Theory questions</h3><details class="qa"><summary><span class="q">T1</span>Why split a project into modules?</summary><div class="body"><p>Each part can be understood and tested alone.</p></div></details><details class="qa"><summary><span class="q">T2</span>Why define your own exceptions?</summary><div class="body"><p>Callers can handle expected project errors without hiding bugs.</p></div></details><details class="qa"><summary><span class="q">T3</span>How do you test code that needs the network?</summary><div class="body"><p>Keep parsing separate from fetching and test the parser on saved pages.</p></div></details></div><div class="iv-group"><h3>Practical questions</h3><details class="qa"><summary><span class="q">P1</span>Model a record with a dataclass.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+
+<span class="t">@dataclass</span>
+<span class="k">class</span> <span class="t">Book</span>:
+    title: <span class="t">str</span>
+    price: <span class="t">float</span>
+
+<span class="t">print</span>(Book(<span class="s">'</span><span class="s">Python 101</span><span class="s">'</span>, <span class="n">399.0</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Book(title='Python 101', price=399.0)</code></pre></div>
+<p><code>dataclass</code> writes <code>__init__</code> and <code>__repr__</code> for you.</p></div></details><details class="qa"><summary><span class="q">P2</span>Sort records by price.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>books = [(<span class="s">'</span><span class="s">B</span><span class="s">'</span>, <span class="n">500</span>), (<span class="s">'</span><span class="s">A</span><span class="s">'</span>, <span class="n">300</span>)]
+<span class="t">print</span>(<span class="t">sorted</span>(books, key=<span class="k">lambda</span> b: b[<span class="n">1</span>]))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[('A', 300), ('B', 500)]</code></pre></div>
+<p>A <code>key</code> function chooses the field.</p></div></details></div></div>
+<div class="recap" id="recap"><h2>Quick recap</h2><ul><li>Give each module one job.</li><li>Clean data as early as possible.</li><li>Fail with clear errors.</li><li>Test the parsing with saved input.</li><li>Next: NumPy, pandas and SQL.</li></ul></div>
+<div class="next"><div><small>Series complete</small><h3>You finished all 20 days</h3><p>Go back to the start to revise.</p></div><a class="btn" href="1_Introduction_to_Python.html">Back to Day 1</a></div>
+</article></div>
+<footer><b>Python Programming for Analysts</b>, a 20-day series. Lessons adapted from shikharkumar13/Python-Programming-Code on GitHub.</footer>
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  function prog(){var h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?Math.min(scrollY/h*100,100):0)+'%';}
+  addEventListener('scroll',prog,{passive:true});prog();
+  var links=[].slice.call(document.querySelectorAll('.rail a')),map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('on');});var a=map[e.target.id];if(a)a.classList.add('on');}});},{rootMargin:'-35% 0px -60% 0px'});
+    Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
+  }
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=b.closest('.code').querySelector('code').innerText;
+      function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);}
+      if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,fallback);}else{fallback();}
+      function fallback(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();}
+    });
+  });
+})();
+</script>
+</body></html>

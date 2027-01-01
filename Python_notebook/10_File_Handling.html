@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 10: File handling</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/><style>
+:root{
+  --ink:#16213A; --ink-2:#4A5674; --ink-3:#7C86A2;
+  --paper:#F4F7F6; --surface:#FFFFFF; --line:#DDE5E3; --line-2:#EBF0EF;
+  --lagoon:#0B8A7A; --lagoon-700:#066B5F; --lagoon-50:#E4F3F0; --lagoon-100:#C9E8E2;
+  --saffron:#F2A900; --saffron-800:#7A5300; --saffron-50:#FFF5D6; --saffron-100:#FDE7A6;
+  --indigo:#3D3A9E; --indigo-50:#EEEDFA; --indigo-100:#D9D7F5;
+  --coral:#E8505B; --coral-700:#B42833; --coral-50:#FDECEE;
+  --display:'Bricolage Grotesque', system-ui, sans-serif;
+  --text:'Literata', Georgia, serif;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:var(--text);font-size:18px;line-height:1.75;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--lagoon-700)}
+code{font-family:var(--mono);font-size:.82em;background:var(--lagoon-50);color:var(--lagoon-700);padding:.12em .4em;border-radius:5px}
+strong{font-weight:600}
+:focus-visible{outline:2px solid var(--lagoon);outline-offset:3px;border-radius:4px}
+
+/* ── Top bar ── */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{white-space:nowrap;font-family:var(--display);font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand span{color:var(--lagoon)}
+.where{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:14px;color:var(--ink-2)}
+.part-pill{background:var(--lagoon-50);color:var(--lagoon-700);font-weight:600;padding:3px 10px;border-radius:99px}
+#progress{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--lagoon)}
+
+/* ── Hero ── */
+.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.hero-in{max-width:1180px;margin:0 auto;padding:72px 24px 64px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{text-wrap:balance;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.6vw,66px);line-height:1.02;letter-spacing:-.035em;color:var(--ink)}
+.hero-sub{font-size:20px;line-height:1.6;color:var(--ink-2);margin:22px 0 28px;max-width:30em}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{font-family:var(--display);font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--paper);color:var(--ink-2);border:1px solid var(--line)}
+.fact.hl{background:var(--saffron-50);border-color:var(--saffron-100);color:var(--saffron-800)}
+.er{width:100%;height:auto;max-width:520px;justify-self:end}
+.er .tname{font-family:var(--display);font-weight:700;font-size:17px;fill:#fff}
+.er .col{font-family:var(--mono);font-size:14px;fill:var(--ink)}
+.er .pk{fill:var(--saffron-800);font-weight:600}
+.er .fk{fill:var(--indigo);font-weight:600}
+.er .tag{font-family:var(--display);font-weight:600;font-size:13px}
+.er .link{fill:none;stroke:var(--indigo);stroke-width:2.5;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){
+  .er .link{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1.1s .5s ease-out forwards}
+  .er .end{opacity:0;animation:fade .3s 1.5s forwards}
+}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+
+/* ── Page grid ── */
+.page{max-width:1180px;margin:0 auto;padding:56px 24px 96px;display:grid;grid-template-columns:220px minmax(0,700px);gap:72px;justify-content:center}
+.rail{position:sticky;top:96px;align-self:start;font-family:var(--display)}
+.rail h2{font-size:14px;font-weight:600;color:var(--ink-3);margin-bottom:12px}
+.rail ol{list-style:none;border-left:2px solid var(--line)}
+.rail a{display:flex;gap:10px;padding:6px 0 6px 14px;margin-left:-2px;border-left:2px solid transparent;font-size:14.5px;line-height:1.4;color:var(--ink-2);text-decoration:none}
+.rail a .n{color:var(--ink-3);min-width:12px}
+.rail a:hover{color:var(--ink)}
+.rail a.on{color:var(--lagoon-700);border-left-color:var(--lagoon);font-weight:600}
+.rail a.on .n{color:var(--lagoon)}
+.rail .gap{height:10px}
+article{min-width:0}
+
+/* ── Text blocks ── */
+.lede{font-size:21px;line-height:1.65;color:var(--ink)}
+article p{margin-bottom:18px}
+section{padding-top:56px}
+section h2{text-wrap:balance;font-family:var(--display);font-weight:700;font-size:32px;line-height:1.15;letter-spacing:-.02em;margin-bottom:20px;display:flex;gap:14px;align-items:baseline}
+section h2 .n{font-size:18px;font-weight:700;color:var(--lagoon);min-width:18px}
+h3{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;line-height:1.3}
+
+.note{background:var(--lagoon-50);border-radius:14px;padding:18px 22px;margin:24px 0;font-size:17px;line-height:1.7}
+.note p:last-child{margin-bottom:0}
+.note.sun{background:var(--saffron-50)}
+.note strong{color:var(--ink)}
+
+/* Roadmap track */
+.track{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;margin:36px 0 8px}
+.track h3{margin-bottom:6px}
+.track > p{font-size:16.5px;color:var(--ink-2);margin-bottom:22px}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.steps::before{content:'';position:absolute;top:13px;left:14px;right:14px;height:2px;background:var(--line)}
+.step{position:relative}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink-3);position:relative}
+.step.now .dot{background:var(--lagoon);border-color:var(--lagoon);color:#fff;box-shadow:0 0 0 5px var(--lagoon-50)}
+.step b{display:block;font-family:var(--display);font-size:16px;margin-top:12px}
+.step .days{font-family:var(--display);font-size:13.5px;color:var(--lagoon-700);font-weight:600}
+.step p{font-size:14.5px;line-height:1.5;color:var(--ink-2);margin:6px 0 0}
+.track .after{font-size:15.5px;color:var(--ink-2);border-top:1px solid var(--line-2);margin-top:20px;padding-top:14px;margin-bottom:0}
+
+/* Definitions (DB / DBMS / RDBMS) */
+.defs{border-top:1px solid var(--line);margin:22px 0}
+.def{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
+.def .term{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.def:nth-child(1) .term{color:var(--lagoon)}
+.def:nth-child(2) .term{color:var(--indigo)}
+.def:nth-child(3) .term{color:var(--saffron-800)}
+.def p{margin:0;font-size:17px}
+
+/* Going deeper */
+.deeper{background:var(--indigo-50);border-radius:18px;padding:26px;margin:32px 0}
+.deeper h3{color:var(--indigo);margin-bottom:10px}
+.deeper p{font-size:17px}
+.deeper p:last-child{margin-bottom:0}
+.acid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 20px}
+.acid div{background:var(--surface);border-radius:12px;padding:16px 14px}
+.acid b{display:block;font-family:var(--display);font-size:34px;line-height:1;font-weight:800;color:var(--indigo)}
+.acid span{display:block;font-family:var(--display);font-weight:700;font-size:15px;margin:8px 0 4px}
+.acid em{display:block;font-style:normal;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+
+/* Reasons */
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;margin:26px 0}
+.reason .ic{width:44px;height:44px;border-radius:12px;background:var(--lagoon-50);display:grid;place-items:center;font-size:21px;margin-bottom:12px}
+.reason h3{font-size:18px;margin-bottom:4px}
+.reason p{font-size:16.5px;line-height:1.65;color:var(--ink-2);margin:0}
+
+/* Two-way compare */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.side h3{font-size:18px;padding:14px 18px;color:#fff;background:var(--lagoon)}
+.side.alt h3{background:var(--ink-2)}
+.side ul{list-style:none;padding:14px 18px 6px}
+.side li{font-size:16px;line-height:1.55;padding:6px 0 6px 18px;position:relative}
+.side li::before{content:'';position:absolute;left:0;top:15px;width:7px;height:7px;border-radius:2px;background:var(--lagoon-100)}
+.side.alt li::before{background:var(--line)}
+.side .eg{font-family:var(--display);font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--line-2);padding:10px 18px 14px}
+
+/* Data tables */
+.dbt{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:22px 0}
+.dbt-cap{font-family:var(--display);font-size:15px;font-weight:700;padding:11px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.dbt-cap small{font-weight:500;color:var(--ink-3);font-size:13px}
+.dbt-scroll{overflow-x:auto}
+.dbt table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+.dbt th{text-align:left;font-weight:600;color:var(--ink-2);background:#F2F6F5;padding:10px 16px;white-space:nowrap;font-size:13px}
+.dbt td{padding:10px 16px;border-top:1px solid var(--line-2);vertical-align:top}
+.dbt th.pk{color:var(--saffron-800);background:var(--saffron-50)}
+.dbt th.fk{color:var(--indigo);background:var(--indigo-50)}
+.dbt td.pk{color:var(--saffron-800);font-weight:600;background:#FFFBEC}
+.dbt td.fk{color:var(--indigo);font-weight:600}
+.dbt td.bad{color:var(--coral-700);background:var(--coral-50)}
+.dbt.wrap td{white-space:normal;line-height:1.5}
+
+/* Vocabulary */
+.vocab{margin:26px 0}
+.word{padding:20px 0 18px 20px;border-left:3px solid var(--line);margin-bottom:6px}
+.word h3{font-size:21px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.word h3 small{font-family:var(--text);font-weight:400;font-size:14.5px;font-style:italic;color:var(--ink-3)}
+.word p{margin:0;font-size:17px}
+.word.pk{border-left-color:var(--saffron)} .word.pk h3{color:var(--saffron-800)}
+.word.fk{border-left-color:var(--indigo)} .word.fk h3{color:var(--indigo)}
+.word.rel{border-left-color:var(--lagoon)} .word.rel h3{color:var(--lagoon-700)}
+.word code.k{background:var(--saffron-50);color:var(--saffron-800)}
+.word code.f{background:var(--indigo-50);color:var(--indigo)}
+
+/* Normalization */
+.verdict{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:14.5px;padding:5px 12px;border-radius:99px;margin-top:10px}
+.verdict.bad{background:var(--coral-50);color:var(--coral-700)}
+.verdict.good{background:var(--lagoon-50);color:var(--lagoon-700)}
+.marks{list-style:none;margin:6px 0 10px}
+.marks li{font-size:16.5px;line-height:1.6;padding:6px 0 6px 30px;position:relative}
+.marks li::before{position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:12px;font-weight:800}
+.marks.bad li::before{content:'✕';background:var(--coral-50);color:var(--coral-700)}
+.marks.good li::before{content:'✓';background:var(--lagoon-50);color:var(--lagoon-700)}
+
+/* Try this */
+.try{background:var(--saffron-50);border:1px solid var(--saffron-100);border-radius:18px;padding:26px;margin:64px 0 0}
+.try h2{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
+.try > p{font-size:17px}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.reveal summary{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:15px;background:var(--saffron);color:var(--ink);padding:9px 16px;border-radius:10px}
+.reveal summary::after{content:'+';font-size:18px;line-height:1}
+.reveal[open] summary::after{content:'−'}
+.reveal[open] summary{margin-bottom:14px}
+.reveal .body p,.reveal .body li{font-size:16.5px}
+.reveal .body ul{padding-left:22px;margin-bottom:4px}
+.reveal .body li{margin-bottom:6px}
+
+/* Interview corner */
+.interview{margin-top:64px;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.iv-head{background:var(--indigo);color:#fff;padding:24px 26px}
+.iv-head h2{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.iv-head p{font-size:16.5px;line-height:1.6;color:#DCDBF6;margin:0}
+.iv-group{padding:6px 26px 14px}
+.iv-group h3{font-size:17px;color:var(--indigo);padding:18px 0 8px}
+.qa{border-top:1px solid var(--line-2)}
+.qa summary{display:grid;grid-template-columns:38px 1fr 20px;gap:10px;align-items:baseline;padding:15px 0;font-family:var(--display);font-weight:600;font-size:17px;line-height:1.4}
+.qa summary .q{font-size:14px;font-weight:700;color:var(--indigo);background:var(--indigo-50);border-radius:7px;text-align:center;padding:2px 0}
+.qa summary::after{content:'+';font-size:20px;color:var(--indigo);text-align:right}
+.qa[open] summary::after{content:'−'}
+.qa summary:hover{color:var(--indigo)}
+.qa .body{padding:0 0 16px 48px}
+.qa .body p{font-size:16.5px;margin-bottom:12px}
+.qa .body ul{padding-left:20px;margin-bottom:12px}
+.qa .body li{font-size:16.5px;margin-bottom:4px}
+.qa .dbt{margin:4px 0 14px}
+
+/* Recap */
+.recap{margin-top:64px;background:var(--ink);color:#E6EAF3;border-radius:18px;padding:30px 30px 26px}
+.recap h2{font-family:var(--display);font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;margin-bottom:16px}
+.recap ul{list-style:none}
+.recap li{font-size:16.5px;line-height:1.6;padding:8px 0 8px 32px;position:relative;border-top:1px solid rgba(255,255,255,.08)}
+.recap li:first-child{border-top:0}
+.recap li::before{content:'✓';position:absolute;left:0;top:9px;width:20px;height:20px;border-radius:50%;background:var(--saffron);color:var(--ink);font-family:var(--display);font-size:12px;font-weight:800;display:grid;place-items:center}
+.recap strong{color:#fff}
+
+/* Next */
+.next{margin-top:28px;background:var(--lagoon-50);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.next small{font-family:var(--display);font-size:14px;color:var(--lagoon-700);font-weight:600}
+.next h3{font-size:20px;margin:2px 0 4px}
+.next p{font-size:15.5px;color:var(--ink-2);margin:0}
+.btn{flex-shrink:0;font-family:var(--display);font-weight:700;font-size:15.5px;background:var(--lagoon);color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px}
+.btn:hover{background:var(--lagoon-700)}
+
+footer{border-top:1px solid var(--line);background:var(--surface);text-align:center;padding:30px 24px;font-family:var(--display);font-size:14.5px;color:var(--ink-3)}
+footer b{color:var(--ink);font-weight:700}
+
+/* ── Responsive ── */
+@media (max-width:1080px){
+  .page{grid-template-columns:minmax(0,700px)}
+  .rail{display:none}
+}
+@media (max-width:900px){
+  .hero-in{grid-template-columns:1fr;padding:48px 20px 44px;gap:32px}
+  .er{justify-self:start}
+}
+@media (max-width:640px){
+  body{font-size:17px}
+  .page{padding:40px 18px 72px}
+  .where .day{display:none}
+  .brand{font-size:15px}
+  .brand span{display:none}
+  section h2{font-size:26px}
+  .steps{grid-template-columns:1fr;gap:18px}
+  .steps::before{top:14px;bottom:14px;left:13px;right:auto;width:2px;height:auto}
+  .step{display:grid;grid-template-columns:28px 1fr;column-gap:14px}
+  .step b{margin-top:2px}
+  .step > *:not(.dot){grid-column:2}
+  .def{grid-template-columns:1fr;gap:4px}
+  .acid{grid-template-columns:1fr 1fr}
+  .reasons,.pair{grid-template-columns:1fr}
+  .qa .body{padding-left:0}
+  .next{flex-direction:column;align-items:flex-start}
+  .track,.deeper,.try{padding:20px}
+  .iv-head,.iv-group{padding-left:18px;padding-right:18px}
+}
+
+/* ── Code panels ── */
+.code{background:#16213A;border-radius:14px;margin:22px 0;overflow:hidden}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 10px 7px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--display);font-size:13px;color:#9AA6C4}
+.copy{font-family:var(--display);font-size:13px;font-weight:600;color:#CFE9E4;background:rgba(255,255,255,.08);border:0;border-radius:7px;padding:5px 11px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.code pre{margin:0;padding:16px 18px 18px;overflow-x:auto}
+.code code{background:none;color:#E6EAF3;font-size:14.5px;line-height:1.7;padding:0;border-radius:0;white-space:pre;font-family:var(--mono)}
+.code .k{color:#5EE0CB}.code .t{color:#B7B3FF}.code .s{color:#FFC94D}.code .n{color:#FF9AA0}.code .c{color:#8A96B8;font-style:italic}
+.code.out{background:var(--surface);border:1px solid var(--line)}
+.code.out .code-bar{color:var(--ink-3);border-bottom-color:var(--line)}
+.code.out code{color:var(--ink)}
+
+/* ── Prose tables ── */
+.dbt.prose table{font-family:var(--text);font-size:15.5px}
+.dbt.prose th{font-family:var(--display);font-size:13.5px}
+.dbt.prose td{white-space:normal;line-height:1.55}
+.dbt.prose td code{font-size:.85em}
+
+/* ── Diagrams ── */
+.diagram{overflow-x:auto;margin:24px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.diagram svg{display:block;min-width:620px;width:100%;height:auto}
+.diagram .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--display);font-size:13.5px;color:var(--ink-2);padding:10px 4px 0;min-width:620px}
+.diagram .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ── Family rows ── */
+.fam{display:grid;grid-template-columns:96px minmax(0,1fr);gap:22px;padding:22px 0;border-top:1px solid var(--line)}
+.fam:last-of-type{border-bottom:1px solid var(--line)}
+.fam .abbr{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:-.02em}
+.fam .abbr small{display:block;font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:0;margin-top:8px}
+.fam h3{font-size:19px;margin-bottom:4px}
+.fam p{font-size:16.5px;margin-bottom:10px}
+.fam .cmds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.fam .cmds code{font-size:13.5px}
+.fam .code{margin:12px 0 0}
+.fam > div{min-width:0}
+.fam.c1 .abbr{color:var(--lagoon)}.fam.c2 .abbr{color:var(--indigo)}.fam.c3 .abbr{color:var(--saffron-800)}.fam.c4 .abbr{color:var(--coral-700)}.fam.c5 .abbr{color:var(--ink-2)}
+
+/* ── Schema diagrams ── */
+.schema .tname{font-family:var(--display);font-weight:700;font-size:15px;fill:#fff}
+.schema .col{font-family:var(--mono);font-size:13px;fill:var(--ink)}
+.schema .pk{fill:var(--saffron-800);font-weight:600}
+.schema .fk{fill:var(--indigo);font-weight:600}
+.schema .dim{fill:var(--ink-3)}
+.schema .ln{fill:none;stroke:var(--indigo);stroke-width:2.2;stroke-linecap:round}
+
+/* ── Hero SQL card ── */
+.sqlcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 22px 10px;width:100%;max-width:520px;justify-self:end}
+.sqlcard .hd{font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink-2);margin-bottom:12px}
+.sqlline{font-family:var(--mono);font-size:16px;line-height:2.2;color:var(--ink)}
+.sqlline span{padding:4px 7px;border-radius:7px;white-space:nowrap}
+.sqlline .p1{background:var(--lagoon-100)}.sqlline .p2{background:var(--indigo-100)}.sqlline .p3{background:var(--saffron-100)}
+.reads{list-style:none;margin-top:14px}
+.reads li{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.reads li code{justify-self:start;white-space:nowrap}
+.reads li:nth-child(1) code{background:var(--lagoon-100);color:var(--lagoon-700)}
+.reads li:nth-child(2) code{background:var(--indigo-100);color:var(--indigo)}
+.reads li:nth-child(3) code{background:var(--saffron-100);color:var(--saffron-800)}
+.reads li:nth-child(4) code,.reads li:nth-child(5) code{background:var(--line-2);color:var(--ink-2)}
+.sqlcard .written{font-family:var(--mono);font-size:14.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.6}
+@media (prefers-reduced-motion:no-preference){
+  .sqlline span,.reads li{opacity:0;animation:fade .45s ease-out forwards}
+  .sqlline .p1,.reads li:nth-child(1){animation-delay:.3s}
+  .sqlline .p2,.reads li:nth-child(2){animation-delay:.75s}
+  .sqlline .p3,.reads li:nth-child(3){animation-delay:1.2s}
+  .reads li:nth-child(4){animation-delay:1.65s}
+  .reads li:nth-child(5){animation-delay:2.1s}
+}
+@media (max-width:900px){.sqlcard{justify-self:start}}
+/* ── Rail: room for two-digit section numbers ── */
+.rail a .n{min-width:16px;flex-shrink:0}
+
+/* ── Error panels ── */
+.code.err{background:var(--coral-50);border:1px solid #F4C6CA}
+.code.err .code-bar{color:var(--coral-700);border-bottom-color:#F4C6CA}
+.code.err code{color:#7A1E26;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ── Three-step build order ── */
+.steps.three{grid-template-columns:repeat(3,1fr);margin:26px 0}
+.steps.three .step p code{font-size:13px}
+.steps.five{grid-template-columns:repeat(5,1fr);margin:26px 0}
+@media (max-width:640px){.steps.three,.steps.five{grid-template-columns:1fr}}
+@media (max-width:640px){.fam{grid-template-columns:minmax(0,1fr);gap:6px}.reads li{grid-template-columns:1fr;gap:4px}.sqlline{font-size:14.5px}}
+</style><style>section h2{overflow-wrap:anywhere;min-width:0}.page{grid-auto-columns:minmax(0,1fr)}.code.out code{white-space:pre}.sqlline .p1,.sqlline .p2,.sqlline .p3{display:inline-block;margin-right:4px}
+article h4{font-family:var(--display);margin:22px 0 8px}article h3{margin:30px 0 12px}article ul,article ol:not(.steps){padding-left:24px;margin-bottom:18px}article li{margin-bottom:5px}
+.note>ul:last-child{margin-bottom:0}article pre{max-width:100%}.reads li{grid-template-columns:190px 1fr}@media (max-width:640px){.reads li{grid-template-columns:1fr}}</style></head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="#top">Python Programming <span>for Analysts</span></a><div class="where"><span class="day">Day 10 of 20</span><span class="part-pill">Functions and objects</span></div></div><div id="progress"></div></header>
+<div class="hero" id="top"><div class="hero-in"><div><h1>File handling</h1><p class="hero-sub">Read and write text, CSV and JSON files, and manage folders safely.</p><div class="facts"><span class="fact">43 minute read</span><span class="fact hl">Includes interview practice</span></div></div><div class="sqlcard"><div class="hd">Opening a file</div><div class="sqlline"><span class="p1">with</span><span class="p2">open('notes.txt', 'r')</span><span class="p3">as f:</span></div><ul class="reads"><li><code>with</code><span>Closes the file for you</span></li><li><code>open('notes.txt', 'r')</code><span>File name and mode</span></li><li><code>as f:</code><span>The name you use inside</span></li></ul><p class="written" style="margin:8px 0 12px">with open('notes.txt', 'r') as f:</p></div></div></div>
+<div class="page"><nav aria-label="In this lesson" class="rail"><h2>In this lesson</h2><ol><li><a href="#s1"><span class="n">1</span>Sample files</a></li><li><a href="#s2"><span class="n">2</span>Opening and closing files</a></li><li><a href="#s3"><span class="n">3</span>Writing</a></li><li><a href="#s4"><span class="n">4</span>Reading</a></li><li><a href="#s5"><span class="n">5</span>Moving around a file</a></li><li><a href="#s6"><span class="n">6</span>Folders and paths</a></li><li><a href="#s7"><span class="n">7</span>CSV files</a></li><li><a href="#s8"><span class="n">8</span>JSON files</a></li><li><a href="#s9"><span class="n">9</span>Errors, copying and moving</a></li><li><a href="#s10"><span class="n">10</span>Cheat sheet</a></li><li class="gap"></li><li><a href="#try"><span class="n"></span>Try this</a></li><li><a href="#interview"><span class="n"></span>Interview corner</a></li><li><a href="#recap"><span class="n"></span>Quick recap</a></li></ol></nav>
+<article><p class="lede">Variables vanish when the program ends. Files keep data, and they are where most data work starts.</p>
+<h3>File Handling in Python : Your Complete Guide to Reading, Writing, and Managing Files</h3>
+<p>Imagine your Python program is a goldfish and it has a <strong>terrible memory</strong>. The moment you stop running it, everything it calculated, every user it met, every score it tracked is <strong>gone</strong>.</p>
+<p><strong>Files are the solution.</strong> They let your programs permanently store data on your computer's hard disk, so information survives even after the program closes.</p>
+<p><strong>Real-world examples of file handling in action:</strong></p>
+<ul>
+<li><strong>Netflix</strong> stores your watch history, ratings, and preferences in files/databases on their servers</li>
+<li><strong>Google Docs</strong> auto-saves your documents to files every few seconds so you never lose work</li>
+<li><strong>Spotify</strong> reads your playlist and song metadata from files when you open the app</li>
+<li><strong>WhatsApp</strong> stores your entire chat history in encrypted files on your device</li>
+<li><strong>Amazon</strong> processes millions of order records stored in CSV/JSON files every day</li>
+</ul>
+<p><strong>What we will learn:</strong></p>
+<ol>
+<li>Opening, reading, writing, and closing files</li>
+<li>All file modes (<code>r</code>, <code>w</code>, <code>a</code>, <code>x</code>, <code>b</code>, <code>+</code>) : what they mean and when to use them</li>
+<li>Navigating inside a file using <code>seek()</code> and <code>tell()</code></li>
+<li>Managing directories and file paths with the <code>os</code> module</li>
+<li>Modern path handling with <code>pathlib</code></li>
+<li>Working with CSV and JSON files : the most common file types in Data Science</li>
+<li>Handling file errors gracefully</li>
+<li>Copying and moving files with <code>shutil</code></li>
+</ol>
+<section id="s1"><h2><span class="n">1</span>Sample files</h2>
+<p>Before we dive in, let us create a few sample files that we will use throughout the examples. Think of this as setting up the lab before the experiment!</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> os
+<span class="k">import</span> shutil
+
+<span class="c"># Start from a clean folder, so re-running this notebook gives the same</span>
+<span class="c"># results every time. shutil is covered in section 13.</span>
+shutil.rmtree(<span class="s">"</span><span class="s">file_handling_demo</span><span class="s">"</span>, ignore_errors=<span class="k">True</span>)
+os.makedirs(<span class="s">"</span><span class="s">file_handling_demo</span><span class="s">"</span>, exist_ok=<span class="k">True</span>)
+
+<span class="c"># Sample text file</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    f.write(<span class="s">"</span><span class="s">Day 1: Started learning Python file handling!</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">Day 2: Understood the </span><span class="s">'</span><span class="s">with</span><span class="s">'</span><span class="s"> statement. Life changing!</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">Day 3: Read and wrote my first CSV file like a data scientist!</span><span class="s">\n</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Sample files created successfully!</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">We are ready to go.</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Sample files created successfully!
+We are ready to go.</code></pre></div>
+</section>
+<section id="s2"><h2><span class="n">2</span>Opening and closing files</h2>
+<p>Before you can read or write a file, you must <strong>open</strong> it first. Think of it like opening a book for reading.</p>
+<p>Python's built-in <code>open()</code> function does this job.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>file_object = <span class="t">open</span>(filename, mode, encoding)</code></pre></div>
+<p><strong>Parameters:</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Description</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>filename</code></td>
+<td>Path to the file (absolute or relative)</td>
+<td>Required</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td>How you want to open it (<code>'r'</code>, <code>'w'</code>, <code>'a'</code>, etc.)</td>
+<td><code>'r'</code> (read)</td>
+</tr>
+<tr>
+<td><code>encoding</code></td>
+<td>Character encoding to use</td>
+<td>Platform-dependent</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>The function returns a <strong>file object</strong> (also called a file handle)</p>
+<div class="note">
+<p><strong>Pro tip:</strong> Always specify <code>encoding='utf-8'</code> explicitly. The default encoding varies by OS (Windows uses <code>cp1252</code>, Linux/Mac use <code>utf-8</code>). Being explicit makes your code portable!</p>
+</div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Opening a file</span>
+f = <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">File opened successfully!</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">Type of file object:</span><span class="s">"</span>, <span class="t">type</span>(f))
+f.close()  <span class="c"># Always close what you open</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>File opened successfully!
+Type of file object: &lt;class '_io.TextIOWrapper'&gt;</code></pre></div>
+<h3>2. File Modes : Telling Python What You Want to Do</h3>
+<p>The <strong>mode</strong> is the most important argument after the filename. It tells Python <em>what you plan to do</em> with the file.</p>
+<p>Think of it like booking a seat at a restaurant:</p>
+<ul>
+<li><code>'r'</code> : You're just going to read the menu (no ordering)</li>
+<li><code>'w'</code> : You're going to create a brand new menu (existing one gets thrown away!)</li>
+<li><code>'a'</code> : You want to add new items to the existing menu without changing the rest</li>
+<li><code>'x'</code> : You want to create a new menu, but only if one doesn't already exist</li>
+</ul>
+<h3>Mode Quick Reference</h3>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Full Name</th>
+<th style="text-align:center">Creates file?</th>
+<th style="text-align:center">Overwrites?</th>
+<th style="text-align:center">Can Read?</th>
+<th style="text-align:center">Can Write?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>'r'</code></td>
+<td>Read</td>
+<td style="text-align:center">❌</td>
+<td style="text-align:center">❌</td>
+<td style="text-align:center">✅</td>
+<td style="text-align:center">❌</td>
+</tr>
+<tr>
+<td><code>'w'</code></td>
+<td>Write</td>
+<td style="text-align:center">✅</td>
+<td style="text-align:center">✅</td>
+<td style="text-align:center">❌</td>
+<td style="text-align:center">✅</td>
+</tr>
+<tr>
+<td><code>'a'</code></td>
+<td>Append</td>
+<td style="text-align:center">✅</td>
+<td style="text-align:center">❌</td>
+<td style="text-align:center">❌</td>
+<td style="text-align:center">✅</td>
+</tr>
+<tr>
+<td><code>'x'</code></td>
+<td>Exclusive create</td>
+<td style="text-align:center">✅ (fails if exists)</td>
+<td style="text-align:center">❌</td>
+<td style="text-align:center">❌</td>
+<td style="text-align:center">✅</td>
+</tr>
+<tr>
+<td><code>'r+'</code></td>
+<td>Read + Write</td>
+<td style="text-align:center">❌</td>
+<td style="text-align:center">❌</td>
+<td style="text-align:center">✅</td>
+<td style="text-align:center">✅</td>
+</tr>
+<tr>
+<td><code>'w+'</code></td>
+<td>Write + Read</td>
+<td style="text-align:center">✅</td>
+<td style="text-align:center">✅</td>
+<td style="text-align:center">✅</td>
+<td style="text-align:center">✅</td>
+</tr>
+<tr>
+<td><code>'a+'</code></td>
+<td>Append + Read</td>
+<td style="text-align:center">✅</td>
+<td style="text-align:center">❌</td>
+<td style="text-align:center">✅</td>
+<td style="text-align:center">✅</td>
+</tr>
+</tbody>
+</table></div></div>
+<h3>Text vs Binary</h3>
+<p>Add <code>'b'</code> to any mode to open in <strong>binary mode</strong> (for images, videos, audio, etc.):</p>
+<ul>
+<li><code>'rb'</code> : Read a binary file (like reading a photo)</li>
+<li><code>'wb'</code> : Write a binary file (like saving a downloaded image)</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># 'r' mode : Read only (file must already exist)</span>
+f = <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">'</span><span class="s">r</span><span class="s">'</span><span class="s">readable:</span><span class="s">"</span>, f.readable(), <span class="s">"</span><span class="s">| writable:</span><span class="s">"</span>, f.writable())
+f.close()
+
+<span class="c"># 'w' mode : Write only (creates or WIPES the file!)</span>
+f = <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/temp_w.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">'</span><span class="s">w</span><span class="s">'</span><span class="s">readable:</span><span class="s">"</span>, f.readable(), <span class="s">"</span><span class="s">| writable:</span><span class="s">"</span>, f.writable())
+f.close()
+
+<span class="c"># 'a' mode : Append only (creates or adds to file)</span>
+f = <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/temp_a.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">a</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">'</span><span class="s">a</span><span class="s">'</span><span class="s">readable:</span><span class="s">"</span>, f.readable(), <span class="s">"</span><span class="s">| writable:</span><span class="s">"</span>, f.writable())
+f.close()
+
+<span class="c"># 'r+' mode : Read AND write (file must exist; cursor starts at beginning)</span>
+f = <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r+</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">'</span><span class="s">r+</span><span class="s">'</span><span class="s">readable:</span><span class="s">"</span>, f.readable(), <span class="s">"</span><span class="s">| writable:</span><span class="s">"</span>, f.writable())
+f.close()
+
+<span class="c"># 'x' mode : Exclusive creation (fails if the file already exists)</span>
+<span class="k">for</span> attempt <span class="k">in</span> (<span class="s">"</span><span class="s">first</span><span class="s">"</span>, <span class="s">"</span><span class="s">second</span><span class="s">"</span>):
+    <span class="k">try</span>:
+        f = <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/brand_new.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">x</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+        f.write(<span class="s">"</span><span class="s">I am a brand new file!</span><span class="s">\n</span><span class="s">"</span>)
+        f.close()
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">'</span><span class="s">x</span><span class="s">'</span><span class="s"> mode, </span><span class="s">{</span>attempt<span class="s">}</span><span class="s"> try : file created successfully!</span><span class="s">"</span>)
+    <span class="k">except</span> <span class="t">FileExistsError</span>:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">'</span><span class="s">x</span><span class="s">'</span><span class="s"> mode, </span><span class="s">{</span>attempt<span class="s">}</span><span class="s"> try : file already exists, refused (as expected)</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>'r'readable: True | writable: False
+'w'readable: False | writable: True
+'a'readable: False | writable: True
+'r+'readable: True | writable: True
+'x' mode, first try : file created successfully!
+'x' mode, second try : file already exists, refused (as expected)</code></pre></div>
+<h3>3. Closing a File</h3>
+<p>When you open a file, the operating system allocates <strong>resources</strong> to manage it. If you forget to close it:</p>
+<ul>
+<li>Memory is wasted</li>
+<li>Other programs may not be able to access the file</li>
+<li>Data you wrote might not be saved (buffering issues)</li>
+</ul>
+<p>Think of it like borrowing a book from a library which you must return.</p>
+<h4>Three ways to close files</h4>
+<p><strong>Method 1 : <code>close()</code> (risky):</strong>
+If an error occurs before <code>f.close()</code>, the file stays open forever.</p>
+<p><strong>Method 2 : <code>try/finally</code> (safer):</strong>
+Guarantees closure even if an error occurs.</p>
+<p><strong>Method 3 : <code>with</code> statement (best!):</strong>
+Automatically closes the file when the block ends. This is the industry standard.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Method 1: Manual close</span>
+f = <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+content = f.read()
+f.close()
+<span class="t">print</span>(<span class="s">"</span><span class="s">File closed:</span><span class="s">"</span>, f.closed)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>File closed: True</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Method 2: try/finally</span>
+<span class="k">try</span>:
+    f = <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+    content = f.read()
+<span class="k">finally</span>:
+    f.close()
+<span class="t">print</span>(<span class="s">"</span><span class="s">File closed:</span><span class="s">"</span>, f.closed)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>File closed: True</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Method 3: 'with' statement</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    content = f.read()
+<span class="c"># File is automatically closed here, no matter what!</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">File closed:</span><span class="s">"</span>, f.closed)
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">The </span><span class="s">'</span><span class="s">with</span><span class="s">'</span><span class="s"> statement is the professional way to handle files. So we will use it always.</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>File closed: True
+
+The 'with' statement is the professional way to handle files. So we will use it always.</code></pre></div>
+</section>
+<section id="s3"><h2><span class="n">3</span>Writing</h2>
+<p>Python gives you two main methods to write data to a file:</p>
+<h4>write(string)</h4>
+<p>Writes a single string to the file. Returns the number of characters written.</p>
+<ul>
+<li>Does <strong>NOT</strong> add a newline automatically, you must add <code>\n</code> yourself</li>
+<li>Think of it like typing on a typewriter: you control every character</li>
+</ul>
+<h4>writelines(list_of_strings)</h4>
+<p>Writes a list of strings to the file all at once. More efficient when you have many lines.</p>
+<ul>
+<li>Also does <strong>NOT</strong> add newlines automatically, have to include <code>\n</code> in each string</li>
+<li>Think of it like stamping a whole stack of pages at once</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># write() : writing strings one at a time</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/shopping_list.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    chars = f.write(<span class="s">"</span><span class="s">My Shopping List:</span><span class="s">\n</span><span class="s">"</span>)
+    
+    f.write(<span class="s">"</span><span class="s">1. Milk</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">2. Eggs</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">3. Bread</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">4. Coffee (the most important one)</span><span class="s">\n</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">Shopping list completed. Let</span><span class="s">'</span><span class="s">s verify:</span><span class="s">"</span>)
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/shopping_list.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(f.read())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>
+Shopping list completed. Let's verify:
+My Shopping List:
+1. Milk
+2. Eggs
+3. Bread
+4. Coffee (the most important one)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># writelines(): writing multiple lines at once</span>
+students = [
+    <span class="s">"</span><span class="s">Alice</span><span class="s">'</span><span class="s">s Score: 95</span><span class="s">\n</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">Bob</span><span class="s">'</span><span class="s">s Score: 87</span><span class="s">\n</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">Carol</span><span class="s">'</span><span class="s">s Score: 92</span><span class="s">\n</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">Dave</span><span class="s">'</span><span class="s">s Score: 78</span><span class="s">\n</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">Eve</span><span class="s">'</span><span class="s">s Score: 99</span><span class="s">\n</span><span class="s">"</span>,
+]
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/students.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    f.write(<span class="s">"</span><span class="s">Student Scores:</span><span class="s">\n</span><span class="s">"</span>)
+    f.writelines(students)  <span class="c"># Write all at once</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Student file completed. Here are the contents:</span><span class="s">"</span>)
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/students.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(f.read())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Student file completed. Here are the contents:
+Student Scores:
+Alice's Score: 95
+Bob's Score: 87
+Carol's Score: 92
+Dave's Score: 78
+Eve's Score: 99</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># 'a' mode to Append: add to end without erasing existing content</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">Before appending, the orignial text:</span><span class="s">"</span>)
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/shopping_list.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(f.read())
+
+<span class="c"># Now add more items</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/shopping_list.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">a</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    f.write(<span class="s">"</span><span class="s">5. Chocolate</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">6. Pizza</span><span class="s">\n</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">After appending:</span><span class="s">"</span>)
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/shopping_list.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(f.read())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Before appending, the orignial text:
+My Shopping List:
+1. Milk
+2. Eggs
+3. Bread
+4. Coffee (the most important one)
+
+After appending:
+My Shopping List:
+1. Milk
+2. Eggs
+3. Bread
+4. Coffee (the most important one)
+5. Chocolate
+6. Pizza</code></pre></div>
+<h3>Real-World Scenario: Writing Application Logs Like Google</h3>
+<p>Every major tech company maintains <strong>log files</strong> which is a records of everything that happens in their systems. Google processes billions of search requests daily, and every error, warning, or event gets written to log files.</p>
+<p>Here's how a simplified logging system might work:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> datetime
+
+<span class="k">def</span> <span class="t">write_log</span>(log_file, level, message):
+    <span class="s">"""Write a timestamped log entry, just like production logging systems."""</span>
+    timestamp = datetime.datetime.now().strftime(<span class="s">"</span><span class="s">%</span><span class="s">Y-</span><span class="s">%</span><span class="s">m-</span><span class="s">%d</span><span class="s"> </span><span class="s">%</span><span class="s">H:</span><span class="s">%</span><span class="s">M:</span><span class="s">%</span><span class="s">S</span><span class="s">"</span>)
+    entry = <span class="s">f</span><span class="s">"</span><span class="s">[</span><span class="s">{</span>timestamp<span class="s">}</span><span class="s">] [</span><span class="s">{</span>level<span class="s">:</span><span class="s">7s</span><span class="s">}</span><span class="s">] </span><span class="s">{</span>message<span class="s">}</span><span class="s">\n</span><span class="s">"</span>
+    <span class="k">with</span> <span class="t">open</span>(log_file, <span class="s">"</span><span class="s">a</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+        f.write(entry)
+
+log_path = <span class="s">"</span><span class="s">file_handling_demo/app.log</span><span class="s">"</span>
+
+<span class="c"># Simulate a web server handling requests</span>
+write_log(log_path, <span class="s">"</span><span class="s">INFO</span><span class="s">"</span>,    <span class="s">"</span><span class="s">Server started on port 8080</span><span class="s">"</span>)
+write_log(log_path, <span class="s">"</span><span class="s">INFO</span><span class="s">"</span>,    <span class="s">"</span><span class="s">User </span><span class="s">'</span><span class="s">alice@gmail.com</span><span class="s">'</span><span class="s"> logged in</span><span class="s">"</span>)
+write_log(log_path, <span class="s">"</span><span class="s">INFO</span><span class="s">"</span>,    <span class="s">"</span><span class="s">Search query: </span><span class="s">'</span><span class="s">python file handling</span><span class="s">'</span><span class="s">"</span>)
+write_log(log_path, <span class="s">"</span><span class="s">WARNING</span><span class="s">"</span>, <span class="s">"</span><span class="s">Response time exceeded 500ms for /api/search</span><span class="s">"</span>)
+write_log(log_path, <span class="s">"</span><span class="s">INFO</span><span class="s">"</span>,    <span class="s">"</span><span class="s">User </span><span class="s">'</span><span class="s">bob@gmail.com</span><span class="s">'</span><span class="s"> logged in</span><span class="s">"</span>)
+write_log(log_path, <span class="s">"</span><span class="s">ERROR</span><span class="s">"</span>,   <span class="s">"</span><span class="s">Database connection timeout, retrying...</span><span class="s">"</span>)
+write_log(log_path, <span class="s">"</span><span class="s">INFO</span><span class="s">"</span>,    <span class="s">"</span><span class="s">Database reconnected successfully</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Application log written! Contents:</span><span class="s">"</span>)
+<span class="t">print</span>()
+<span class="k">with</span> <span class="t">open</span>(log_path, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(f.read())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Application log written! Contents:
+
+[2026-09-04 04:10:17] [INFO   ] Server started on port 8080
+[2026-09-04 04:10:17] [INFO   ] User 'alice@gmail.com' logged in
+[2026-09-04 04:10:17] [INFO   ] Search query: 'python file handling'
+[2026-09-04 04:10:17] [WARNING] Response time exceeded 500ms for /api/search
+[2026-09-04 04:10:17] [INFO   ] User 'bob@gmail.com' logged in
+[2026-09-04 04:10:17] [ERROR  ] Database connection timeout, retrying...
+[2026-09-04 04:10:17] [INFO   ] Database reconnected successfully</code></pre></div>
+</section>
+<section id="s4"><h2><span class="n">4</span>Reading</h2>
+<p>Python offers four ways to read file content, each suited to different needs:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Returns</th>
+<th>Use When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read()</code></td>
+<td>Entire file as one string</td>
+<td>File is small, you need everything</td>
+</tr>
+<tr>
+<td><code>read(n)</code></td>
+<td>Next <code>n</code> characters</td>
+<td>Processing chunks</td>
+</tr>
+<tr>
+<td><code>readline()</code></td>
+<td>Next line as a string</td>
+<td>Processing line by line with control</td>
+</tr>
+<tr>
+<td><code>readlines()</code></td>
+<td>All lines as a list</td>
+<td>You need all lines as a list</td>
+</tr>
+<tr>
+<td><code>for line in file</code></td>
+<td>Lines one at a time</td>
+<td><strong>Most common! Memory-efficient</strong></td>
+</tr>
+</tbody>
+</table></div></div>
+<h4>read() : reads the entire file as one big string</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    content = f.read()
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Type:</span><span class="s">"</span>, <span class="t">type</span>(content))
+    <span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">Full content:</span><span class="s">"</span>)
+    <span class="t">print</span>(content)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Type: &lt;class 'str'&gt;
+
+Full content:
+Day 1: Started learning Python file handling!
+Day 2: Understood the 'with' statement. Life changing!
+Day 3: Read and wrote my first CSV file like a data scientist!</code></pre></div>
+<h4>read(n) : read exactly n characters</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    first_10 = f.read(<span class="n">10</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">First 10 characters: </span><span class="s">{</span><span class="t">repr</span>(first_10)<span class="s">}</span><span class="s">"</span>) <span class="c">#Wraps the string in quotes and makes invisible chars like \n, \t visible </span>
+    
+    next_10 = f.read(<span class="n">10</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Next 10 characters:  </span><span class="s">{</span><span class="t">repr</span>(next_10)<span class="s">}</span><span class="s">"</span>)
+    
+    <span class="c"># Each call continues from where the last one stopped</span>
+    <span class="t">print</span>(<span class="s">"</span><span class="s">(Notice how each read() picks up where the last one left off)</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>First 10 characters: 'Day 1: Sta'
+Next 10 characters:  'rted learn'
+(Notice how each read() picks up where the last one left off)</code></pre></div>
+<h4>readline() : reads one line at a time (includes the \n character)</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    line1 = f.readline()
+    line2 = f.readline()
+    line3 = f.readline()
+    line4 = f.readline()  <span class="c"># Empty string = end of file</span>
+    
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Line 1:</span><span class="s">"</span>, <span class="t">repr</span>(line1))
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Line 2:</span><span class="s">"</span>, <span class="t">repr</span>(line2))
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Line 3:</span><span class="s">"</span>, <span class="t">repr</span>(line3))
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Line 4 (EOF):</span><span class="s">"</span>, <span class="t">repr</span>(line4))  <span class="c"># Returns '' at end of file</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Line 1: 'Day 1: Started learning Python file handling!\n'
+Line 2: "Day 2: Understood the 'with' statement. Life changing!\n"
+Line 3: 'Day 3: Read and wrote my first CSV file like a data scientist!\n'
+Line 4 (EOF): ''</code></pre></div>
+<h4>readlines() : reads all lines and returns them as a list</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    lines = f.readlines()
+    
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Type:</span><span class="s">"</span>, <span class="t">type</span>(lines)) <span class="c"># It shows that f.readlines() returns list of lines</span>
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Number of lines:</span><span class="s">"</span>, <span class="t">len</span>(lines))
+    <span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">All lines:</span><span class="s">"</span>)
+    <span class="k">for</span> i, line <span class="k">in</span> <span class="t">enumerate</span>(lines, <span class="n">1</span>):
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Line </span><span class="s">{</span>i<span class="s">}</span><span class="s">: </span><span class="s">{</span><span class="t">repr</span>(line)<span class="s">}</span><span class="s">"</span>)
+
+<span class="c"># Useful for processing specific lines:</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">First entry:</span><span class="s">"</span>, lines[<span class="n">0</span>].strip())
+<span class="t">print</span>(<span class="s">"</span><span class="s">Last entry:</span><span class="s">"</span>, lines[-<span class="n">1</span>].strip())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Type: &lt;class 'list'&gt;
+Number of lines: 3
+
+All lines:
+  Line 1: 'Day 1: Started learning Python file handling!\n'
+  Line 2: "Day 2: Understood the 'with' statement. Life changing!\n"
+  Line 3: 'Day 3: Read and wrote my first CSV file like a data scientist!\n'
+
+First entry: Day 1: Started learning Python file handling!
+Last entry: Day 3: Read and wrote my first CSV file like a data scientist!</code></pre></div>
+<h4>for loop : The best way for most cases</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Memory-efficient: reads one line at a time without loading everything</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Reading file entries:</span><span class="s">"</span>)
+    <span class="t">print</span>()
+    <span class="k">for</span> line_num, line <span class="k">in</span> <span class="t">enumerate</span>(f, <span class="n">1</span>):
+        line = line.strip()  <span class="c"># Remove the trailing \n</span>
+        <span class="k">if</span> line:             <span class="c"># Skip empty lines</span>
+            <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Entry </span><span class="s">{</span>line_num<span class="s">}</span><span class="s">: </span><span class="s">{</span>line<span class="s">}</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">The for loop is memory-efficient, perfect for large files!</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">Imagine reading a 10 GB server log, you can</span><span class="s">'</span><span class="s">t load it all at once!</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Reading file entries:
+
+  Entry 1: Day 1: Started learning Python file handling!
+  Entry 2: Day 2: Understood the 'with' statement. Life changing!
+  Entry 3: Day 3: Read and wrote my first CSV file like a data scientist!
+
+The for loop is memory-efficient, perfect for large files!
+Imagine reading a 10 GB server log, you can't load it all at once!</code></pre></div>
+<h3>Real-World Scenario: Reading User Data Like Netflix</h3>
+<p>Netflix needs to analyze user watch history to power its recommendation engine. They process millions of lines of watch history data stored in files. Here is a simplified version of how that might work:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># First, let's create some sample Netflix-style watch history</span>
+watch_history = [
+    <span class="s">"</span><span class="s">alice,Stranger Things,S01E01,45:30,2024-01-15</span><span class="s">\n</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">alice,Stranger Things,S01E02,50:22,2024-01-15</span><span class="s">\n</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">alice,The Crown,S01E01,58:10,2024-01-16</span><span class="s">\n</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">bob,Breaking Bad,S01E01,47:00,2024-01-15</span><span class="s">\n</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">bob,Breaking Bad,S01E02,48:30,2024-01-16</span><span class="s">\n</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">carol,Money Heist,S01E01,42:15,2024-01-17</span><span class="s">\n</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">alice,Breaking Bad,S01E01,47:00,2024-01-17</span><span class="s">\n</span><span class="s">"</span>,
+]
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/watch_history.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    f.writelines(watch_history)
+
+<span class="c"># Analyze: what shows does each user watch?</span>
+user_shows = {}
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/watch_history.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="k">for</span> line <span class="k">in</span> f:
+        parts = line.strip().split(<span class="s">"</span><span class="s">,</span><span class="s">"</span>)
+        user, show = parts[<span class="n">0</span>], parts[<span class="n">1</span>]
+        <span class="k">if</span> user <span class="k">not</span> <span class="k">in</span> user_shows:
+            user_shows[user] = <span class="t">set</span>()
+        user_shows[user].add(show)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Netflix-style User Preferences:</span><span class="s">"</span>)
+<span class="k">for</span> user, shows <span class="k">in</span> user_shows.items():
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>user<span class="s">}</span><span class="s">: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(<span class="t">sorted</span>(shows))<span class="s">}</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">This is the foundation of recommendation systems!</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Netflix-style User Preferences:
+  alice: Breaking Bad, Stranger Things, The Crown
+  bob: Breaking Bad
+  carol: Money Heist
+
+This is the foundation of recommendation systems!</code></pre></div>
+</section>
+<section id="s5"><h2><span class="n">5</span>Moving around a file</h2>
+<p>When you read from a file, Python tracks your position with an invisible <strong>cursor</strong>, just like the blinking cursor in a text editor. Every character you read moves the cursor forward.</p>
+<ul>
+<li><strong><code>tell()</code></strong> : &quot;Where is the cursor right now?&quot; Returns the current byte position.</li>
+<li><strong><code>seek(position)</code></strong> : &quot;Move the cursor to this position.&quot; Like teleporting!</li>
+</ul>
+<p>Think of a file like a cassette tape:</p>
+<ul>
+<li><code>tell()</code> shows which second of the tape you're at</li>
+<li><code>seek()</code> lets you fast-forward or rewind to any point</li>
+</ul>
+<p><strong><code>seek(offset, whence)</code> : detailed signature:</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th><code>whence</code> value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code> (default)</td>
+<td>From the beginning of the file</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>From the current position</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td>From the end of the file</td>
+</tr>
+</tbody>
+</table></div></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Starting position:</span><span class="s">"</span>, f.tell())     <span class="c"># 0 at the beginning</span>
+    
+    first_line = f.readline()
+    <span class="t">print</span>(<span class="s">"</span><span class="s">After reading line 1:</span><span class="s">"</span>, f.tell())   <span class="c"># Moved forward!</span>
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Line 1 was:</span><span class="s">"</span>, <span class="t">repr</span>(first_line))
+    
+    <span class="c"># Read another line</span>
+    second_line = f.readline()
+    <span class="t">print</span>(<span class="s">"</span><span class="s">After reading line 2:</span><span class="s">"</span>, f.tell())
+    
+    <span class="c"># Go back to the very beginning</span>
+    f.seek(<span class="n">0</span>)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">After seek(0):</span><span class="s">"</span>, f.tell())       <span class="c"># Back to 0!</span>
+    
+    <span class="c"># Read again from the start</span>
+    line_again = f.readline()
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Line 1 again:</span><span class="s">"</span>, <span class="t">repr</span>(line_again))
+    
+    <span class="c"># Jump to a specific position (e.g., skip the first 7 characters "Day 1: ")</span>
+    f.seek(<span class="n">7</span>)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">After seek(7):</span><span class="s">"</span>, <span class="t">repr</span>(f.read(<span class="n">8</span>)))  <span class="c"># Reads 8 chars from position 7</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Starting position: 0
+After reading line 1: 46
+Line 1 was: 'Day 1: Started learning Python file handling!\n'
+After reading line 2: 101
+
+After seek(0): 0
+Line 1 again: 'Day 1: Started learning Python file handling!\n'
+
+After seek(7): 'Started '</code></pre></div>
+<h3>7. File Object Properties</h3>
+<p>Once you open a file, the file object comes with useful <strong>properties</strong> that let you inspect its state:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Property / Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.name</code></td>
+<td>The name/path of the file</td>
+</tr>
+<tr>
+<td><code>.mode</code></td>
+<td>The mode the file was opened in</td>
+</tr>
+<tr>
+<td><code>.closed</code></td>
+<td><code>True</code> if the file is closed, <code>False</code> if open</td>
+</tr>
+<tr>
+<td><code>.readable()</code></td>
+<td><code>True</code> if the file can be read</td>
+</tr>
+<tr>
+<td><code>.writable()</code></td>
+<td><code>True</code> if the file can be written to</td>
+</tr>
+<tr>
+<td><code>.seekable()</code></td>
+<td><code>True</code> if <code>seek()</code> is supported</td>
+</tr>
+</tbody>
+</table></div></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r+</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">File Object Properties: </span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .name       : </span><span class="s">{</span>f.name<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .mode       : </span><span class="s">{</span>f.mode<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .closed     : </span><span class="s">{</span>f.closed<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .readable() : </span><span class="s">{</span>f.readable()<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .writable() : </span><span class="s">{</span>f.writable()<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .seekable() : </span><span class="s">{</span>f.seekable()<span class="s">}</span><span class="s">"</span>)
+
+<span class="c"># After the 'with' block, the file is closed</span>
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">\n</span><span class="s">After </span><span class="s">'</span><span class="s">with</span><span class="s">'</span><span class="s"> block:</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .closed     : </span><span class="s">{</span>f.closed<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">The file was automatically closed!</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>File Object Properties: 
+  .name       : file_handling_demo/learn.txt
+  .mode       : r+
+  .closed     : False
+  .readable() : True
+  .writable() : True
+  .seekable() : True
+
+After 'with' block:
+  .closed     : True
+The file was automatically closed!</code></pre></div>
+</section>
+<section id="s6"><h2><span class="n">6</span>Folders and paths</h2>
+<p>The <code>os</code> module is Python's interface to your operating system. It lets you:</p>
+<ul>
+<li>Navigate the file system (like writing <code>cd</code> in the terminal)</li>
+<li>Create and delete directories</li>
+<li>Rename and delete files</li>
+<li>List directory contents</li>
+</ul>
+<p>Think of the <code>os</code> module as your <strong>File Explorer / Finder</strong>, but controlled by Python code.</p>
+<h3>Key Functions at a Glance</h3>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What It Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>os.getcwd()</code></td>
+<td>Get current working directory</td>
+</tr>
+<tr>
+<td><code>os.chdir(path)</code></td>
+<td>Change directory</td>
+</tr>
+<tr>
+<td><code>os.listdir(path)</code></td>
+<td>List files and folders</td>
+</tr>
+<tr>
+<td><code>os.mkdir(path)</code></td>
+<td>Create one directory</td>
+</tr>
+<tr>
+<td><code>os.makedirs(path)</code></td>
+<td>Create directory + all parent directories</td>
+</tr>
+<tr>
+<td><code>os.rmdir(path)</code></td>
+<td>Remove an <strong>empty</strong> directory</td>
+</tr>
+<tr>
+<td><code>os.rename(src, dst)</code></td>
+<td>Rename a file or directory</td>
+</tr>
+<tr>
+<td><code>os.remove(path)</code></td>
+<td>Delete a file</td>
+</tr>
+<tr>
+<td><code>os.path.exists(path)</code></td>
+<td>Check if file/folder exists</td>
+</tr>
+<tr>
+<td><code>os.path.isfile(path)</code></td>
+<td>Check if it's a file</td>
+</tr>
+<tr>
+<td><code>os.path.isdir(path)</code></td>
+<td>Check if it's a directory</td>
+</tr>
+<tr>
+<td><code>os.path.join(...)</code></td>
+<td>Build paths safely (works on all OS)</td>
+</tr>
+<tr>
+<td><code>os.path.getsize(path)</code></td>
+<td>Get file size in bytes</td>
+</tr>
+<tr>
+<td><code>os.path.abspath(path)</code></td>
+<td>Get absolute path</td>
+</tr>
+<tr>
+<td><code>os.path.basename(path)</code></td>
+<td>Get filename from path</td>
+</tr>
+<tr>
+<td><code>os.path.dirname(path)</code></td>
+<td>Get directory from path</td>
+</tr>
+</tbody>
+</table></div></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> os
+
+<span class="c"># Where are we right now?</span>
+current_dir = os.getcwd()
+<span class="t">print</span>(<span class="s">"</span><span class="s">Current directory:</span><span class="s">"</span>, current_dir)
+
+<span class="c"># What files and folders are in the demo folder?</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">Contents of file_handling_demo/: </span><span class="s">"</span>)
+<span class="k">for</span> item <span class="k">in</span> os.listdir(<span class="s">"</span><span class="s">file_handling_demo</span><span class="s">"</span>):
+    size = os.path.getsize(<span class="s">f</span><span class="s">"</span><span class="s">file_handling_demo/</span><span class="s">{</span>item<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>item<span class="s">:</span><span class="s">18s</span><span class="s">}</span><span class="s">  (</span><span class="s">{</span>size<span class="s">}</span><span class="s"> bytes)</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Current directory: /Users/kumarshikhar/Python-Programming-Code
+
+Contents of file_handling_demo/: 
+  watch_history.txt   (299 bytes)
+  shopping_list.txt   (100 bytes)
+  students.txt        (101 bytes)
+  temp_w.txt          (0 bytes)
+  temp_a.txt          (0 bytes)
+  app.log             (473 bytes)
+  brand_new.txt       (23 bytes)
+  learn.txt           (164 bytes)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> os
+
+<span class="c"># Create a directory</span>
+os.mkdir(<span class="s">"</span><span class="s">file_handling_demo/reports</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">Created: file_handling_demo/reports/</span><span class="s">"</span>)
+
+<span class="c"># makedirs() creates all intermediate directories at once</span>
+os.makedirs(<span class="s">"</span><span class="s">file_handling_demo/archive/2026/january</span><span class="s">"</span>, exist_ok=<span class="k">True</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">Created: file_handling_demo/archive/2026/january/</span><span class="s">"</span>) <span class="c">#created 3 directories: archive, 2026 &amp; january at once</span>
+
+<span class="c"># exist_ok=True tells os.makedirs() to silently do nothing if the directory already exists, instead of crashing with an error</span>
+os.makedirs(<span class="s">"</span><span class="s">file_handling_demo/reports</span><span class="s">"</span>, exist_ok=<span class="k">True</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Created: file_handling_demo/reports/
+Created: file_handling_demo/archive/2026/january/</code></pre></div>
+<p>By default, <strong>exist_ok is False</strong>. So if the directory already exists, Python raises a <strong>FileExistsError</strong> and stops execution</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> os
+
+<span class="c"># Create a test file to play with</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/old_name.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>) <span class="k">as</span> f:
+    f.write(<span class="s">"</span><span class="s">I will be renamed!</span><span class="s">\n</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Before rename:</span><span class="s">"</span>, os.path.exists(<span class="s">"</span><span class="s">file_handling_demo/old_name.txt</span><span class="s">"</span>))
+
+<span class="c"># Rename the file</span>
+os.rename(<span class="s">"</span><span class="s">file_handling_demo/old_name.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">file_handling_demo/new_name.txt</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">After rename: </span><span class="s">"</span>, os.path.exists(<span class="s">"</span><span class="s">file_handling_demo/old_name.txt</span><span class="s">"</span>)) <span class="c">#old_name</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">After rename: </span><span class="s">"</span>, os.path.exists(<span class="s">"</span><span class="s">file_handling_demo/new_name.txt</span><span class="s">"</span>))
+
+<span class="c"># Safe deletion: always check before removing!</span>
+<span class="k">if</span> os.path.exists(<span class="s">"</span><span class="s">file_handling_demo/new_name.txt</span><span class="s">"</span>):
+    os.remove(<span class="s">"</span><span class="s">file_handling_demo/new_name.txt</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">File removed safely!</span><span class="s">"</span>)
+
+<span class="c"># Remove empty directories</span>
+os.rmdir(<span class="s">"</span><span class="s">file_handling_demo/reports</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">Empty directory removed!</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Before rename: True
+After rename:  False
+After rename:  True
+File removed safely!
+Empty directory removed!</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> os
+
+<span class="c"># os.path for working with file paths</span>
+file_path = <span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">os.path Functions: </span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  exists()   : </span><span class="s">{</span>os.path.exists(file_path)<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  isfile()   : </span><span class="s">{</span>os.path.isfile(file_path)<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  isdir()    : </span><span class="s">{</span>os.path.isdir(file_path)<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  getsize()  : </span><span class="s">{</span>os.path.getsize(file_path)<span class="s">}</span><span class="s"> bytes</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  abspath()  : </span><span class="s">{</span>os.path.abspath(file_path)<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  basename() : </span><span class="s">{</span>os.path.basename(file_path)<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  dirname()  : </span><span class="s">{</span>os.path.dirname(file_path)<span class="s">}</span><span class="s">"</span>)
+
+<span class="c"># os.path.join() build paths that work on all operating systems</span>
+<span class="c"># On Windows, separators are \, on Mac/Linux they're /</span>
+safe_path = os.path.join(<span class="s">"</span><span class="s">file_handling_demo</span><span class="s">"</span>, <span class="s">"</span><span class="s">reports</span><span class="s">"</span>, <span class="s">"</span><span class="s">summary.txt</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">\n</span><span class="s"> os.path.join(): </span><span class="s">{</span>safe_path<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>os.path Functions: 
+  exists()   : True
+  isfile()   : True
+  isdir()    : False
+  getsize()  : 164 bytes
+  abspath()  : /Users/kumarshikhar/Python-Programming-Code/file_handling_demo/learn.txt
+  basename() : learn.txt
+  dirname()  : file_handling_demo
+
+ os.path.join(): file_handling_demo/reports/summary.txt</code></pre></div>
+<h3>9. Modern Path Handling : pathlib (Python 3.4+)</h3>
+<p>While <code>os.path</code> works, Python 3.4 introduced <code>pathlib</code> which is a much more elegant, object-oriented way to work with file paths.</p>
+<p>Instead of writing:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>os.path.join(<span class="s">"</span><span class="s">folder</span><span class="s">"</span>, <span class="s">"</span><span class="s">subfolder</span><span class="s">"</span>, <span class="s">"</span><span class="s">file.txt</span><span class="s">"</span>)</code></pre></div>
+<p>You write:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>Path(<span class="s">"</span><span class="s">folder</span><span class="s">"</span>) / <span class="s">"</span><span class="s">subfolder</span><span class="s">"</span> / <span class="s">"</span><span class="s">file.txt</span><span class="s">"</span></code></pre></div>
+<p>The <code>/</code> operator for joining paths. <code>pathlib.Path</code> objects know they're paths. They have smart methods built in, making your code cleaner and more readable.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="c"># Create a Path object</span>
+p = Path(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">pathlib.Path Properties:</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Path object : </span><span class="s">{</span>p<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .name       : </span><span class="s">{</span>p.name<span class="s">}</span><span class="s">"</span>)        <span class="c"># filename with extension</span>
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .stem       : </span><span class="s">{</span>p.stem<span class="s">}</span><span class="s">"</span>)        <span class="c"># filename without extension</span>
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .suffix     : </span><span class="s">{</span>p.suffix<span class="s">}</span><span class="s">"</span>)      <span class="c"># just the extension</span>
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .parent     : </span><span class="s">{</span>p.parent<span class="s">}</span><span class="s">"</span>)      <span class="c"># parent directory</span>
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .exists()   : </span><span class="s">{</span>p.exists()<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .is_file()  : </span><span class="s">{</span>p.is_file()<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .is_dir()   : </span><span class="s">{</span>p.is_dir()<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  .stat().st_size: </span><span class="s">{</span>p.stat().st_size<span class="s">}</span><span class="s"> bytes</span><span class="s">"</span>)
+
+<span class="c"># Join paths with / operator</span>
+base = Path(<span class="s">"</span><span class="s">file_handling_demo</span><span class="s">"</span>)
+log_path = base / <span class="s">"</span><span class="s">logs</span><span class="s">"</span> / <span class="s">"</span><span class="s">server.log</span><span class="s">"</span>
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">\n</span><span class="s">Joined path: </span><span class="s">{</span>log_path<span class="s">}</span><span class="s">"</span>)
+
+<span class="c"># Glob is used to find files matching a pattern</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">All .txt files in file_handling_demo/:</span><span class="s">"</span>)
+<span class="k">for</span> txt_file <span class="k">in</span> Path(<span class="s">"</span><span class="s">file_handling_demo</span><span class="s">"</span>).glob(<span class="s">"</span><span class="s">*.txt</span><span class="s">"</span>):
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>txt_file.name<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>pathlib.Path Properties:
+  Path object : file_handling_demo/learn.txt
+  .name       : learn.txt
+  .stem       : learn
+  .suffix     : .txt
+  .parent     : file_handling_demo
+  .exists()   : True
+  .is_file()  : True
+  .is_dir()   : False
+  .stat().st_size: 164 bytes
+
+Joined path: file_handling_demo/logs/server.log
+
+All .txt files in file_handling_demo/:
+  watch_history.txt
+  shopping_list.txt
+  students.txt
+  temp_w.txt
+  temp_a.txt
+  brand_new.txt
+  learn.txt</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="c"># pathlib can read and write files directly!</span>
+p = Path(<span class="s">"</span><span class="s">file_handling_demo/pathlib_test.txt</span><span class="s">"</span>)
+
+<span class="c"># Write text directly with p.write_text()</span>
+p.write_text(<span class="s">"</span><span class="s">Hello from pathlib!</span><span class="s">\n</span><span class="s">No open() needed!</span><span class="s">\n</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+
+<span class="c"># Read text directly with .read_text()</span>
+content = p.read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+<span class="t">print</span>(content)
+
+<span class="c"># Create directories</span>
+new_dir = Path(<span class="s">"</span><span class="s">file_handling_demo/pathlib_dir</span><span class="s">"</span>)
+new_dir.mkdir(exist_ok=<span class="k">True</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Directory created: </span><span class="s">{</span>new_dir<span class="s">}</span><span class="s">"</span>)
+
+<span class="c"># Clean up</span>
+p.unlink()          <span class="c"># Delete the file</span>
+new_dir.rmdir()     <span class="c"># Remove the directory</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">Cleaned up!</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Hello from pathlib!
+No open() needed!
+
+Directory created: file_handling_demo/pathlib_dir
+Cleaned up!</code></pre></div>
+</section>
+<section id="s7"><h2><span class="n">7</span>CSV files</h2>
+<p>CSV (Comma-Separated Values) is the most universal data format in the world. Open any spreadsheet, export from any database, download from any API, the chances are it gives you CSV.</p>
+<p><strong>Why not just use <code>open()</code> and split by commas?</strong>
+Because CSV has edge cases: values with commas inside them, quoted strings, escaped characters, different delimiters. The <code>csv</code> module handles all of this for you.</p>
+<h3>The CSV Module's Four Tools</h3>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Use Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>csv.reader</code></td>
+<td>Read CSV rows as lists</td>
+</tr>
+<tr>
+<td><code>csv.writer</code></td>
+<td>Write lists as CSV rows</td>
+</tr>
+<tr>
+<td><code>csv.DictReader</code></td>
+<td>Read CSV rows as dictionaries (column names as keys)</td>
+</tr>
+<tr>
+<td><code>csv.DictWriter</code></td>
+<td>Write dictionaries as CSV rows</td>
+</tr>
+</tbody>
+</table></div></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> csv
+
+<span class="c"># csv.writer to write rows as lists</span>
+employees = [
+    [<span class="s">"</span><span class="s">Name</span><span class="s">"</span>, <span class="s">"</span><span class="s">Department</span><span class="s">"</span>, <span class="s">"</span><span class="s">Salary</span><span class="s">"</span>, <span class="s">"</span><span class="s">Years</span><span class="s">"</span>],
+    [<span class="s">"</span><span class="s">Alice Johnson</span><span class="s">"</span>, <span class="s">"</span><span class="s">Engineering</span><span class="s">"</span>, <span class="n">95000</span>, <span class="n">5</span>],
+    [<span class="s">"</span><span class="s">Bob Smith</span><span class="s">"</span>, <span class="s">"</span><span class="s">Marketing</span><span class="s">"</span>, <span class="n">72000</span>, <span class="n">3</span>],
+    [<span class="s">"</span><span class="s">Carol White</span><span class="s">"</span>, <span class="s">"</span><span class="s">Engineering</span><span class="s">"</span>, <span class="n">105000</span>, <span class="n">8</span>],
+    [<span class="s">"</span><span class="s">Dave Brown</span><span class="s">"</span>, <span class="s">"</span><span class="s">HR</span><span class="s">"</span>, <span class="n">65000</span>, <span class="n">2</span>],
+    [<span class="s">"</span><span class="s">Eve Davis, PhD</span><span class="s">"</span>, <span class="s">"</span><span class="s">Research</span><span class="s">"</span>, <span class="n">115000</span>, <span class="n">10</span>],
+]
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/employees.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, newline=<span class="s">"</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    writer = csv.writer(f)
+    writer.writerows(employees)  <span class="c"># Write all rows at once</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">CSV file written. Let</span><span class="s">'</span><span class="s">s see the raw content:</span><span class="s">"</span>)
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/employees.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(f.read())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>CSV file written. Let's see the raw content:
+Name,Department,Salary,Years
+Alice Johnson,Engineering,95000,5
+Bob Smith,Marketing,72000,3
+Carol White,Engineering,105000,8
+Dave Brown,HR,65000,2
+"Eve Davis, PhD",Research,115000,10</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> csv
+
+<span class="c"># csv.reader — read rows as lists</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">Reading with csv.reader:</span><span class="s">"</span>)
+<span class="t">print</span>()
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/employees.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    reader = csv.reader(f)
+    header = <span class="t">next</span>(reader)   <span class="c"># Read the first row as header</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Columns: </span><span class="s">{</span>header<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>()
+    
+    <span class="k">for</span> row <span class="k">in</span> reader:
+        name, dept, salary, years = row
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>name<span class="s">:</span><span class="s">&lt;15</span><span class="s">}</span><span class="s"> | </span><span class="s">{</span>dept<span class="s">:</span><span class="s">&lt;11</span><span class="s">}</span><span class="s"> | $</span><span class="s">{</span><span class="t">int</span>(salary)<span class="s">:</span><span class="s">&gt;7,</span><span class="s">}</span><span class="s"> | </span><span class="s">{</span>years<span class="s">}</span><span class="s"> yrs</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Reading with csv.reader:
+
+Columns: ['Name', 'Department', 'Salary', 'Years']
+
+  Alice Johnson   | Engineering | $ 95,000 | 5 yrs
+  Bob Smith       | Marketing   | $ 72,000 | 3 yrs
+  Carol White     | Engineering | $105,000 | 8 yrs
+  Dave Brown      | HR          | $ 65,000 | 2 yrs
+  Eve Davis, PhD  | Research    | $115,000 | 10 yrs</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> csv
+
+<span class="c"># csv.DictReader reads each row as a dictionary!</span>
+<span class="c"># Column headers become the keys automatically</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">Reading with csv.DictReader:</span><span class="s">"</span>)
+<span class="t">print</span>()
+
+total_salary = <span class="n">0</span>
+engineers = []
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/employees.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    reader = csv.DictReader(f)
+    
+    <span class="k">for</span> row <span class="k">in</span> reader:
+        <span class="c"># Access values by column name as it is much more readable!</span>
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>row[<span class="s">'</span><span class="s">Name</span><span class="s">'</span>]<span class="s">}</span><span class="s">: </span><span class="s">{</span>row[<span class="s">'</span><span class="s">Department</span><span class="s">'</span>]<span class="s">}</span><span class="s"> ($</span><span class="s">{</span><span class="t">int</span>(row[<span class="s">'</span><span class="s">Salary</span><span class="s">'</span>])<span class="s">:</span><span class="s">,</span><span class="s">}</span><span class="s">)</span><span class="s">"</span>) <span class="c"># :, adds comma-separator for thousands so 95000 -&gt; 95,000</span>
+        total_salary += <span class="t">int</span>(row[<span class="s">"</span><span class="s">Salary</span><span class="s">"</span>])
+        <span class="k">if</span> row[<span class="s">"</span><span class="s">Department</span><span class="s">"</span>] == <span class="s">"</span><span class="s">Engineering</span><span class="s">"</span>:
+            engineers.append(row[<span class="s">"</span><span class="s">Name</span><span class="s">"</span>])
+
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">\n</span><span class="s">Total salary bill: $</span><span class="s">{</span>total_salary<span class="s">:</span><span class="s">,</span><span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Engineers: </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(engineers)<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Reading with csv.DictReader:
+
+  Alice Johnson: Engineering ($95,000)
+  Bob Smith: Marketing ($72,000)
+  Carol White: Engineering ($105,000)
+  Dave Brown: HR ($65,000)
+  Eve Davis, PhD: Research ($115,000)
+
+Total salary bill: $452,000
+Engineers: Alice Johnson, Carol White</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> csv
+
+<span class="c"># csv.DictWriter to write dictionaries as CSV rows</span>
+new_employees = [
+    {<span class="s">"</span><span class="s">Name</span><span class="s">"</span>: <span class="s">"</span><span class="s">Frank Lee</span><span class="s">"</span>, <span class="s">"</span><span class="s">Department</span><span class="s">"</span>: <span class="s">"</span><span class="s">Engineering</span><span class="s">"</span>, <span class="s">"</span><span class="s">Salary</span><span class="s">"</span>: <span class="n">98000</span>, <span class="s">"</span><span class="s">Years</span><span class="s">"</span>: <span class="n">4</span>},
+    {<span class="s">"</span><span class="s">Name</span><span class="s">"</span>: <span class="s">"</span><span class="s">Grace Kim</span><span class="s">"</span>, <span class="s">"</span><span class="s">Department</span><span class="s">"</span>: <span class="s">"</span><span class="s">Design</span><span class="s">"</span>, <span class="s">"</span><span class="s">Salary</span><span class="s">"</span>: <span class="n">82000</span>, <span class="s">"</span><span class="s">Years</span><span class="s">"</span>: <span class="n">6</span>},
+]
+
+fieldnames = [<span class="s">"</span><span class="s">Name</span><span class="s">"</span>, <span class="s">"</span><span class="s">Department</span><span class="s">"</span>, <span class="s">"</span><span class="s">Salary</span><span class="s">"</span>, <span class="s">"</span><span class="s">Years</span><span class="s">"</span>]
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/new_employees.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, newline=<span class="s">"</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    writer = csv.DictWriter(f, fieldnames=fieldnames)
+    writer.writeheader()     <span class="c"># Writes the column header row</span>
+    writer.writerows(new_employees)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">New employees CSV created!</span><span class="s">"</span>)
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/new_employees.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(f.read())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>New employees CSV created!
+Name,Department,Salary,Years
+Frank Lee,Engineering,98000,4
+Grace Kim,Design,82000,6</code></pre></div>
+<h3>Real-World Scenario: Processing Orders Like Amazon</h3>
+<p>Amazon processes millions of orders. Each order record is often stored as CSV data. Here's a simplified order analytics pipeline:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> csv
+<span class="k">from</span> collections <span class="k">import</span> defaultdict
+
+<span class="c"># Create sample order data (like Amazon's order database export)</span>
+orders = [
+    [<span class="s">"</span><span class="s">order_id</span><span class="s">"</span>, <span class="s">"</span><span class="s">customer</span><span class="s">"</span>, <span class="s">"</span><span class="s">product</span><span class="s">"</span>, <span class="s">"</span><span class="s">category</span><span class="s">"</span>, <span class="s">"</span><span class="s">price</span><span class="s">"</span>, <span class="s">"</span><span class="s">quantity</span><span class="s">"</span>],
+    [<span class="s">"</span><span class="s">A001</span><span class="s">"</span>, <span class="s">"</span><span class="s">Alice</span><span class="s">"</span>, <span class="s">"</span><span class="s">Python Book</span><span class="s">"</span>, <span class="s">"</span><span class="s">Books</span><span class="s">"</span>, <span class="n">29.99</span>, <span class="n">2</span>],
+    [<span class="s">"</span><span class="s">A002</span><span class="s">"</span>, <span class="s">"</span><span class="s">Bob</span><span class="s">"</span>, <span class="s">"</span><span class="s">Wireless Mouse</span><span class="s">"</span>, <span class="s">"</span><span class="s">Electronics</span><span class="s">"</span>, <span class="n">45.00</span>, <span class="n">1</span>],
+    [<span class="s">"</span><span class="s">A003</span><span class="s">"</span>, <span class="s">"</span><span class="s">Alice</span><span class="s">"</span>, <span class="s">"</span><span class="s">Coffee Maker</span><span class="s">"</span>, <span class="s">"</span><span class="s">Appliances</span><span class="s">"</span>, <span class="n">89.99</span>, <span class="n">1</span>],
+    [<span class="s">"</span><span class="s">A004</span><span class="s">"</span>, <span class="s">"</span><span class="s">Carol</span><span class="s">"</span>, <span class="s">"</span><span class="s">Python Book</span><span class="s">"</span>, <span class="s">"</span><span class="s">Books</span><span class="s">"</span>, <span class="n">29.99</span>, <span class="n">3</span>],
+    [<span class="s">"</span><span class="s">A005</span><span class="s">"</span>, <span class="s">"</span><span class="s">Bob</span><span class="s">"</span>, <span class="s">"</span><span class="s">Keyboard</span><span class="s">"</span>, <span class="s">"</span><span class="s">Electronics</span><span class="s">"</span>, <span class="n">75.00</span>, <span class="n">1</span>],
+    [<span class="s">"</span><span class="s">A006</span><span class="s">"</span>, <span class="s">"</span><span class="s">Dave</span><span class="s">"</span>, <span class="s">"</span><span class="s">Coffee Maker</span><span class="s">"</span>, <span class="s">"</span><span class="s">Appliances</span><span class="s">"</span>, <span class="n">89.99</span>, <span class="n">2</span>],
+    [<span class="s">"</span><span class="s">A007</span><span class="s">"</span>, <span class="s">"</span><span class="s">Alice</span><span class="s">"</span>, <span class="s">"</span><span class="s">Headphones</span><span class="s">"</span>, <span class="s">"</span><span class="s">Electronics</span><span class="s">"</span>, <span class="n">120.00</span>, <span class="n">1</span>],
+]
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/orders.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, newline=<span class="s">"</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    csv.writer(f).writerows(orders)
+
+<span class="c"># Analyze: revenue by category</span>
+revenue_by_category = defaultdict(<span class="t">float</span>)
+orders_by_customer = defaultdict(<span class="t">int</span>)
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/orders.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="k">for</span> row <span class="k">in</span> csv.DictReader(f):
+        revenue = <span class="t">float</span>(row[<span class="s">"</span><span class="s">price</span><span class="s">"</span>]) * <span class="t">int</span>(row[<span class="s">"</span><span class="s">quantity</span><span class="s">"</span>])
+        revenue_by_category[row[<span class="s">"</span><span class="s">category</span><span class="s">"</span>]] += revenue
+        orders_by_customer[row[<span class="s">"</span><span class="s">customer</span><span class="s">"</span>]] += <span class="n">1</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Amazon-style Sales Report: </span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">Revenue by Category:</span><span class="s">"</span>)
+<span class="k">for</span> cat, rev <span class="k">in</span> <span class="t">sorted</span>(revenue_by_category.items(), key=<span class="k">lambda</span> x: -x[<span class="n">1</span>]):
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>cat<span class="s">:</span><span class="s">&lt;15</span><span class="s">}</span><span class="s">: $</span><span class="s">{</span>rev<span class="s">:</span><span class="s">&gt;8.2f</span><span class="s">}</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">Orders by Customer:</span><span class="s">"</span>)
+<span class="k">for</span> customer, count <span class="k">in</span> <span class="t">sorted</span>(orders_by_customer.items()):
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>customer<span class="s">:</span><span class="s">&lt;10</span><span class="s">}</span><span class="s">: </span><span class="s">{</span>count<span class="s">}</span><span class="s"> orders</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Amazon-style Sales Report: 
+
+Revenue by Category:
+  Appliances     : $  269.97
+  Electronics    : $  240.00
+  Books          : $  149.95
+
+Orders by Customer:
+  Alice     : 3 orders
+  Bob       : 2 orders
+  Carol     : 1 orders
+  Dave      : 1 orders</code></pre></div>
+</section>
+<section id="s8"><h2><span class="n">8</span>JSON files</h2>
+<p>JSON (JavaScript Object Notation) is the language of the internet. Every web API, every mobile app config, every modern web service communicates using JSON.</p>
+<p>JSON maps naturally to Python:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>JSON</th>
+<th>Python</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>object {}</code></td>
+<td><code>dict</code></td>
+</tr>
+<tr>
+<td><code>array []</code></td>
+<td><code>list</code></td>
+</tr>
+<tr>
+<td><code>string &quot;&quot;</code></td>
+<td><code>str</code></td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td><code>int</code> / <code>float</code></td>
+</tr>
+<tr>
+<td><code>true</code> / <code>false</code></td>
+<td><code>True</code> / <code>False</code></td>
+</tr>
+<tr>
+<td><code>null</code></td>
+<td><code>None</code></td>
+</tr>
+</tbody>
+</table></div></div>
+<h3>The Four JSON Functions</h3>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Direction</th>
+<th>Use Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>json.dump(obj, file)</code></td>
+<td>Python → File</td>
+<td>Save Python data to a JSON file</td>
+</tr>
+<tr>
+<td><code>json.load(file)</code></td>
+<td>File → Python</td>
+<td>Load JSON from a file into Python</td>
+</tr>
+<tr>
+<td><code>json.dumps(obj)</code></td>
+<td>Python → String</td>
+<td>Convert Python to JSON string</td>
+</tr>
+<tr>
+<td><code>json.loads(string)</code></td>
+<td>String → Python</td>
+<td>Parse JSON string into Python</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>Memory trick:</strong> <code>dump</code>/<strong><code>load</code></strong> work with <strong>files</strong>. <code>dumps</code>/<strong><code>loads</code></strong> work with <strong>strings</strong> (the 's' stands for 'string'!)</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> json
+
+<span class="c"># Let's save data from a python dictionary to json</span>
+user_profile = {
+    <span class="s">"</span><span class="s">username</span><span class="s">"</span>: <span class="s">"</span><span class="s">alice_wonder</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">email</span><span class="s">"</span>: <span class="s">"</span><span class="s">alice@example.com</span><span class="s">"</span>,
+    <span class="s">"</span><span class="s">age</span><span class="s">"</span>: <span class="n">28</span>,
+    <span class="s">"</span><span class="s">premium</span><span class="s">"</span>: <span class="k">True</span>,
+    <span class="s">"</span><span class="s">watch_history</span><span class="s">"</span>: [<span class="s">"</span><span class="s">Stranger Things</span><span class="s">"</span>, <span class="s">"</span><span class="s">The Crown</span><span class="s">"</span>, <span class="s">"</span><span class="s">Breaking Bad</span><span class="s">"</span>],
+    <span class="s">"</span><span class="s">settings</span><span class="s">"</span>: {
+        <span class="s">"</span><span class="s">autoplay</span><span class="s">"</span>: <span class="k">True</span>,
+        <span class="s">"</span><span class="s">quality</span><span class="s">"</span>: <span class="s">"</span><span class="s">4K</span><span class="s">"</span>,
+        <span class="s">"</span><span class="s">language</span><span class="s">"</span>: <span class="s">"</span><span class="s">English</span><span class="s">"</span>
+    },
+    <span class="s">"</span><span class="s">last_login</span><span class="s">"</span>: <span class="k">None</span>
+}
+
+<span class="c"># json.dump() to save Python dict to a JSON file</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/user_profile.json</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    json.dump(user_profile, f, indent=<span class="n">4</span>)   <span class="c"># indent=4 makes it easy to read</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Saved user profile to JSON file!</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">Raw file contents:</span><span class="s">"</span>)
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/user_profile.json</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(f.read())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Saved user profile to JSON file!
+
+Raw file contents:
+{
+    "username": "alice_wonder",
+    "email": "alice@example.com",
+    "age": 28,
+    "premium": true,
+    "watch_history": [
+        "Stranger Things",
+        "The Crown",
+        "Breaking Bad"
+    ],
+    "settings": {
+        "autoplay": true,
+        "quality": "4K",
+        "language": "English"
+    },
+    "last_login": null
+}</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> json
+
+<span class="c"># json.load() to load JSON file back into Python</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/user_profile.json</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    loaded_profile = json.load(f)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Loaded profile type:</span><span class="s">"</span>, <span class="t">type</span>(loaded_profile))
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s"> Accessing data:</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Username : </span><span class="s">{</span>loaded_profile[<span class="s">'</span><span class="s">username</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Premium  : </span><span class="s">{</span>loaded_profile[<span class="s">'</span><span class="s">premium</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Quality  : </span><span class="s">{</span>loaded_profile[<span class="s">'</span><span class="s">settings</span><span class="s">'</span>][<span class="s">'</span><span class="s">quality</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Watched  : </span><span class="s">{</span><span class="s">'</span><span class="s">, </span><span class="s">'</span>.join(loaded_profile[<span class="s">'</span><span class="s">watch_history</span><span class="s">'</span>])<span class="s">}</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s"> Notice: Python types are preserved perfectly!</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">'</span><span class="s">premium</span><span class="s">'</span><span class="s"> is type: </span><span class="s">{</span><span class="t">type</span>(loaded_profile[<span class="s">'</span><span class="s">premium</span><span class="s">'</span>])<span class="s">}</span><span class="s">"</span>)   <span class="c"># bool, not string</span>
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">'</span><span class="s">age</span><span class="s">'</span><span class="s"> is type: </span><span class="s">{</span><span class="t">type</span>(loaded_profile[<span class="s">'</span><span class="s">age</span><span class="s">'</span>])<span class="s">}</span><span class="s">"</span>)           <span class="c"># int, not string</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Loaded profile type: &lt;class 'dict'&gt;
+
+ Accessing data:
+  Username : alice_wonder
+  Premium  : True
+  Quality  : 4K
+  Watched  : Stranger Things, The Crown, Breaking Bad
+
+ Notice: Python types are preserved perfectly!
+  'premium' is type: &lt;class 'bool'&gt;
+  'age' is type: &lt;class 'int'&gt;</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> json
+
+<span class="c"># json.dumps() — Python to JSON string (useful for APIs, printing, logging)</span>
+data = {<span class="s">"</span><span class="s">name</span><span class="s">"</span>: <span class="s">"</span><span class="s">Bob</span><span class="s">"</span>, <span class="s">"</span><span class="s">scores</span><span class="s">"</span>: [<span class="n">95</span>, <span class="n">87</span>, <span class="n">92</span>], <span class="s">"</span><span class="s">passed</span><span class="s">"</span>: <span class="k">True</span>}
+
+json_string = json.dumps(data)
+<span class="t">print</span>(<span class="s">"</span><span class="s">json.dumps() result:</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Type  : </span><span class="s">{</span><span class="t">type</span>(json_string)<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Value : </span><span class="s">{</span>json_string<span class="s">}</span><span class="s">"</span>)
+
+<span class="c"># Pretty-print with indentation</span>
+pretty = json.dumps(data, indent=<span class="n">2</span>, sort_keys=<span class="k">True</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">Pretty version:</span><span class="s">"</span>)
+<span class="t">print</span>(pretty)
+
+<span class="c"># json.loads() : JSON string back to Python (useful when receiving API responses)</span>
+api_response = <span class="s">'</span><span class="s">{</span><span class="s">"</span><span class="s">status</span><span class="s">"</span><span class="s">: </span><span class="s">"</span><span class="s">ok</span><span class="s">"</span><span class="s">, </span><span class="s">"</span><span class="s">results</span><span class="s">"</span><span class="s">: 42, </span><span class="s">"</span><span class="s">data</span><span class="s">"</span><span class="s">: [1, 2, 3]}</span><span class="s">'</span>
+parsed = json.loads(api_response)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">json.loads() result:</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Type    : </span><span class="s">{</span><span class="t">type</span>(parsed)<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Status  : </span><span class="s">{</span>parsed[<span class="s">'</span><span class="s">status</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Results : </span><span class="s">{</span>parsed[<span class="s">'</span><span class="s">results</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>json.dumps() result:
+  Type  : &lt;class 'str'&gt;
+  Value : {"name": "Bob", "scores": [95, 87, 92], "passed": true}
+
+Pretty version:
+{
+  "name": "Bob",
+  "passed": true,
+  "scores": [
+    95,
+    87,
+    92
+  ]
+}
+
+json.loads() result:
+  Type    : &lt;class 'dict'&gt;
+  Status  : ok
+  Results : 42</code></pre></div>
+<h3>Real-World Scenario: App Settings Like YouTube/Spotify</h3>
+<p>Every app stores user settings and configuration in JSON files. Here's how a music app might save and load user preferences:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> json
+<span class="k">import</span> os
+
+SETTINGS_FILE = <span class="s">"</span><span class="s">file_handling_demo/spotify_settings.json</span><span class="s">"</span>
+
+DEFAULT_SETTINGS = {
+    <span class="s">"</span><span class="s">audio</span><span class="s">"</span>: {
+        <span class="s">"</span><span class="s">quality</span><span class="s">"</span>: <span class="s">"</span><span class="s">high</span><span class="s">"</span>,
+        <span class="s">"</span><span class="s">normalize</span><span class="s">"</span>: <span class="k">True</span>,
+        <span class="s">"</span><span class="s">equalizer</span><span class="s">"</span>: <span class="s">"</span><span class="s">flat</span><span class="s">"</span>
+    },
+    <span class="s">"</span><span class="s">ui</span><span class="s">"</span>: {
+        <span class="s">"</span><span class="s">theme</span><span class="s">"</span>: <span class="s">"</span><span class="s">dark</span><span class="s">"</span>,
+        <span class="s">"</span><span class="s">language</span><span class="s">"</span>: <span class="s">"</span><span class="s">en</span><span class="s">"</span>,
+        <span class="s">"</span><span class="s">show_lyrics</span><span class="s">"</span>: <span class="k">True</span>
+    },
+    <span class="s">"</span><span class="s">social</span><span class="s">"</span>: {
+        <span class="s">"</span><span class="s">share_activity</span><span class="s">"</span>: <span class="k">False</span>,
+        <span class="s">"</span><span class="s">follow_artists</span><span class="s">"</span>: <span class="k">True</span>
+    }
+}
+
+<span class="k">def</span> <span class="t">load_settings</span>():
+    <span class="s">"""Load settings from file, falling back to defaults if file doesn't exist."""</span>
+    <span class="k">if</span> os.path.exists(SETTINGS_FILE):
+        <span class="k">with</span> <span class="t">open</span>(SETTINGS_FILE, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+            <span class="k">return</span> json.load(f)
+    <span class="k">return</span> DEFAULT_SETTINGS.copy()
+
+<span class="k">def</span> <span class="t">save_settings</span>(settings):
+    <span class="s">"""Save settings to file."""</span>
+    <span class="k">with</span> <span class="t">open</span>(SETTINGS_FILE, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+        json.dump(settings, f, indent=<span class="n">4</span>)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Settings saved!</span><span class="s">"</span>)
+
+<span class="k">def</span> <span class="t">update_setting</span>(settings, section, key, value):
+    <span class="s">"""Update a specific setting."""</span>
+    settings[section][key] = value
+    <span class="k">return</span> settings
+
+<span class="c"># Load initial settings</span>
+settings = load_settings()
+<span class="t">print</span>(<span class="s">"</span><span class="s">Loaded settings:</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Theme   : </span><span class="s">{</span>settings[<span class="s">'</span><span class="s">ui</span><span class="s">'</span>][<span class="s">'</span><span class="s">theme</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Quality : </span><span class="s">{</span>settings[<span class="s">'</span><span class="s">audio</span><span class="s">'</span>][<span class="s">'</span><span class="s">quality</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+
+<span class="c"># User changes a setting</span>
+settings = update_setting(settings, <span class="s">"</span><span class="s">ui</span><span class="s">"</span>, <span class="s">"</span><span class="s">theme</span><span class="s">"</span>, <span class="s">"</span><span class="s">light</span><span class="s">"</span>)
+settings = update_setting(settings, <span class="s">"</span><span class="s">audio</span><span class="s">"</span>, <span class="s">"</span><span class="s">quality</span><span class="s">"</span>, <span class="s">"</span><span class="s">ultra</span><span class="s">"</span>)
+
+<span class="c"># Save updated settings</span>
+save_settings(settings)
+
+<span class="c"># Verify it persisted</span>
+reloaded = load_settings()
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">After reload:</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Theme   : </span><span class="s">{</span>reloaded[<span class="s">'</span><span class="s">ui</span><span class="s">'</span>][<span class="s">'</span><span class="s">theme</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Quality : </span><span class="s">{</span>reloaded[<span class="s">'</span><span class="s">audio</span><span class="s">'</span>][<span class="s">'</span><span class="s">quality</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">Settings persist across app restarts — just like Spotify!</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Loaded settings:
+  Theme   : dark
+  Quality : high
+Settings saved!
+
+After reload:
+  Theme   : light
+  Quality : ultra
+
+Settings persist across app restarts — just like Spotify!</code></pre></div>
+</section>
+<section id="s9"><h2><span class="n">9</span>Errors, copying and moving</h2>
+<p>File operations can fail for many reasons. A good program handles these failures gracefully instead of crashing.</p>
+<h3>Common File Exceptions</h3>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Exception</th>
+<th>When It Occurs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FileNotFoundError</code></td>
+<td>File or directory does not exist</td>
+</tr>
+<tr>
+<td><code>PermissionError</code></td>
+<td>No permission to read/write the file</td>
+</tr>
+<tr>
+<td><code>FileExistsError</code></td>
+<td>File already exists (with <code>'x'</code> mode)</td>
+</tr>
+<tr>
+<td><code>IsADirectoryError</code></td>
+<td>Expected a file but found a directory</td>
+</tr>
+<tr>
+<td><code>IOError</code> / <code>OSError</code></td>
+<td>General I/O errors</td>
+</tr>
+<tr>
+<td><code>UnicodeDecodeError</code></td>
+<td>File encoding doesn't match the specified encoding</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>The golden rule:</strong> Only catch exceptions you can meaningfully handle. Don't silently swallow errors!</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># FileNotFoundError : the most common file error</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">FileNotFoundError: </span><span class="s">"</span>)
+<span class="k">try</span>:
+    <span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/ghost_file.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>) <span class="k">as</span> f:
+        content = f.read()
+<span class="k">except</span> <span class="t">FileNotFoundError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Caught: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+
+<span class="c"># FileExistsError while creating a file that already exists</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s"> FileExistsError: </span><span class="s">"</span>)
+<span class="k">try</span>:
+    <span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">x</span><span class="s">"</span>) <span class="k">as</span> f:
+        f.write(<span class="s">"</span><span class="s">this will fail</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">FileExistsError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Caught: </span><span class="s">{</span>e<span class="s">}</span><span class="s">"</span>)
+
+<span class="c"># UnicodeDecodeError</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s"> UnicodeDecodeError: </span><span class="s">"</span>)
+<span class="c"># Write a file with latin-1 encoding, then try to read as ascii</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/encoding_test.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">latin-1</span><span class="s">"</span>) <span class="k">as</span> f:
+    f.write(<span class="s">"</span><span class="s">Café and naïve</span><span class="s">"</span>)
+<span class="k">try</span>:
+    <span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/encoding_test.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">ascii</span><span class="s">"</span>) <span class="k">as</span> f:
+        content = f.read()
+<span class="k">except</span> <span class="t">UnicodeDecodeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Caught: </span><span class="s">{</span><span class="t">type</span>(e).__name__<span class="s">}</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">  What to do: specify the correct encoding (try utf-8 or latin-1)</span><span class="s">"</span>)
+    <span class="c"># The fix:</span>
+    <span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file_handling_demo/encoding_test.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">latin-1</span><span class="s">"</span>) <span class="k">as</span> f:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  Fixed the error, Content: </span><span class="s">{</span>f.read()<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>FileNotFoundError: 
+  Caught: [Errno 2] No such file or directory: 'file_handling_demo/ghost_file.txt'
+
+ FileExistsError: 
+  Caught: [Errno 17] File exists: 'file_handling_demo/learn.txt'
+
+ UnicodeDecodeError: 
+  Caught: UnicodeDecodeError
+  What to do: specify the correct encoding (try utf-8 or latin-1)
+  Fixed the error, Content: Café and naïve</code></pre></div>
+<h3>13. Copying and Moving Files with shutil</h3>
+<p>The <code>os</code> module can rename a file and delete one, but it cannot <strong>copy</strong> a file, and <code>os.rmdir()</code> refuses to remove a directory unless it is already empty.</p>
+<p>That is what <code>shutil</code> is for. The name is short for &quot;shell utilities&quot;, and it does the jobs you would otherwise do by dragging things around in a file manager.</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shutil.copy(src, dst)</code></td>
+<td>Copy a single file</td>
+</tr>
+<tr>
+<td><code>shutil.copy2(src, dst)</code></td>
+<td>Copy a file <strong>and</strong> keep its timestamps</td>
+</tr>
+<tr>
+<td><code>shutil.move(src, dst)</code></td>
+<td>Move or rename a file or a folder</td>
+</tr>
+<tr>
+<td><code>shutil.copytree(src, dst)</code></td>
+<td>Copy a whole directory, with everything inside it</td>
+</tr>
+<tr>
+<td><code>shutil.rmtree(path)</code></td>
+<td>Delete a directory and everything inside it, empty or not</td>
+</tr>
+</tbody>
+</table></div></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> shutil
+<span class="k">import</span> os
+
+<span class="c"># Copy a single file. The original stays where it is.</span>
+shutil.copy(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">file_handling_demo/learn_backup.txt</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Backup created  :</span><span class="s">"</span>, os.path.exists(<span class="s">"</span><span class="s">file_handling_demo/learn_backup.txt</span><span class="s">"</span>))
+<span class="t">print</span>(<span class="s">"</span><span class="s">Original intact :</span><span class="s">"</span>, os.path.exists(<span class="s">"</span><span class="s">file_handling_demo/learn.txt</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Backup created  : True
+Original intact : True</code></pre></div>
+<p><code>copy2</code> is the same thing but keeps the file's modification time, which matters when something downstream decides what is new by looking at timestamps.</p>
+<p><strong>Moving</strong> is the same call whether you are relocating a file or renaming it, because on a filesystem those are the same operation:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>os.makedirs(<span class="s">"</span><span class="s">file_handling_demo/backups</span><span class="s">"</span>, exist_ok=<span class="k">True</span>)
+
+shutil.move(<span class="s">"</span><span class="s">file_handling_demo/learn_backup.txt</span><span class="s">"</span>,
+            <span class="s">"</span><span class="s">file_handling_demo/backups/learn_backup.txt</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Now in backups/ :</span><span class="s">"</span>, os.path.exists(<span class="s">"</span><span class="s">file_handling_demo/backups/learn_backup.txt</span><span class="s">"</span>))
+<span class="t">print</span>(<span class="s">"</span><span class="s">Gone from before:</span><span class="s">"</span>, <span class="k">not</span> os.path.exists(<span class="s">"</span><span class="s">file_handling_demo/learn_backup.txt</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Now in backups/ : True
+Gone from before: True</code></pre></div>
+<p><strong>Whole directories</strong> are where <code>shutil</code> earns its place. <code>copytree</code> duplicates a folder and everything inside it; <code>rmtree</code> deletes a folder and everything inside it.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Copy the entire backups folder to a new location</span>
+shutil.copytree(<span class="s">"</span><span class="s">file_handling_demo/backups</span><span class="s">"</span>, <span class="s">"</span><span class="s">file_handling_demo/backups_archive</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Archive contents:</span><span class="s">"</span>, os.listdir(<span class="s">"</span><span class="s">file_handling_demo/backups_archive</span><span class="s">"</span>))
+
+<span class="c"># And remove it again, even though it is not empty</span>
+shutil.rmtree(<span class="s">"</span><span class="s">file_handling_demo/backups_archive</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Archive removed :</span><span class="s">"</span>, <span class="k">not</span> os.path.exists(<span class="s">"</span><span class="s">file_handling_demo/backups_archive</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Archive contents: ['learn_backup.txt']
+Archive removed : True</code></pre></div>
+<div class="note">
+<p><strong><code>rmtree</code> deletes without asking.</strong> There is no recycle bin, no confirmation and no undo. Print the path before you pass it to <code>rmtree</code>, especially when the path was built from a variable.</p>
+</div>
+<p><code>shutil.rmtree(path, ignore_errors=True)</code> is the version that does not complain when the folder is already gone, which is handy in a script that tidies up after itself.</p>
+</section>
+<section id="s10"><h2><span class="n">10</span>Cheat sheet</h2>
+<h3>Opening Files</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Always use 'with' as it auto-closes the file</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">file.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">r</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    ...</code></pre></div>
+<h3>Reading</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>f.read()          <span class="c"># Entire file as a string</span>
+f.read(n)         <span class="c"># Next n characters</span>
+f.readline()      <span class="c"># One line at a time</span>
+f.readlines()     <span class="c"># All lines as a list</span>
+<span class="k">for</span> line <span class="k">in</span> f:    <span class="c"># Best for large files and memory efficient</span>
+    ...</code></pre></div>
+<h3>Writing</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>f.write(<span class="s">"</span><span class="s">text</span><span class="s">"</span>)          <span class="c"># Write a string</span>
+f.writelines(<span class="t">list</span>)       <span class="c"># Write a list of strings</span>
+<span class="c"># Remember: write() does NOT add newlines automatically!</span></code></pre></div>
+<h3>Navigation</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>f.tell()           <span class="c"># Current cursor position (bytes)</span>
+f.seek(<span class="n">0</span>)          <span class="c"># Jump to beginning</span>
+f.seek(<span class="n">0</span>, <span class="n">2</span>)       <span class="c"># Jump to end</span></code></pre></div>
+<h3>OS Module</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>os.getcwd()                    <span class="c"># Current directory</span>
+os.listdir(<span class="s">"</span><span class="s">path</span><span class="s">"</span>)             <span class="c"># List directory contents</span>
+os.mkdir(<span class="s">"</span><span class="s">path</span><span class="s">"</span>)               <span class="c"># Create directory</span>
+os.makedirs(<span class="s">"</span><span class="s">a/b/c</span><span class="s">"</span>, exist_ok=<span class="k">True</span>)  <span class="c"># Create nested directories</span>
+os.rename(<span class="s">"</span><span class="s">old</span><span class="s">"</span>, <span class="s">"</span><span class="s">new</span><span class="s">"</span>)        <span class="c"># Rename file/directory</span>
+os.remove(<span class="s">"</span><span class="s">file.txt</span><span class="s">"</span>)          <span class="c"># Delete a file</span>
+os.path.exists(<span class="s">"</span><span class="s">path</span><span class="s">"</span>)         <span class="c"># Check if path exists</span>
+os.path.join(<span class="s">"</span><span class="s">a</span><span class="s">"</span>, <span class="s">"</span><span class="s">b</span><span class="s">"</span>, <span class="s">"</span><span class="s">c</span><span class="s">"</span>)   <span class="c"># Build safe cross-platform paths</span>
+os.path.getsize(<span class="s">"</span><span class="s">file</span><span class="s">"</span>)        <span class="c"># File size in bytes</span></code></pre></div>
+<h3>CSV</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> csv
+<span class="c"># Reading</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">data.csv</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="k">for</span> row <span class="k">in</span> csv.reader(f): ...          <span class="c"># rows as lists</span>
+    <span class="k">for</span> row <span class="k">in</span> csv.DictReader(f): ...      <span class="c"># rows as dicts</span>
+
+<span class="c"># Writing</span>
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">data.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, newline=<span class="s">"</span><span class="s">"</span>) <span class="k">as</span> f:
+    csv.writer(f).writerows(data)          <span class="c"># from lists</span>
+    w = csv.DictWriter(f, fieldnames=[...])
+    w.writeheader(); w.writerows(data)     <span class="c"># from dicts</span></code></pre></div>
+<h3>JSON</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> json
+json.dump(data, file, indent=<span class="n">4</span>)    <span class="c"># Python → JSON file</span>
+json.load(file)                    <span class="c"># JSON file → Python</span>
+json.dumps(data)                   <span class="c"># Python → JSON string</span>
+json.loads(string)                 <span class="c"># JSON string → Python</span></code></pre></div>
+<h3>pathlib (Modern Path Handling)</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> pathlib <span class="k">import</span> Path
+p = Path(<span class="s">"</span><span class="s">folder</span><span class="s">"</span>) / <span class="s">"</span><span class="s">subfolder</span><span class="s">"</span> / <span class="s">"</span><span class="s">file.txt</span><span class="s">"</span>
+p.read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+p.write_text(<span class="s">"</span><span class="s">content</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+p.exists(), p.is_file(), p.is_dir()
+<span class="t">list</span>(p.parent.glob(<span class="s">"</span><span class="s">*.txt</span><span class="s">"</span>))</code></pre></div>
+<p><strong>Remember:</strong> Files are how your programs talk to the world. Master them and you unlock data persistence, automation, data science, and backend development!</p>
+</section>
+<div class="try" id="try"><h2>Try this</h2><p>Write three lines to a file, then read it back and count the lines.</p><details class="reveal"><summary>Show a sample answer</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">'</span><span class="s">todo.txt</span><span class="s">'</span>, <span class="s">'</span><span class="s">w</span><span class="s">'</span>) <span class="k">as</span> f:
+    f.write(<span class="s">'</span><span class="s">study</span><span class="s">\n</span><span class="s">practice</span><span class="s">\n</span><span class="s">rest</span><span class="s">\n</span><span class="s">'</span>)
+<span class="k">with</span> <span class="t">open</span>(<span class="s">'</span><span class="s">todo.txt</span><span class="s">'</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(<span class="t">sum</span>(<span class="n">1</span> <span class="k">for</span> line <span class="k">in</span> f))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>3</code></pre></div>
+</div></details></div>
+<div class="interview" id="interview"><div class="iv-head"><h2>Interview corner</h2><p>Answer each one aloud before opening it.</p></div><div class="iv-group"><h3>Theory questions</h3><details class="qa"><summary><span class="q">T1</span>Modes w, a and r?</summary><div class="body"><p><code>r</code> reads, <code>w</code> overwrites, <code>a</code> appends to the end.</p></div></details><details class="qa"><summary><span class="q">T2</span>Why use with?</summary><div class="body"><p>The file is closed even if an error occurs inside the block.</p></div></details><details class="qa"><summary><span class="q">T3</span>How do you read a very large file?</summary><div class="body"><p>Loop over the file object, which reads one line at a time.</p></div></details></div><div class="iv-group"><h3>Practical questions</h3><details class="qa"><summary><span class="q">P1</span>Write and read a CSV.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> csv
+<span class="k">with</span> <span class="t">open</span>(<span class="s">'</span><span class="s">m.csv</span><span class="s">'</span>, <span class="s">'</span><span class="s">w</span><span class="s">'</span>, newline=<span class="s">'</span><span class="s">'</span>) <span class="k">as</span> f:
+    csv.writer(f).writerows([[<span class="s">'</span><span class="s">name</span><span class="s">'</span>, <span class="s">'</span><span class="s">marks</span><span class="s">'</span>], [<span class="s">'</span><span class="s">Asha</span><span class="s">'</span>, <span class="n">95</span>]])
+<span class="k">with</span> <span class="t">open</span>(<span class="s">'</span><span class="s">m.csv</span><span class="s">'</span>, newline=<span class="s">'</span><span class="s">'</span>) <span class="k">as</span> f:
+    <span class="t">print</span>(<span class="t">list</span>(csv.DictReader(f)))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[{'name': 'Asha', 'marks': '95'}]</code></pre></div>
+<p>CSV values come back as strings.</p></div></details><details class="qa"><summary><span class="q">P2</span>Save and load JSON.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> json
+s = json.dumps({<span class="s">'</span><span class="s">theme</span><span class="s">'</span>: <span class="s">'</span><span class="s">dark</span><span class="s">'</span>, <span class="s">'</span><span class="s">size</span><span class="s">'</span>: <span class="n">14</span>})
+<span class="t">print</span>(s)
+<span class="t">print</span>(json.loads(s)[<span class="s">'</span><span class="s">size</span><span class="s">'</span>])</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>{"theme": "dark", "size": 14}
+14</code></pre></div>
+<p><code>dumps</code>/<code>loads</code> work on strings; <code>dump</code>/<code>load</code> on files.</p></div></details></div></div>
+<div class="recap" id="recap"><h2>Quick recap</h2><ul><li>Use <code>with open(...)</code>.</li><li><code>w</code> erases existing content.</li><li><code>write()</code> does not add newlines.</li><li>Use <code>csv</code> and <code>json</code> modules for those formats.</li><li><code>pathlib</code> makes paths portable.</li></ul></div>
+<div class="next"><div><small>Coming up next</small><h3>Day 11: Modules and virtual environments</h3><p>Split code into files, use libraries and keep each project's packages separate.</p></div><a class="btn" href="11_Modules_Virtual_Environments.html">Read Day 11</a></div>
+</article></div>
+<footer><b>Python Programming for Analysts</b>, a 20-day series. Lessons adapted from shikharkumar13/Python-Programming-Code on GitHub.</footer>
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  function prog(){var h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?Math.min(scrollY/h*100,100):0)+'%';}
+  addEventListener('scroll',prog,{passive:true});prog();
+  var links=[].slice.call(document.querySelectorAll('.rail a')),map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('on');});var a=map[e.target.id];if(a)a.classList.add('on');}});},{rootMargin:'-35% 0px -60% 0px'});
+    Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
+  }
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=b.closest('.code').querySelector('code').innerText;
+      function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);}
+      if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,fallback);}else{fallback();}
+      function fallback(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();}
+    });
+  });
+})();
+</script>
+</body></html>

@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 14: Context managers</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/><style>
+:root{
+  --ink:#16213A; --ink-2:#4A5674; --ink-3:#7C86A2;
+  --paper:#F4F7F6; --surface:#FFFFFF; --line:#DDE5E3; --line-2:#EBF0EF;
+  --lagoon:#0B8A7A; --lagoon-700:#066B5F; --lagoon-50:#E4F3F0; --lagoon-100:#C9E8E2;
+  --saffron:#F2A900; --saffron-800:#7A5300; --saffron-50:#FFF5D6; --saffron-100:#FDE7A6;
+  --indigo:#3D3A9E; --indigo-50:#EEEDFA; --indigo-100:#D9D7F5;
+  --coral:#E8505B; --coral-700:#B42833; --coral-50:#FDECEE;
+  --display:'Bricolage Grotesque', system-ui, sans-serif;
+  --text:'Literata', Georgia, serif;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:var(--text);font-size:18px;line-height:1.75;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--lagoon-700)}
+code{font-family:var(--mono);font-size:.82em;background:var(--lagoon-50);color:var(--lagoon-700);padding:.12em .4em;border-radius:5px}
+strong{font-weight:600}
+:focus-visible{outline:2px solid var(--lagoon);outline-offset:3px;border-radius:4px}
+
+/* ── Top bar ── */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{white-space:nowrap;font-family:var(--display);font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand span{color:var(--lagoon)}
+.where{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:14px;color:var(--ink-2)}
+.part-pill{background:var(--lagoon-50);color:var(--lagoon-700);font-weight:600;padding:3px 10px;border-radius:99px}
+#progress{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--lagoon)}
+
+/* ── Hero ── */
+.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.hero-in{max-width:1180px;margin:0 auto;padding:72px 24px 64px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{text-wrap:balance;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.6vw,66px);line-height:1.02;letter-spacing:-.035em;color:var(--ink)}
+.hero-sub{font-size:20px;line-height:1.6;color:var(--ink-2);margin:22px 0 28px;max-width:30em}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{font-family:var(--display);font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--paper);color:var(--ink-2);border:1px solid var(--line)}
+.fact.hl{background:var(--saffron-50);border-color:var(--saffron-100);color:var(--saffron-800)}
+.er{width:100%;height:auto;max-width:520px;justify-self:end}
+.er .tname{font-family:var(--display);font-weight:700;font-size:17px;fill:#fff}
+.er .col{font-family:var(--mono);font-size:14px;fill:var(--ink)}
+.er .pk{fill:var(--saffron-800);font-weight:600}
+.er .fk{fill:var(--indigo);font-weight:600}
+.er .tag{font-family:var(--display);font-weight:600;font-size:13px}
+.er .link{fill:none;stroke:var(--indigo);stroke-width:2.5;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){
+  .er .link{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1.1s .5s ease-out forwards}
+  .er .end{opacity:0;animation:fade .3s 1.5s forwards}
+}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+
+/* ── Page grid ── */
+.page{max-width:1180px;margin:0 auto;padding:56px 24px 96px;display:grid;grid-template-columns:220px minmax(0,700px);gap:72px;justify-content:center}
+.rail{position:sticky;top:96px;align-self:start;font-family:var(--display)}
+.rail h2{font-size:14px;font-weight:600;color:var(--ink-3);margin-bottom:12px}
+.rail ol{list-style:none;border-left:2px solid var(--line)}
+.rail a{display:flex;gap:10px;padding:6px 0 6px 14px;margin-left:-2px;border-left:2px solid transparent;font-size:14.5px;line-height:1.4;color:var(--ink-2);text-decoration:none}
+.rail a .n{color:var(--ink-3);min-width:12px}
+.rail a:hover{color:var(--ink)}
+.rail a.on{color:var(--lagoon-700);border-left-color:var(--lagoon);font-weight:600}
+.rail a.on .n{color:var(--lagoon)}
+.rail .gap{height:10px}
+article{min-width:0}
+
+/* ── Text blocks ── */
+.lede{font-size:21px;line-height:1.65;color:var(--ink)}
+article p{margin-bottom:18px}
+section{padding-top:56px}
+section h2{text-wrap:balance;font-family:var(--display);font-weight:700;font-size:32px;line-height:1.15;letter-spacing:-.02em;margin-bottom:20px;display:flex;gap:14px;align-items:baseline}
+section h2 .n{font-size:18px;font-weight:700;color:var(--lagoon);min-width:18px}
+h3{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;line-height:1.3}
+
+.note{background:var(--lagoon-50);border-radius:14px;padding:18px 22px;margin:24px 0;font-size:17px;line-height:1.7}
+.note p:last-child{margin-bottom:0}
+.note.sun{background:var(--saffron-50)}
+.note strong{color:var(--ink)}
+
+/* Roadmap track */
+.track{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;margin:36px 0 8px}
+.track h3{margin-bottom:6px}
+.track > p{font-size:16.5px;color:var(--ink-2);margin-bottom:22px}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.steps::before{content:'';position:absolute;top:13px;left:14px;right:14px;height:2px;background:var(--line)}
+.step{position:relative}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink-3);position:relative}
+.step.now .dot{background:var(--lagoon);border-color:var(--lagoon);color:#fff;box-shadow:0 0 0 5px var(--lagoon-50)}
+.step b{display:block;font-family:var(--display);font-size:16px;margin-top:12px}
+.step .days{font-family:var(--display);font-size:13.5px;color:var(--lagoon-700);font-weight:600}
+.step p{font-size:14.5px;line-height:1.5;color:var(--ink-2);margin:6px 0 0}
+.track .after{font-size:15.5px;color:var(--ink-2);border-top:1px solid var(--line-2);margin-top:20px;padding-top:14px;margin-bottom:0}
+
+/* Definitions (DB / DBMS / RDBMS) */
+.defs{border-top:1px solid var(--line);margin:22px 0}
+.def{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
+.def .term{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.def:nth-child(1) .term{color:var(--lagoon)}
+.def:nth-child(2) .term{color:var(--indigo)}
+.def:nth-child(3) .term{color:var(--saffron-800)}
+.def p{margin:0;font-size:17px}
+
+/* Going deeper */
+.deeper{background:var(--indigo-50);border-radius:18px;padding:26px;margin:32px 0}
+.deeper h3{color:var(--indigo);margin-bottom:10px}
+.deeper p{font-size:17px}
+.deeper p:last-child{margin-bottom:0}
+.acid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 20px}
+.acid div{background:var(--surface);border-radius:12px;padding:16px 14px}
+.acid b{display:block;font-family:var(--display);font-size:34px;line-height:1;font-weight:800;color:var(--indigo)}
+.acid span{display:block;font-family:var(--display);font-weight:700;font-size:15px;margin:8px 0 4px}
+.acid em{display:block;font-style:normal;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+
+/* Reasons */
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;margin:26px 0}
+.reason .ic{width:44px;height:44px;border-radius:12px;background:var(--lagoon-50);display:grid;place-items:center;font-size:21px;margin-bottom:12px}
+.reason h3{font-size:18px;margin-bottom:4px}
+.reason p{font-size:16.5px;line-height:1.65;color:var(--ink-2);margin:0}
+
+/* Two-way compare */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.side h3{font-size:18px;padding:14px 18px;color:#fff;background:var(--lagoon)}
+.side.alt h3{background:var(--ink-2)}
+.side ul{list-style:none;padding:14px 18px 6px}
+.side li{font-size:16px;line-height:1.55;padding:6px 0 6px 18px;position:relative}
+.side li::before{content:'';position:absolute;left:0;top:15px;width:7px;height:7px;border-radius:2px;background:var(--lagoon-100)}
+.side.alt li::before{background:var(--line)}
+.side .eg{font-family:var(--display);font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--line-2);padding:10px 18px 14px}
+
+/* Data tables */
+.dbt{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:22px 0}
+.dbt-cap{font-family:var(--display);font-size:15px;font-weight:700;padding:11px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.dbt-cap small{font-weight:500;color:var(--ink-3);font-size:13px}
+.dbt-scroll{overflow-x:auto}
+.dbt table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+.dbt th{text-align:left;font-weight:600;color:var(--ink-2);background:#F2F6F5;padding:10px 16px;white-space:nowrap;font-size:13px}
+.dbt td{padding:10px 16px;border-top:1px solid var(--line-2);vertical-align:top}
+.dbt th.pk{color:var(--saffron-800);background:var(--saffron-50)}
+.dbt th.fk{color:var(--indigo);background:var(--indigo-50)}
+.dbt td.pk{color:var(--saffron-800);font-weight:600;background:#FFFBEC}
+.dbt td.fk{color:var(--indigo);font-weight:600}
+.dbt td.bad{color:var(--coral-700);background:var(--coral-50)}
+.dbt.wrap td{white-space:normal;line-height:1.5}
+
+/* Vocabulary */
+.vocab{margin:26px 0}
+.word{padding:20px 0 18px 20px;border-left:3px solid var(--line);margin-bottom:6px}
+.word h3{font-size:21px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.word h3 small{font-family:var(--text);font-weight:400;font-size:14.5px;font-style:italic;color:var(--ink-3)}
+.word p{margin:0;font-size:17px}
+.word.pk{border-left-color:var(--saffron)} .word.pk h3{color:var(--saffron-800)}
+.word.fk{border-left-color:var(--indigo)} .word.fk h3{color:var(--indigo)}
+.word.rel{border-left-color:var(--lagoon)} .word.rel h3{color:var(--lagoon-700)}
+.word code.k{background:var(--saffron-50);color:var(--saffron-800)}
+.word code.f{background:var(--indigo-50);color:var(--indigo)}
+
+/* Normalization */
+.verdict{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:14.5px;padding:5px 12px;border-radius:99px;margin-top:10px}
+.verdict.bad{background:var(--coral-50);color:var(--coral-700)}
+.verdict.good{background:var(--lagoon-50);color:var(--lagoon-700)}
+.marks{list-style:none;margin:6px 0 10px}
+.marks li{font-size:16.5px;line-height:1.6;padding:6px 0 6px 30px;position:relative}
+.marks li::before{position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:12px;font-weight:800}
+.marks.bad li::before{content:'✕';background:var(--coral-50);color:var(--coral-700)}
+.marks.good li::before{content:'✓';background:var(--lagoon-50);color:var(--lagoon-700)}
+
+/* Try this */
+.try{background:var(--saffron-50);border:1px solid var(--saffron-100);border-radius:18px;padding:26px;margin:64px 0 0}
+.try h2{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
+.try > p{font-size:17px}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.reveal summary{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:15px;background:var(--saffron);color:var(--ink);padding:9px 16px;border-radius:10px}
+.reveal summary::after{content:'+';font-size:18px;line-height:1}
+.reveal[open] summary::after{content:'−'}
+.reveal[open] summary{margin-bottom:14px}
+.reveal .body p,.reveal .body li{font-size:16.5px}
+.reveal .body ul{padding-left:22px;margin-bottom:4px}
+.reveal .body li{margin-bottom:6px}
+
+/* Interview corner */
+.interview{margin-top:64px;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.iv-head{background:var(--indigo);color:#fff;padding:24px 26px}
+.iv-head h2{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.iv-head p{font-size:16.5px;line-height:1.6;color:#DCDBF6;margin:0}
+.iv-group{padding:6px 26px 14px}
+.iv-group h3{font-size:17px;color:var(--indigo);padding:18px 0 8px}
+.qa{border-top:1px solid var(--line-2)}
+.qa summary{display:grid;grid-template-columns:38px 1fr 20px;gap:10px;align-items:baseline;padding:15px 0;font-family:var(--display);font-weight:600;font-size:17px;line-height:1.4}
+.qa summary .q{font-size:14px;font-weight:700;color:var(--indigo);background:var(--indigo-50);border-radius:7px;text-align:center;padding:2px 0}
+.qa summary::after{content:'+';font-size:20px;color:var(--indigo);text-align:right}
+.qa[open] summary::after{content:'−'}
+.qa summary:hover{color:var(--indigo)}
+.qa .body{padding:0 0 16px 48px}
+.qa .body p{font-size:16.5px;margin-bottom:12px}
+.qa .body ul{padding-left:20px;margin-bottom:12px}
+.qa .body li{font-size:16.5px;margin-bottom:4px}
+.qa .dbt{margin:4px 0 14px}
+
+/* Recap */
+.recap{margin-top:64px;background:var(--ink);color:#E6EAF3;border-radius:18px;padding:30px 30px 26px}
+.recap h2{font-family:var(--display);font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;margin-bottom:16px}
+.recap ul{list-style:none}
+.recap li{font-size:16.5px;line-height:1.6;padding:8px 0 8px 32px;position:relative;border-top:1px solid rgba(255,255,255,.08)}
+.recap li:first-child{border-top:0}
+.recap li::before{content:'✓';position:absolute;left:0;top:9px;width:20px;height:20px;border-radius:50%;background:var(--saffron);color:var(--ink);font-family:var(--display);font-size:12px;font-weight:800;display:grid;place-items:center}
+.recap strong{color:#fff}
+
+/* Next */
+.next{margin-top:28px;background:var(--lagoon-50);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.next small{font-family:var(--display);font-size:14px;color:var(--lagoon-700);font-weight:600}
+.next h3{font-size:20px;margin:2px 0 4px}
+.next p{font-size:15.5px;color:var(--ink-2);margin:0}
+.btn{flex-shrink:0;font-family:var(--display);font-weight:700;font-size:15.5px;background:var(--lagoon);color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px}
+.btn:hover{background:var(--lagoon-700)}
+
+footer{border-top:1px solid var(--line);background:var(--surface);text-align:center;padding:30px 24px;font-family:var(--display);font-size:14.5px;color:var(--ink-3)}
+footer b{color:var(--ink);font-weight:700}
+
+/* ── Responsive ── */
+@media (max-width:1080px){
+  .page{grid-template-columns:minmax(0,700px)}
+  .rail{display:none}
+}
+@media (max-width:900px){
+  .hero-in{grid-template-columns:1fr;padding:48px 20px 44px;gap:32px}
+  .er{justify-self:start}
+}
+@media (max-width:640px){
+  body{font-size:17px}
+  .page{padding:40px 18px 72px}
+  .where .day{display:none}
+  .brand{font-size:15px}
+  .brand span{display:none}
+  section h2{font-size:26px}
+  .steps{grid-template-columns:1fr;gap:18px}
+  .steps::before{top:14px;bottom:14px;left:13px;right:auto;width:2px;height:auto}
+  .step{display:grid;grid-template-columns:28px 1fr;column-gap:14px}
+  .step b{margin-top:2px}
+  .step > *:not(.dot){grid-column:2}
+  .def{grid-template-columns:1fr;gap:4px}
+  .acid{grid-template-columns:1fr 1fr}
+  .reasons,.pair{grid-template-columns:1fr}
+  .qa .body{padding-left:0}
+  .next{flex-direction:column;align-items:flex-start}
+  .track,.deeper,.try{padding:20px}
+  .iv-head,.iv-group{padding-left:18px;padding-right:18px}
+}
+
+/* ── Code panels ── */
+.code{background:#16213A;border-radius:14px;margin:22px 0;overflow:hidden}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 10px 7px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--display);font-size:13px;color:#9AA6C4}
+.copy{font-family:var(--display);font-size:13px;font-weight:600;color:#CFE9E4;background:rgba(255,255,255,.08);border:0;border-radius:7px;padding:5px 11px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.code pre{margin:0;padding:16px 18px 18px;overflow-x:auto}
+.code code{background:none;color:#E6EAF3;font-size:14.5px;line-height:1.7;padding:0;border-radius:0;white-space:pre;font-family:var(--mono)}
+.code .k{color:#5EE0CB}.code .t{color:#B7B3FF}.code .s{color:#FFC94D}.code .n{color:#FF9AA0}.code .c{color:#8A96B8;font-style:italic}
+.code.out{background:var(--surface);border:1px solid var(--line)}
+.code.out .code-bar{color:var(--ink-3);border-bottom-color:var(--line)}
+.code.out code{color:var(--ink)}
+
+/* ── Prose tables ── */
+.dbt.prose table{font-family:var(--text);font-size:15.5px}
+.dbt.prose th{font-family:var(--display);font-size:13.5px}
+.dbt.prose td{white-space:normal;line-height:1.55}
+.dbt.prose td code{font-size:.85em}
+
+/* ── Diagrams ── */
+.diagram{overflow-x:auto;margin:24px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.diagram svg{display:block;min-width:620px;width:100%;height:auto}
+.diagram .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--display);font-size:13.5px;color:var(--ink-2);padding:10px 4px 0;min-width:620px}
+.diagram .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ── Family rows ── */
+.fam{display:grid;grid-template-columns:96px minmax(0,1fr);gap:22px;padding:22px 0;border-top:1px solid var(--line)}
+.fam:last-of-type{border-bottom:1px solid var(--line)}
+.fam .abbr{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:-.02em}
+.fam .abbr small{display:block;font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:0;margin-top:8px}
+.fam h3{font-size:19px;margin-bottom:4px}
+.fam p{font-size:16.5px;margin-bottom:10px}
+.fam .cmds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.fam .cmds code{font-size:13.5px}
+.fam .code{margin:12px 0 0}
+.fam > div{min-width:0}
+.fam.c1 .abbr{color:var(--lagoon)}.fam.c2 .abbr{color:var(--indigo)}.fam.c3 .abbr{color:var(--saffron-800)}.fam.c4 .abbr{color:var(--coral-700)}.fam.c5 .abbr{color:var(--ink-2)}
+
+/* ── Schema diagrams ── */
+.schema .tname{font-family:var(--display);font-weight:700;font-size:15px;fill:#fff}
+.schema .col{font-family:var(--mono);font-size:13px;fill:var(--ink)}
+.schema .pk{fill:var(--saffron-800);font-weight:600}
+.schema .fk{fill:var(--indigo);font-weight:600}
+.schema .dim{fill:var(--ink-3)}
+.schema .ln{fill:none;stroke:var(--indigo);stroke-width:2.2;stroke-linecap:round}
+
+/* ── Hero SQL card ── */
+.sqlcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 22px 10px;width:100%;max-width:520px;justify-self:end}
+.sqlcard .hd{font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink-2);margin-bottom:12px}
+.sqlline{font-family:var(--mono);font-size:16px;line-height:2.2;color:var(--ink)}
+.sqlline span{padding:4px 7px;border-radius:7px;white-space:nowrap}
+.sqlline .p1{background:var(--lagoon-100)}.sqlline .p2{background:var(--indigo-100)}.sqlline .p3{background:var(--saffron-100)}
+.reads{list-style:none;margin-top:14px}
+.reads li{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.reads li code{justify-self:start;white-space:nowrap}
+.reads li:nth-child(1) code{background:var(--lagoon-100);color:var(--lagoon-700)}
+.reads li:nth-child(2) code{background:var(--indigo-100);color:var(--indigo)}
+.reads li:nth-child(3) code{background:var(--saffron-100);color:var(--saffron-800)}
+.reads li:nth-child(4) code,.reads li:nth-child(5) code{background:var(--line-2);color:var(--ink-2)}
+.sqlcard .written{font-family:var(--mono);font-size:14.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.6}
+@media (prefers-reduced-motion:no-preference){
+  .sqlline span,.reads li{opacity:0;animation:fade .45s ease-out forwards}
+  .sqlline .p1,.reads li:nth-child(1){animation-delay:.3s}
+  .sqlline .p2,.reads li:nth-child(2){animation-delay:.75s}
+  .sqlline .p3,.reads li:nth-child(3){animation-delay:1.2s}
+  .reads li:nth-child(4){animation-delay:1.65s}
+  .reads li:nth-child(5){animation-delay:2.1s}
+}
+@media (max-width:900px){.sqlcard{justify-self:start}}
+/* ── Rail: room for two-digit section numbers ── */
+.rail a .n{min-width:16px;flex-shrink:0}
+
+/* ── Error panels ── */
+.code.err{background:var(--coral-50);border:1px solid #F4C6CA}
+.code.err .code-bar{color:var(--coral-700);border-bottom-color:#F4C6CA}
+.code.err code{color:#7A1E26;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ── Three-step build order ── */
+.steps.three{grid-template-columns:repeat(3,1fr);margin:26px 0}
+.steps.three .step p code{font-size:13px}
+.steps.five{grid-template-columns:repeat(5,1fr);margin:26px 0}
+@media (max-width:640px){.steps.three,.steps.five{grid-template-columns:1fr}}
+@media (max-width:640px){.fam{grid-template-columns:minmax(0,1fr);gap:6px}.reads li{grid-template-columns:1fr;gap:4px}.sqlline{font-size:14.5px}}
+</style><style>section h2{overflow-wrap:anywhere;min-width:0}.page{grid-auto-columns:minmax(0,1fr)}.code.out code{white-space:pre}.sqlline .p1,.sqlline .p2,.sqlline .p3{display:inline-block;margin-right:4px}
+article h4{font-family:var(--display);margin:22px 0 8px}article h3{margin:30px 0 12px}article ul,article ol:not(.steps){padding-left:24px;margin-bottom:18px}article li{margin-bottom:5px}
+.note>ul:last-child{margin-bottom:0}article pre{max-width:100%}.reads li{grid-template-columns:190px 1fr}@media (max-width:640px){.reads li{grid-template-columns:1fr}}</style></head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="#top">Python Programming <span>for Analysts</span></a><div class="where"><span class="day">Day 14 of 20</span><span class="part-pill">Working Python</span></div></div><div id="progress"></div></header>
+<div class="hero" id="top"><div class="hero-in"><div><h1>Context managers</h1><p class="hero-sub">What the with statement does, and how to write your own setup and cleanup.</p><div class="facts"><span class="fact">35 minute read</span><span class="fact hl">Includes interview practice</span></div></div><div class="sqlcard"><div class="hd">The with protocol</div><div class="sqlline"><span class="p1">__enter__</span><span class="p2">block</span><span class="p3">__exit__</span></div><ul class="reads"><li><code>__enter__</code><span>Runs on the way in</span></li><li><code>block</code><span>Your code runs</span></li><li><code>__exit__</code><span>Runs on the way out, even after errors</span></li></ul><p class="written" style="margin:8px 0 12px">with manager() as value:</p></div></div></div>
+<div class="page"><nav aria-label="In this lesson" class="rail"><h2>In this lesson</h2><ol><li><a href="#s1"><span class="n">1</span>The problem: cleanup that has to happen</a></li><li><a href="#s2"><span class="n">2</span>What with actually does</a></li><li><a href="#s3"><span class="n">3</span>Writing your own context manager</a></li><li><a href="#s4"><span class="n">4</span>What as gives you</a></li><li><a href="#s5"><span class="n">5</span>__exit__ and errors</a></li><li><a href="#s6"><span class="n">6</span>A timer for blocks of code</a></li><li><a href="#s7"><span class="n">7</span>@contextlib.contextmanager: generators plus decorators</a></li><li><a href="#s8"><span class="n">8</span>Class or generator?</a></li><li><a href="#s9"><span class="n">9</span>The contextlib toolkit</a></li><li><a href="#s10"><span class="n">10</span>Several managers in one with</a></li><li><a href="#s11"><span class="n">11</span>Real-world examples</a></li><li><a href="#s12"><span class="n">12</span>Going further: ExitStack</a></li><li><a href="#s13"><span class="n">13</span>Common mistakes</a></li><li><a href="#s14"><span class="n">14</span>Summary: context manager cheat sheet</a></li><li class="gap"></li><li><a href="#try"><span class="n"></span>Try this</a></li><li><a href="#interview"><span class="n"></span>Interview corner</a></li><li><a href="#recap"><span class="n"></span>Quick recap</a></li></ol></nav>
+<article><p class="lede">Files, locks and database connections must all be released. Context managers make forgetting impossible.</p>
+<p>Chapter 10 showed three ways to close a file:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>f = <span class="t">open</span>(<span class="s">"</span><span class="s">data.txt</span><span class="s">"</span>)      <span class="c"># 1. remember to call f.close()</span>
+...
+
+<span class="k">try</span>:                      <span class="c"># 2. try/finally</span>
+    f = <span class="t">open</span>(<span class="s">"</span><span class="s">data.txt</span><span class="s">"</span>)
+<span class="k">finally</span>:
+    f.close()
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">data.txt</span><span class="s">"</span>) <span class="k">as</span> f:   <span class="c"># 3. the professional way</span>
+    ...</code></pre></div>
+<p>It called the third one &quot;the professional way to handle files&quot;, and we've used it ever since: in chapter 10 for text, CSV and JSON files, and in chapter 12 for the 200,000-row lazy pipeline.</p>
+<p>What we never explained is what <code>with</code> actually does. It looks like special syntax just for files, but it isn't. <code>with</code> works with any object that follows a small set of rules, and a file just happens to be the first such object you met.</p>
+<p>This is also where chapters 12 and 13 meet. The shortest way to write your own <code>with</code> helper is a generator with a decorator on top.</p>
+<p><strong>What we'll learn:</strong></p>
+<ul>
+<li>Why cleanup is harder than it looks</li>
+<li>The two methods behind <code>with</code>: <code>__enter__</code> and <code>__exit__</code></li>
+<li>How to write your own context manager as a class</li>
+<li>What <code>as</code> gives you, and what <code>__exit__</code> sees when the block crashes</li>
+<li>A timer for any block of code</li>
+<li><code>@contextlib.contextmanager</code>, the short way to write one</li>
+<li>The <code>contextlib</code> tools you'll use: <code>suppress</code>, <code>closing</code>, <code>redirect_stdout</code></li>
+<li>Using several managers in one <code>with</code></li>
+<li>Real patterns: rollbacks, a temporary working directory, safe file writes</li>
+<li><code>ExitStack</code>, for when you don't know in advance how many managers you need</li>
+</ul>
+<h3>Setting up</h3>
+<p>Like chapter 10, we'll keep our practice files in their own folder so they don't clutter your working directory.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> os
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+os.makedirs(<span class="s">"</span><span class="s">context_demo</span><span class="s">"</span>, exist_ok=<span class="k">True</span>)
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">context_demo/sales.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    f.write(<span class="s">"</span><span class="s">region,units</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">north,120</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">south,95</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">east,140</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">west,88</span><span class="s">\n</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Sample files ready.</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Sample files ready.</code></pre></div>
+
+<section id="s1"><h2><span class="n">1</span>The problem: cleanup that has to happen</h2>
+<p>When you open a file, the operating system gives your program a <strong>file handle</strong> (also called a file descriptor). A program can only have a limited number of these open at once, which is why chapter 10 said you must give each one back with <code>close()</code>. Here's what happens when something goes wrong before you get the chance:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>f = <span class="t">open</span>(<span class="s">"</span><span class="s">context_demo/sales.csv</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+
+<span class="k">try</span>:
+    f.readline()                    <span class="c"># skip the header row</span>
+    units = <span class="t">int</span>(<span class="s">"</span><span class="s">not a number</span><span class="s">"</span>)     <span class="c"># a bad row in the data, so this raises</span>
+    f.close()                       <span class="c"># never reached</span>
+<span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Error:</span><span class="s">"</span>, e)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Is the file still open?</span><span class="s">"</span>, <span class="k">not</span> f.closed)
+f.close()                           <span class="c"># clean up so the rest of the notebook is tidy</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Error: invalid literal for int() with base 10: 'not a number'
+Is the file still open? True</code></pre></div>
+<p>The <code>close()</code> call was there in the code. It just never ran, because the error jumped straight past it to the <code>except</code> block.</p>
+<p>One file left open on your laptop does no harm. But a web server that leaves one open for every request eventually runs out and stops accepting connections.</p>
+<p>Chapter 9 gave us the fix: a <code>finally</code> block always runs.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>f = <span class="t">open</span>(<span class="s">"</span><span class="s">context_demo/sales.csv</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+
+<span class="k">try</span>:
+    f.readline()
+    units = <span class="t">int</span>(<span class="s">"</span><span class="s">not a number</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Error:</span><span class="s">"</span>, e)
+<span class="k">finally</span>:
+    f.close()                       <span class="c"># runs no matter what</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Is the file still open?</span><span class="s">"</span>, <span class="k">not</span> f.closed)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Error: invalid literal for int() with base 10: 'not a number'
+Is the file still open? False</code></pre></div>
+<p>That works, but it's a lot of extra lines around one line of real work. You also have to remember it every single time, and the <code>f.close()</code> you must remember sits far away from the <code>open()</code> that made it necessary.</p>
+<p><code>with</code> moves the cleanup into the file object itself. Here's the same crash inside a <code>with</code> block:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">context_demo/sales.csv</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+        f.readline()
+        units = <span class="t">int</span>(<span class="s">"</span><span class="s">not a number</span><span class="s">"</span>)     <span class="c"># the same crash as before</span>
+<span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Error:</span><span class="s">"</span>, e)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Is the file still open?</span><span class="s">"</span>, <span class="k">not</span> f.closed)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Error: invalid literal for int() with base 10: 'not a number'
+Is the file still open? False</code></pre></div>
+<p>Nothing about this pattern is specific to files. It shows up anywhere you take something and have to give it back:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>You acquire</th>
+<th>You must release</th>
+<th>If you forget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An open file</td>
+<td><code>close()</code></td>
+<td>Leaked descriptors; unflushed writes</td>
+</tr>
+<tr>
+<td>A database connection</td>
+<td><code>close()</code></td>
+<td>The connection pool drains and the app stalls</td>
+</tr>
+<tr>
+<td>A lock</td>
+<td><code>release()</code></td>
+<td>Every other thread waits forever</td>
+</tr>
+<tr>
+<td>A changed setting</td>
+<td>Restore the old value</td>
+<td>The rest of the program silently misbehaves</td>
+</tr>
+<tr>
+<td>A started transaction</td>
+<td><code>commit()</code> or <code>rollback()</code></td>
+<td>Half-written data</td>
+</tr>
+<tr>
+<td>A temporary directory</td>
+<td>Delete it</td>
+<td>Disk fills up</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Every row is a setup step and a cleanup step, where the cleanup has to happen even if the part in the middle crashes. That's the job of a context manager.</p>
+
+</section>
+<section id="s2"><h2><span class="n">2</span>What with actually does</h2>
+<p><code>with</code> isn't file syntax. Any object that has two special methods, <code>__enter__</code> and <code>__exit__</code>, can be used in a <code>with</code> statement. Python calls a set of methods like this a <strong>protocol</strong>, and these two make up the context manager protocol.</p>
+<p>They're dunder methods that Python calls for you, just like <code>__init__</code> from chapter 8 and <code>__iter__</code>/<code>__next__</code> from chapter 12.</p>
+<p>This:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">data.txt</span><span class="s">"</span>) <span class="k">as</span> f:
+    body</code></pre></div>
+<p>is roughly a shorter way to write this:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>manager = <span class="t">open</span>(<span class="s">"</span><span class="s">data.txt</span><span class="s">"</span>)
+f = manager.<span class="t">__enter__</span>()
+<span class="k">try</span>:
+    body
+<span class="k">finally</span>:
+    manager.<span class="t">__exit__</span>(exception_type, exception_value, traceback)</code></pre></div>
+<p>(<code>exception_type</code>, <code>exception_value</code> and <code>traceback</code> describe the error, if there was one. Section 5 looks at them.)</p>
+<p>So the <code>try/finally</code> we wrote by hand didn't disappear. Python writes it for you, and the object supplies the cleanup.</p>
+<p>First, let's check that a file object really has those two methods:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>f = <span class="t">open</span>(<span class="s">"</span><span class="s">context_demo/sales.csv</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">has __enter__:</span><span class="s">"</span>, <span class="t">hasattr</span>(f, <span class="s">"</span><span class="s">__enter__</span><span class="s">"</span>))
+<span class="t">print</span>(<span class="s">"</span><span class="s">has __exit__ :</span><span class="s">"</span>, <span class="t">hasattr</span>(f, <span class="s">"</span><span class="s">__exit__</span><span class="s">"</span>))
+
+f.close()</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>has __enter__: True
+has __exit__ : True</code></pre></div>
+<p>We can even call the two methods ourselves, with no <code>with</code> statement at all:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>f = <span class="t">open</span>(<span class="s">"</span><span class="s">context_demo/sales.csv</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)
+
+same_file = f.<span class="t">__enter__</span>()                       <span class="c"># what 'as' would have bound</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">__enter__ returned the file itself:</span><span class="s">"</span>, same_file <span class="k">is</span> f)
+<span class="t">print</span>(<span class="s">"</span><span class="s">first line:</span><span class="s">"</span>, same_file.readline().strip())
+
+f.<span class="t">__exit__</span>(<span class="k">None</span>, <span class="k">None</span>, <span class="k">None</span>)                    <span class="c"># the three arguments come later</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">closed:</span><span class="s">"</span>, f.closed)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>__enter__ returned the file itself: True
+first line: region,units
+closed: True</code></pre></div>
+<p>Never write that in real code. It's only here to show that <code>with</code> is ordinary method calls.</p>
+<p>If an object doesn't have those methods, <code>with</code> tells you plainly:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">with</span> <span class="n">42</span> <span class="k">as</span> number:              <span class="c"># deliberately wrong: 42 is not a context manager</span>
+        <span class="t">print</span>(number)
+<span class="k">except</span> <span class="t">TypeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">TypeError:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>TypeError: 'int' object does not support the context manager protocol</code></pre></div>
+<p>This error means the object has no <code>__enter__</code>/<code>__exit__</code>, which usually means you passed the wrong thing. A common cause is giving <code>with</code> a file path when you meant <code>open(path)</code>.</p>
+
+</section>
+<section id="s3"><h2><span class="n">3</span>Writing your own context manager</h2>
+<p>You only need two methods. The simplest useful one announces when a block starts and ends:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Section</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name):
+        <span class="t">self</span>.name = name
+
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[start] </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s">"</span>)
+        <span class="k">return</span> <span class="t">self</span>                     <span class="c"># this is what 'as' binds</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[end]   </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s">"</span>)
+
+
+<span class="k">with</span> Section(<span class="s">"</span><span class="s">loading data</span><span class="s">"</span>):
+    <span class="t">print</span>(<span class="s">"</span><span class="s">   ...reading rows...</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">   ...cleaning rows...</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">back outside the block</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[start] loading data
+   ...reading rows...
+   ...cleaning rows...
+[end]   loading data
+back outside the block</code></pre></div>
+<p>Read the output from top to bottom and you can see the order: <code>__enter__</code>, then the body, then <code>__exit__</code>, then the code after the block.</p>
+<p>Chapter 9 built a <code>DatabaseConnection</code> class, and its <code>run_query</code> function used <code>try/finally</code> so the connection always closed. Here's a similar class with that guarantee built in:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Database</span>:
+    <span class="c"># A stand-in for a real driver such as sqlite3 or psycopg2.</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name):
+        <span class="t">self</span>.name = name
+        <span class="t">self</span>.queries = []
+
+    <span class="k">def</span> <span class="t">run</span>(<span class="t">self</span>, query):
+        <span class="t">self</span>.queries.append(query)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[DB] running: </span><span class="s">{</span>query<span class="s">}</span><span class="s">"</span>)
+
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[DB] connected to </span><span class="s">{</span><span class="t">self</span>.name<span class="s">!r}</span><span class="s">"</span>)
+        <span class="k">return</span> <span class="t">self</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[DB] closed after </span><span class="s">{</span><span class="t">len</span>(<span class="t">self</span>.queries)<span class="s">}</span><span class="s"> queries</span><span class="s">"</span>)
+
+
+<span class="k">with</span> Database(<span class="s">"</span><span class="s">analytics</span><span class="s">"</span>) <span class="k">as</span> db:
+    db.run(<span class="s">"</span><span class="s">SELECT count(*) FROM users</span><span class="s">"</span>)
+    db.run(<span class="s">"</span><span class="s">SELECT * FROM orders LIMIT 10</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[DB] connected to 'analytics'
+[DB] running: SELECT count(*) FROM users
+[DB] running: SELECT * FROM orders LIMIT 10
+[DB] closed after 2 queries</code></pre></div>
+<p>In chapter 9, the code using the connection had to remember the <code>try/finally</code>. Here the caller writes one <code>with</code> line and can't get it wrong.</p>
+<p>The real test is what happens when the block crashes:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">with</span> Database(<span class="s">"</span><span class="s">analytics</span><span class="s">"</span>) <span class="k">as</span> db:
+        db.run(<span class="s">"</span><span class="s">SELECT * FROM users</span><span class="s">"</span>)
+        db.run(<span class="s">"</span><span class="s">UPDATE users SET last_seen = now()</span><span class="s">"</span>)
+        <span class="k">raise</span> <span class="t">RuntimeError</span>(<span class="s">"</span><span class="s">network dropped mid-query</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">RuntimeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">caught outside the block:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[DB] connected to 'analytics'
+[DB] running: SELECT * FROM users
+[DB] running: UPDATE users SET last_seen = now()
+[DB] closed after 2 queries
+caught outside the block: network dropped mid-query</code></pre></div>
+<p>Look at the order. <code>[DB] closed</code> printed first, then our <code>except</code> ran. The connection closed on the way out, and the error still reached the caller, so nothing was hidden.</p>
+<p>That's the default, and it's the right one. A context manager's job is to clean up. It doesn't get to decide that your error didn't matter.</p>
+
+</section>
+<section id="s4"><h2><span class="n">4</span>What as gives you</h2>
+<p><code>as name</code> gives you whatever <code>__enter__</code> returns. Not the manager, and not the object you passed in. Most managers <code>return self</code>, which is why it usually looks like the same object.</p>
+<p>Forget that <code>return</code> and you get a confusing bug:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Broken</span>:
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="t">print</span>(<span class="s">"</span><span class="s">opening</span><span class="s">"</span>)
+        <span class="c"># oops: no return statement</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        <span class="t">print</span>(<span class="s">"</span><span class="s">closing</span><span class="s">"</span>)
+
+
+<span class="k">with</span> Broken() <span class="k">as</span> thing:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">thing is:</span><span class="s">"</span>, thing)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>opening
+thing is: None
+closing</code></pre></div>
+<p><code>__enter__</code> returned <code>None</code>, as every function without a <code>return</code> does, so <code>thing</code> is <code>None</code>. Nothing has gone wrong yet. The error shows up at the next line that tries to use it:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">with</span> Broken() <span class="k">as</span> thing:
+        thing.run(<span class="s">"</span><span class="s">SELECT 1</span><span class="s">"</span>)       <span class="c"># thing is None, so this fails</span>
+<span class="k">except</span> <span class="t">AttributeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">AttributeError:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>opening
+closing
+AttributeError: 'NoneType' object has no attribute 'run'</code></pre></div>
+<p>If you see <code>'NoneType' object has no attribute ...</code> inside a <code>with</code> block, check for a missing <code>return self</code> first.</p>
+<p>Returning <code>self</code> is a habit, not a rule. <code>__enter__</code> can hand the block anything useful. This one hands over a list to collect things into, then reports on it afterwards:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Collected</span>:
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="t">self</span>.items = []
+        <span class="k">return</span> <span class="t">self</span>.items               <span class="c"># the block gets the list, not the manager</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">collected </span><span class="s">{</span><span class="t">len</span>(<span class="t">self</span>.items)<span class="s">}</span><span class="s"> items: </span><span class="s">{</span><span class="t">self</span>.items<span class="s">}</span><span class="s">"</span>)
+
+
+<span class="k">with</span> Collected() <span class="k">as</span> bucket:
+    bucket.append(<span class="s">"</span><span class="s">north</span><span class="s">"</span>)
+    bucket.append(<span class="s">"</span><span class="s">south</span><span class="s">"</span>)
+    bucket.append(<span class="s">"</span><span class="s">east</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>collected 3 items: ['north', 'south', 'east']</code></pre></div>
+
+</section>
+<section id="s5"><h2><span class="n">5</span>__exit__ and errors</h2>
+<p>We've been writing <code>__exit__(self, exc_type, exc_value, traceback)</code> and ignoring the three arguments. Here's what they hold.</p>
+<p>When the block finishes without an error, all three are <code>None</code>. When the block raises an error, they are the error's class, the error object itself, and its traceback. Chapter 9's <code>sys.exc_info()</code> gave you the same three things.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Watcher</span>:
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="t">self</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        <span class="k">if</span> exc_type <span class="k">is</span> <span class="k">None</span>:
+            <span class="t">print</span>(<span class="s">"</span><span class="s">__exit__: block finished cleanly</span><span class="s">"</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">__exit__: block raised </span><span class="s">{</span>exc_type.__name__<span class="s">}</span><span class="s"> -&gt; </span><span class="s">{</span>exc_value<span class="s">}</span><span class="s">"</span>)
+
+
+<span class="k">with</span> Watcher():
+    <span class="t">print</span>(<span class="s">"</span><span class="s">doing fine</span><span class="s">"</span>)
+
+<span class="t">print</span>()
+
+<span class="k">try</span>:
+    <span class="k">with</span> Watcher():
+        total = <span class="n">100</span> / <span class="n">0</span>
+<span class="k">except</span> <span class="t">ZeroDivisionError</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">...and it still reached us out here</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>doing fine
+__exit__: block finished cleanly
+
+__exit__: block raised ZeroDivisionError -&gt; division by zero
+...and it still reached us out here</code></pre></div>
+<p>So <code>__exit__</code> gets to see the error. That's what makes rollbacks possible: the manager can tell &quot;the block worked, keep the changes&quot; apart from &quot;the block failed, undo everything&quot;.</p>
+<h3>Returning True swallows the error</h3>
+<p><code>__exit__</code> has one more power. If it returns <code>True</code>, Python treats the error as handled, and the error never leaves the <code>with</code> block.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Swallow</span>:
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="t">self</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        <span class="t">print</span>(<span class="s">"</span><span class="s">__exit__ saw:</span><span class="s">"</span>, exc_type.__name__)
+        <span class="k">return</span> <span class="k">True</span>                     <span class="c"># "I handled it"</span>
+
+
+<span class="k">with</span> Swallow():
+    <span class="t">print</span>(<span class="s">"</span><span class="s">about to fail</span><span class="s">"</span>)
+    result = <span class="n">100</span> / <span class="n">0</span>
+    <span class="t">print</span>(<span class="s">"</span><span class="s">this line never runs</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">we get here: the exception never escaped the block</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>about to fail
+__exit__ saw: ZeroDivisionError
+we get here: the exception never escaped the block</code></pre></div>
+<p>Be careful with this. <code>Swallow</code> doesn't only swallow the error you had in mind. It swallows every error, including ones you never thought about:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> Swallow():
+    total = <span class="t">int</span>(<span class="s">"</span><span class="s">120</span><span class="s">"</span>) + <span class="t">int</span>(<span class="s">"</span><span class="s">nrth</span><span class="s">"</span>)    <span class="c"># a typo in a region name</span>
+    <span class="t">print</span>(<span class="s">"</span><span class="s">total:</span><span class="s">"</span>, total)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">no crash, no total, no clue anything went wrong</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>__exit__ saw: ValueError
+no crash, no total, no clue anything went wrong</code></pre></div>
+<p>A typo quietly produced nothing at all. If that block had been working out a monthly revenue figure, the report would be missing a number and nobody would know why.</p>
+<p>A safer version swallows one kind of error and lets the rest through. Its <code>__exit__</code> returns <code>True</code> for &quot;stop this error here&quot; and <code>False</code> for &quot;let it continue&quot;.</p>
+<p><code>issubclass(exc_type, FileNotFoundError)</code> asks &quot;is this error a <code>FileNotFoundError</code>, or one of its children in chapter 9's family tree?&quot;:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">IgnoreMissingFile</span>:
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="t">self</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        <span class="k">if</span> exc_type <span class="k">is</span> <span class="k">None</span>:
+            <span class="k">return</span> <span class="k">False</span>
+        <span class="k">if</span> <span class="t">issubclass</span>(exc_type, <span class="t">FileNotFoundError</span>):
+            <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">ignoring: </span><span class="s">{</span>exc_value.filename<span class="s">}</span><span class="s"> was already gone</span><span class="s">"</span>)
+            <span class="k">return</span> <span class="k">True</span>                 <span class="c"># handled</span>
+        <span class="k">return</span> <span class="k">False</span>                    <span class="c"># anything else goes through</span>
+
+
+<span class="k">with</span> IgnoreMissingFile():
+    os.remove(<span class="s">"</span><span class="s">context_demo/never_existed.txt</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">cleanup finished</span><span class="s">\n</span><span class="s">"</span>)
+
+<span class="k">try</span>:
+    <span class="k">with</span> IgnoreMissingFile():
+        os.remove(<span class="n">12345</span>)                <span class="c"># a bug: 12345 is not a filename</span>
+<span class="k">except</span> <span class="t">TypeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">TypeError got through, as it should:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>ignoring: context_demo/never_existed.txt was already gone
+cleanup finished
+
+TypeError got through, as it should: remove: path should be string, bytes or os.PathLike, not int</code></pre></div>
+<h3>The accidental swallow</h3>
+<p>Here's the catch: Python doesn't only check for <code>True</code>. It treats lots of values as true or false, the same way an <code>if</code> does. Non-zero numbers and non-empty strings count as true. <code>0</code>, <code>None</code> and empty things count as false. People call these <strong>truthy</strong> and <strong>falsy</strong> values. <code>bool()</code> shows how Python sees each one:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">for</span> value <span class="k">in</span> [<span class="k">True</span>, <span class="n">2</span>, <span class="s">"</span><span class="s">done</span><span class="s">"</span>, <span class="k">False</span>, <span class="n">0</span>, <span class="k">None</span>, <span class="s">"</span><span class="s">"</span>]:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>value<span class="s">!r:</span><span class="s">8</span><span class="s">}</span><span class="s"> counts as </span><span class="s">{</span><span class="t">bool</span>(value)<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>True     counts as True
+2        counts as True
+'done'   counts as True
+False    counts as False
+0        counts as False
+None     counts as False
+''       counts as False</code></pre></div>
+<p>So any truthy value returned from <code>__exit__</code> swallows the error, and that makes this bug easy to write without noticing. The <code>__exit__</code> below ends with a <code>return</code> that was only meant to report a count:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Cleanup</span>:
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="t">self</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        removed = [<span class="s">"</span><span class="s">batch_1.tmp</span><span class="s">"</span>, <span class="s">"</span><span class="s">batch_2.tmp</span><span class="s">"</span>]
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">cleaned up </span><span class="s">{</span><span class="t">len</span>(removed)<span class="s">}</span><span class="s"> temp files</span><span class="s">"</span>)
+        <span class="k">return</span> <span class="t">len</span>(removed)             <span class="c"># meant as a count, but 2 is truthy!</span>
+
+
+<span class="k">with</span> Cleanup():
+    <span class="n">1</span> / <span class="n">0</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">the ZeroDivisionError vanished, and nothing said so</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>cleaned up 2 temp files
+the ZeroDivisionError vanished, and nothing said so</code></pre></div>
+<p>End an <code>__exit__</code> with <code>return True</code>, <code>return False</code>, or no <code>return</code> at all. Anything else risks swallowing errors by accident. If you don't want to suppress anything, just don't return a value: you get <code>None</code>, which is falsy.</p>
+
+</section>
+<section id="s6"><h2><span class="n">6</span>A timer for blocks of code</h2>
+<p>Chapter 13 built an <code>@execution_timer</code> decorator. It times a whole function. If a function does three things and only one of them is slow, the decorator can't tell you which.</p>
+<p>A context manager times a block, and a block can be as big or as small as you like:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> time
+
+<span class="k">class</span> <span class="t">Timer</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, label):
+        <span class="t">self</span>.label = label
+
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="t">self</span>.start = time.perf_counter()
+        <span class="k">return</span> <span class="t">self</span>
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        <span class="t">self</span>.elapsed = time.perf_counter() - <span class="t">self</span>.start
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span><span class="t">self</span>.label<span class="s">}</span><span class="s">: </span><span class="s">{</span><span class="t">self</span>.elapsed<span class="s">:</span><span class="s">.1f</span><span class="s">}</span><span class="s">s</span><span class="s">"</span>)
+
+
+<span class="k">with</span> Timer(<span class="s">"</span><span class="s">loading sales data</span><span class="s">"</span>):
+    time.sleep(<span class="n">0.5</span>)                     <span class="c"># stand-in for the real work</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>loading sales data: 0.5s</code></pre></div>
+<p>And here's what the decorator couldn't do: time the separate parts of one function.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">build_report</span>(rows):
+    <span class="k">with</span> Timer(<span class="s">"</span><span class="s">  parse    </span><span class="s">"</span>):
+        time.sleep(<span class="n">0.2</span>)
+        parsed = [row.split(<span class="s">"</span><span class="s">,</span><span class="s">"</span>) <span class="k">for</span> row <span class="k">in</span> rows]
+
+    <span class="k">with</span> Timer(<span class="s">"</span><span class="s">  aggregate</span><span class="s">"</span>):
+        time.sleep(<span class="n">0.5</span>)                 <span class="c"># the slow step</span>
+        total = <span class="t">sum</span>(<span class="t">int</span>(cells[<span class="n">1</span>]) <span class="k">for</span> cells <span class="k">in</span> parsed)
+
+    <span class="k">return</span> total
+
+
+<span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">context_demo/sales.csv</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    <span class="t">next</span>(f)                             <span class="c"># skip the header row</span>
+    rows = [line.strip() <span class="k">for</span> line <span class="k">in</span> f]
+
+<span class="k">with</span> Timer(<span class="s">"</span><span class="s">build_report</span><span class="s">"</span>):
+    <span class="t">print</span>(<span class="s">"</span><span class="s">total units:</span><span class="s">"</span>, build_report(rows))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>  parse    : 0.2s
+  aggregate: 0.5s
+total units: 443
+build_report: 0.7s</code></pre></div>
+<p>The output works like a small profiler, and it shows straight away that <code>aggregate</code> is the slow step.</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>@execution_timer</code> (ch. 13)</th>
+<th><code>with Timer(...)</code> (this chapter)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Times</td>
+<td>a whole function</td>
+<td>any block of code</td>
+</tr>
+<tr>
+<td>Applied</td>
+<td>once, at the definition</td>
+<td>anywhere, as often as you like</td>
+</tr>
+<tr>
+<td>Needs the code to be</td>
+<td>a function</td>
+<td>anything</td>
+</tr>
+<tr>
+<td>Answers</td>
+<td>&quot;which function is slow?&quot;</td>
+<td>&quot;which part of this function is slow?&quot;</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>You'll use both, because they answer different questions.</p>
+<p>A class-based manager can also be reused. You can enter the same <code>Timer</code> object again and again, and it keeps <code>self.elapsed</code> afterwards for you to read:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>stage = Timer(<span class="s">"</span><span class="s">reusable</span><span class="s">"</span>)
+
+<span class="k">with</span> stage:
+    time.sleep(<span class="n">0.2</span>)
+
+<span class="k">with</span> stage:
+    time.sleep(<span class="n">0.5</span>)
+
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">the instance still remembers the last run: </span><span class="s">{</span>stage.elapsed<span class="s">:</span><span class="s">.1f</span><span class="s">}</span><span class="s">s</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>reusable: 0.2s
+reusable: 0.5s
+the instance still remembers the last run: 0.5s</code></pre></div>
+
+</section>
+<section id="s7"><h2><span class="n">7</span>@contextlib.contextmanager: generators plus decorators</h2>
+<p>Writing a whole class for every setup and cleanup pair is a lot of typing. The standard library has a shortcut, and it's built from the last two chapters:</p>
+<ul>
+<li>Chapter 12: a generator runs up to <code>yield</code>, pauses, and later carries on from where it stopped.</li>
+<li>Chapter 13: a decorator wraps a function to give it new behaviour.</li>
+</ul>
+<p><code>contextlib.contextmanager</code> is a decorator that turns a generator function into a context manager. Everything before the <code>yield</code> does the job of <code>__enter__</code>. Everything after it does the job of <code>__exit__</code>.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> contextlib <span class="k">import</span> contextmanager
+
+
+<span class="t">@contextmanager</span>
+<span class="k">def</span> <span class="t">section</span>(name):
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[start] </span><span class="s">{</span>name<span class="s">}</span><span class="s">"</span>)            <span class="c"># __enter__</span>
+    <span class="k">yield</span>                               <span class="c"># the with-block runs right here</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">[end]   </span><span class="s">{</span>name<span class="s">}</span><span class="s">"</span>)            <span class="c"># __exit__</span>
+
+
+<span class="k">with</span> section(<span class="s">"</span><span class="s">loading data</span><span class="s">"</span>):
+    <span class="t">print</span>(<span class="s">"</span><span class="s">   ...reading rows...</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">back outside the block</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[start] loading data
+   ...reading rows...
+[end]   loading data
+back outside the block</code></pre></div>
+<p>Same output as the <code>Section</code> class from section 3, in about half the code.</p>
+<p>Whatever you <code>yield</code> is what <code>as</code> gives you. It's the generator's version of <code>return self</code>:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">@contextmanager</span>
+<span class="k">def</span> <span class="t">collected</span>():
+    items = []
+    <span class="k">yield</span> items                         <span class="c"># handed to 'as'</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">collected </span><span class="s">{</span><span class="t">len</span>(items)<span class="s">}</span><span class="s"> items: </span><span class="s">{</span>items<span class="s">}</span><span class="s">"</span>)
+
+
+<span class="k">with</span> collected() <span class="k">as</span> bucket:
+    bucket.append(<span class="s">"</span><span class="s">north</span><span class="s">"</span>)
+    bucket.append(<span class="s">"</span><span class="s">south</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>collected 2 items: ['north', 'south']</code></pre></div>
+<h3>The bug: cleanup that never runs</h3>
+<p>There's a trap here that's easy to fall into. Look at this timer, which has no <code>try</code> anywhere:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">@contextmanager</span>
+<span class="k">def</span> <span class="t">timer</span>(label):
+    start = time.perf_counter()
+    <span class="k">yield</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>label<span class="s">}</span><span class="s">: </span><span class="s">{</span>time.perf_counter() - start<span class="s">:</span><span class="s">.1f</span><span class="s">}</span><span class="s">s</span><span class="s">"</span>)   <span class="c"># after the yield</span>
+
+
+<span class="k">with</span> timer(<span class="s">"</span><span class="s">happy path</span><span class="s">"</span>):
+    time.sleep(<span class="n">0.2</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>happy path: 0.2s</code></pre></div>
+<p>That works. Now make the block fail:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">with</span> timer(<span class="s">"</span><span class="s">crashing block</span><span class="s">"</span>):
+        time.sleep(<span class="n">0.2</span>)
+        <span class="k">raise</span> <span class="t">RuntimeError</span>(<span class="s">"</span><span class="s">boom</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">RuntimeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">caught:</span><span class="s">"</span>, e)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">...and notice there is no timing line above</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>caught: boom
+...and notice there is no timing line above</code></pre></div>
+<p>The cleanup never ran. When the block raises an error, Python sends that error into the generator at the <code>yield</code>, as if the <code>yield</code> line itself had raised it. Chapter 12 showed a generator pausing at <code>yield</code> and carrying on when <code>next()</code> is called. Sending an error in is the other way to wake one up. The error then flies straight out of the generator, so the lines after <code>yield</code> are skipped.</p>
+<p>The class version never had this problem, because Python always calls <code>__exit__</code>. To get the same guarantee from a generator, put the <code>yield</code> inside a <code>try/finally</code> yourself:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">@contextmanager</span>
+<span class="k">def</span> <span class="t">timer</span>(label):
+    start = time.perf_counter()
+    <span class="k">try</span>:
+        <span class="k">yield</span>
+    <span class="k">finally</span>:                            <span class="c"># runs on the way out, always</span>
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>label<span class="s">}</span><span class="s">: </span><span class="s">{</span>time.perf_counter() - start<span class="s">:</span><span class="s">.1f</span><span class="s">}</span><span class="s">s</span><span class="s">"</span>)
+
+
+<span class="k">try</span>:
+    <span class="k">with</span> timer(<span class="s">"</span><span class="s">crashing block</span><span class="s">"</span>):
+        time.sleep(<span class="n">0.2</span>)
+        <span class="k">raise</span> <span class="t">RuntimeError</span>(<span class="s">"</span><span class="s">boom</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">RuntimeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">caught:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>crashing block: 0.2s
+caught: boom</code></pre></div>
+<p>If the cleanup has to happen, put the <code>yield</code> inside a <code>try/finally</code>. Make that your default way of writing these.</p>
+<h3>Handling the error inside a generator manager</h3>
+<p>A <code>try/except</code> around the <code>yield</code> is the generator's version of &quot;<code>__exit__</code> returned <code>True</code>&quot;. Catch the error, don't raise it again, and it stops there:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">@contextmanager</span>
+<span class="k">def</span> <span class="t">ignore_missing_file</span>():
+    <span class="k">try</span>:
+        <span class="k">yield</span>
+    <span class="k">except</span> <span class="t">FileNotFoundError</span> <span class="k">as</span> e:
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">ignoring: </span><span class="s">{</span>e.filename<span class="s">}</span><span class="s"> was already gone</span><span class="s">"</span>)
+
+
+<span class="k">with</span> ignore_missing_file():
+    os.remove(<span class="s">"</span><span class="s">context_demo/never_existed.txt</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">cleanup finished</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>ignoring: context_demo/never_existed.txt was already gone
+cleanup finished</code></pre></div>
+<p>One more thing: an object made by a <code>@contextmanager</code> function only works once. Entering it runs the generator up to the <code>yield</code>. A generator can't be restarted, so there's nothing left to run a second time:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>cm = section(<span class="s">"</span><span class="s">used once</span><span class="s">"</span>)
+
+<span class="k">with</span> cm:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">   first use is fine</span><span class="s">"</span>)
+
+<span class="k">try</span>:
+    <span class="k">with</span> cm:
+        <span class="t">print</span>(<span class="s">"</span><span class="s">   second use</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">AttributeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">second use failed:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[start] used once
+   first use is fine
+[end]   used once
+second use failed: '_GeneratorContextManager' object has no attribute 'args'</code></pre></div>
+<p>The message is hard to understand. It means this manager has already used up its generator. The fix is to call the function again each time: write <code>with section(&quot;...&quot;):</code> instead of saving it as <code>cm = section(&quot;...&quot;)</code> and reusing <code>with cm:</code>.</p>
+<p>A class-based manager doesn't have this limit, as <code>Timer</code> showed.</p>
+
+</section>
+<section id="s8"><h2><span class="n">8</span>Class or generator?</h2>
+<p>Both give you a context manager. Pick based on what the block needs.</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Use a <strong>class</strong> when</th>
+<th>Use <code>@contextmanager</code> when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The block needs methods on the object (<code>db.run(...)</code>)</td>
+<td>The block just needs setup and teardown</td>
+</tr>
+<tr>
+<td>You want to reuse one instance repeatedly</td>
+<td>A fresh one per <code>with</code> is fine</td>
+</tr>
+<tr>
+<td>You want state readable afterwards (<code>stage.elapsed</code>)</td>
+<td>Nothing survives the block</td>
+</tr>
+<tr>
+<td>You want to subclass or extend it</td>
+<td>It is a one-off helper</td>
+</tr>
+<tr>
+<td>The teardown logic is long</td>
+<td>It fits in a few lines</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Most context managers you write yourself will be short helpers, so you'll mostly use <code>@contextmanager</code>. Most of the ones you use from libraries (files, database connections, locks) are classes, because they come with methods.</p>
+
+</section>
+<section id="s9"><h2><span class="n">9</span>The contextlib toolkit</h2>
+<p><code>contextlib</code> has more in it than the decorator. Three of its tools are useful right now.</p>
+<h3>suppress: a shorter try/except/pass</h3>
+<p>Chapter 9 showed <code>contextlib.suppress</code> as a short way to ignore one kind of error. Now you can see what it really is: a context manager. This:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    os.remove(path)
+<span class="k">except</span> <span class="t">FileNotFoundError</span>:
+    <span class="k">pass</span></code></pre></div>
+<p>becomes:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> contextlib <span class="k">import</span> suppress
+
+<span class="k">with</span> suppress(<span class="t">FileNotFoundError</span>):
+    os.remove(<span class="s">"</span><span class="s">context_demo/does_not_exist.txt</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">no crash: the file was already gone, which is fine</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>no crash: the file was already gone, which is fine</code></pre></div>
+<p>It's shorter, and unlike a bare <code>except: pass</code> it names exactly which error you're happy to ignore. You can list more than one: <code>suppress(FileNotFoundError, PermissionError)</code>.</p>
+<p>Keep the block to one statement. <code>suppress</code> doesn't skip the failing line and carry on. It ends the whole block, just like any other error would:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">for</span> name <span class="k">in</span> [<span class="s">"</span><span class="s">temp_a.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">temp_b.txt</span><span class="s">"</span>]:
+    <span class="k">with</span> <span class="t">open</span>(<span class="s">f</span><span class="s">"</span><span class="s">context_demo/</span><span class="s">{</span>name<span class="s">}</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+        f.write(<span class="s">"</span><span class="s">scratch</span><span class="s">\n</span><span class="s">"</span>)
+
+<span class="k">with</span> suppress(<span class="t">FileNotFoundError</span>):
+    os.remove(<span class="s">"</span><span class="s">context_demo/temp_a.txt</span><span class="s">"</span>)        <span class="c"># exists, so it is removed</span>
+    os.remove(<span class="s">"</span><span class="s">context_demo/gone.txt</span><span class="s">"</span>)          <span class="c"># missing, so the block ends HERE</span>
+    os.remove(<span class="s">"</span><span class="s">context_demo/temp_b.txt</span><span class="s">"</span>)        <span class="c"># never runs</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">temp_a.txt still there?</span><span class="s">"</span>, os.path.exists(<span class="s">"</span><span class="s">context_demo/temp_a.txt</span><span class="s">"</span>))
+<span class="t">print</span>(<span class="s">"</span><span class="s">temp_b.txt still there?</span><span class="s">"</span>, os.path.exists(<span class="s">"</span><span class="s">context_demo/temp_b.txt</span><span class="s">"</span>))
+
+os.remove(<span class="s">"</span><span class="s">context_demo/temp_b.txt</span><span class="s">"</span>)            <span class="c"># clean up properly</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>temp_a.txt still there? False
+temp_b.txt still there? True</code></pre></div>
+<p><code>temp_b.txt</code> survived. It's easy to assume <code>suppress</code> works line by line, but it doesn't. Use one statement per <code>with suppress(...)</code>, or put the <code>with</code> inside a loop.</p>
+<h3>closing: for objects with close() but no with support</h3>
+<p>Lots of older libraries give you an object that has a <code>close()</code> method but doesn't support <code>with</code>. <code>closing</code> wraps it so it works with <code>with</code> anyway:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> contextlib <span class="k">import</span> closing
+
+
+<span class="k">class</span> <span class="t">LegacyCursor</span>:
+    <span class="c"># An old-style object: it has close(), but no __enter__/__exit__.</span>
+
+    <span class="k">def</span> <span class="t">fetch</span>(<span class="t">self</span>):
+        <span class="k">return</span> [(<span class="s">"</span><span class="s">north</span><span class="s">"</span>, <span class="n">120</span>), (<span class="s">"</span><span class="s">south</span><span class="s">"</span>, <span class="n">95</span>)]
+
+    <span class="k">def</span> <span class="t">close</span>(<span class="t">self</span>):
+        <span class="t">print</span>(<span class="s">"</span><span class="s">[cursor] closed</span><span class="s">"</span>)
+
+
+<span class="k">with</span> closing(LegacyCursor()) <span class="k">as</span> cursor:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">rows:</span><span class="s">"</span>, cursor.fetch())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>rows: [('north', 120), ('south', 95)]
+[cursor] closed</code></pre></div>
+<p><code>closing(obj)</code> is a context manager whose <code>__exit__</code> calls <code>obj.close()</code>. That's all it does.</p>
+<h3>redirect_stdout: catching what a function prints</h3>
+<p>Sometimes a library prints things you'd rather capture: to save in a log, to hide from the user, or to check in a test. <code>redirect_stdout</code> sends everything <code>print()</code> writes somewhere else while the block runs. Here it goes into <code>io.StringIO()</code>, which acts like a text file that lives in memory:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> io
+<span class="k">from</span> contextlib <span class="k">import</span> redirect_stdout
+
+
+<span class="k">def</span> <span class="t">noisy_model_training</span>():
+    <span class="t">print</span>(<span class="s">"</span><span class="s">epoch 1/3  loss=0.412</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">epoch 2/3  loss=0.233</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">epoch 3/3  loss=0.187</span><span class="s">"</span>)
+    <span class="k">return</span> <span class="n">0.187</span>
+
+
+buffer = io.StringIO()                  <span class="c"># an in-memory text file</span>
+
+<span class="k">with</span> redirect_stdout(buffer):
+    final_loss = noisy_model_training()  <span class="c"># its prints go into the buffer</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">nothing was printed by the call above</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">final loss:</span><span class="s">"</span>, final_loss)
+<span class="t">print</span>(<span class="s">"</span><span class="s">captured lines:</span><span class="s">"</span>, buffer.getvalue().strip().splitlines())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>nothing was printed by the call above
+final loss: 0.187
+captured lines: ['epoch 1/3  loss=0.412', 'epoch 2/3  loss=0.233', 'epoch 3/3  loss=0.187']</code></pre></div>
+<p><code>buffer.getvalue()</code> gives back everything written into the buffer as one string. This is handy in tests, when you want to check what a function printed.</p>
+
+</section>
+<section id="s10"><h2><span class="n">10</span>Several managers in one with</h2>
+<p>You often need two at once, like reading from one file while writing to another. Nesting one <code>with</code> inside another works:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">in.csv</span><span class="s">"</span>) <span class="k">as</span> fin:
+    <span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">out.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>) <span class="k">as</span> fout:
+        ...</code></pre></div>
+<p>A single <code>with</code> can also take several managers separated by commas, and it closes them in reverse order. The <code>\</code> at the end of the first line tells Python the statement carries on onto the next line:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">context_demo/sales.csv</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> fin, \
+     <span class="t">open</span>(<span class="s">"</span><span class="s">context_demo/big_regions.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> fout:
+
+    fout.write(<span class="t">next</span>(fin))               <span class="c"># copy the header across</span>
+    <span class="k">for</span> line <span class="k">in</span> fin:
+        region, units = line.strip().split(<span class="s">"</span><span class="s">,</span><span class="s">"</span>)
+        <span class="k">if</span> <span class="t">int</span>(units) &gt;= <span class="n">100</span>:
+            fout.write(line)
+
+<span class="t">print</span>(Path(<span class="s">"</span><span class="s">context_demo/big_regions.csv</span><span class="s">"</span>).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>region,units
+north,120
+east,140</code></pre></div>
+<p>From Python 3.10 you can wrap the list in parentheses instead, which is easier to read once there are three or more:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> (
+    <span class="t">open</span>(<span class="s">"</span><span class="s">sales.csv</span><span class="s">"</span>) <span class="k">as</span> fin,
+    <span class="t">open</span>(<span class="s">"</span><span class="s">clean.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>) <span class="k">as</span> fout,
+    Timer(<span class="s">"</span><span class="s">copy</span><span class="s">"</span>),
+):
+    ...</code></pre></div>
+<p>The last one has no <code>as</code>. You only write <code>as</code> when you need the value.</p>
+
+</section>
+<section id="s11"><h2><span class="n">11</span>Real-world examples</h2>
+<h3>Netflix: a transaction that rolls back</h3>
+<p>This is what <code>__exit__</code>'s three arguments are for. Either the block finishes and we keep the changes (that's called a <strong>commit</strong>), or it raises an error and we put everything back the way it was (a <strong>rollback</strong>).</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">InsufficientFunds</span>(<span class="t">Exception</span>):
+    <span class="k">pass</span>
+
+
+<span class="k">class</span> <span class="t">Transaction</span>:
+    <span class="c"># Snapshot on the way in; restore the snapshot if the block fails.</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, account):
+        <span class="t">self</span>.account = account
+
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="t">self</span>.snapshot = <span class="t">dict</span>(<span class="t">self</span>.account)
+        <span class="k">return</span> <span class="t">self</span>.account
+
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        <span class="k">if</span> exc_type <span class="k">is</span> <span class="k">None</span>:
+            <span class="t">print</span>(<span class="s">"</span><span class="s">  committed:</span><span class="s">"</span>, <span class="t">self</span>.account)
+        <span class="k">else</span>:
+            <span class="t">self</span>.account.clear()
+            <span class="t">self</span>.account.update(<span class="t">self</span>.snapshot)
+            <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  rolled back after </span><span class="s">{</span>exc_type.__name__<span class="s">}</span><span class="s">:</span><span class="s">"</span>, <span class="t">self</span>.account)
+        <span class="c"># no return: the exception is not ours to swallow</span>
+
+
+<span class="k">def</span> <span class="t">charge</span>(account, amount):
+    <span class="k">with</span> Transaction(account) <span class="k">as</span> acct:
+        acct[<span class="s">"</span><span class="s">balance</span><span class="s">"</span>] -= amount
+        acct[<span class="s">"</span><span class="s">charges</span><span class="s">"</span>] += <span class="n">1</span>
+        <span class="k">if</span> acct[<span class="s">"</span><span class="s">balance</span><span class="s">"</span>] &lt; <span class="n">0</span>:
+            <span class="k">raise</span> InsufficientFunds(<span class="s">f</span><span class="s">"</span><span class="s">balance would be </span><span class="s">{</span>acct[<span class="s">'</span><span class="s">balance</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+
+
+wallet = {<span class="s">"</span><span class="s">balance</span><span class="s">"</span>: <span class="n">100</span>, <span class="s">"</span><span class="s">charges</span><span class="s">"</span>: <span class="n">0</span>}
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">charging 30:</span><span class="s">"</span>)
+charge(wallet, <span class="n">30</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">charging 500:</span><span class="s">"</span>)
+<span class="k">try</span>:
+    charge(wallet, <span class="n">500</span>)
+<span class="k">except</span> InsufficientFunds <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">  refused:</span><span class="s">"</span>, e)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">final state:</span><span class="s">"</span>, wallet)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>charging 30:
+  committed: {'balance': 70, 'charges': 1}
+
+charging 500:
+  rolled back after InsufficientFunds: {'balance': 70, 'charges': 1}
+  refused: balance would be -430
+
+final state: {'balance': 70, 'charges': 1}</code></pre></div>
+<p>The failed charge left no trace: neither the balance nor the charge counter changed.</p>
+<p><code>__exit__</code> restores the dictionary with <code>clear()</code> and <code>update()</code> instead of writing <code>self.account = self.snapshot</code>. That's because the caller's <code>wallet</code> itself has to change. The assignment would only point <code>self.account</code> at a different dictionary and leave <code>wallet</code> as it was.</p>
+<p>Here's the same charge with no <code>Transaction</code>. The balance and the counter both change before the check fails, and nothing puts them back:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">charge_unprotected</span>(account, amount):
+    account[<span class="s">"</span><span class="s">balance</span><span class="s">"</span>] -= amount
+    account[<span class="s">"</span><span class="s">charges</span><span class="s">"</span>] += <span class="n">1</span>
+    <span class="k">if</span> account[<span class="s">"</span><span class="s">balance</span><span class="s">"</span>] &lt; <span class="n">0</span>:
+        <span class="k">raise</span> InsufficientFunds(<span class="s">f</span><span class="s">"</span><span class="s">balance would be </span><span class="s">{</span>account[<span class="s">'</span><span class="s">balance</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+
+
+wallet = {<span class="s">"</span><span class="s">balance</span><span class="s">"</span>: <span class="n">70</span>, <span class="s">"</span><span class="s">charges</span><span class="s">"</span>: <span class="n">1</span>}
+
+<span class="k">try</span>:
+    charge_unprotected(wallet, <span class="n">500</span>)
+<span class="k">except</span> InsufficientFunds <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">refused:</span><span class="s">"</span>, e)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">wallet now:</span><span class="s">"</span>, wallet)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>refused: balance would be -430
+wallet now: {'balance': -430, 'charges': 2}</code></pre></div>
+<p>The charge was refused, but the wallet now sits at -430 with an extra charge counted. That's the mess the context manager prevents.</p>
+<h3>Any script: a temporary working directory</h3>
+<p><code>os.chdir()</code> changes the working directory for the whole program. Forget to change it back and every relative path used afterwards breaks, in ways that are painful to track down.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">@contextmanager</span>
+<span class="k">def</span> <span class="t">working_directory</span>(path):
+    previous = os.getcwd()
+    os.chdir(path)
+    <span class="k">try</span>:
+        <span class="k">yield</span>
+    <span class="k">finally</span>:
+        os.chdir(previous)              <span class="c"># even if the block explodes</span>
+
+
+start = os.getcwd()
+
+<span class="k">with</span> working_directory(<span class="s">"</span><span class="s">context_demo</span><span class="s">"</span>):
+    <span class="t">print</span>(<span class="s">"</span><span class="s">inside:</span><span class="s">"</span>, os.path.basename(os.getcwd()))
+    <span class="t">print</span>(<span class="s">"</span><span class="s">sales.csv visible without a path?</span><span class="s">"</span>, os.path.exists(<span class="s">"</span><span class="s">sales.csv</span><span class="s">"</span>))
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">back where we started?</span><span class="s">"</span>, os.getcwd() == start)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>inside: context_demo
+sales.csv visible without a path? True
+back where we started? True</code></pre></div>
+<p>That's what the <code>finally</code> is for: the directory is put back even when the block fails.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">with</span> working_directory(<span class="s">"</span><span class="s">context_demo</span><span class="s">"</span>):
+        <span class="k">raise</span> <span class="t">RuntimeError</span>(<span class="s">"</span><span class="s">something went wrong in here</span><span class="s">"</span>)
+<span class="k">except</span> <span class="t">RuntimeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">caught:</span><span class="s">"</span>, e)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">still back where we started?</span><span class="s">"</span>, os.getcwd() == start)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>caught: something went wrong in here
+still back where we started? True</code></pre></div>
+<h3>Any data pipeline: writing a file safely</h3>
+<p>Chapter 10 wrote files directly, and that has a hidden risk. Opening a file with <code>&quot;w&quot;</code> empties it straight away. So if the program crashes halfway through writing, the old contents are already gone and the new ones are only half written. Here's that happening:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>plain = <span class="s">"</span><span class="s">context_demo/plain_report.txt</span><span class="s">"</span>
+
+<span class="k">with</span> <span class="t">open</span>(plain, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:
+    f.write(<span class="s">"</span><span class="s">Regional report</span><span class="s">\n</span><span class="s">north: 120</span><span class="s">\n</span><span class="s">"</span>)       <span class="c"># a good file to start with</span>
+
+<span class="k">try</span>:
+    <span class="k">with</span> <span class="t">open</span>(plain, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>) <span class="k">as</span> f:   <span class="c"># "w" empties the file right here</span>
+        f.write(<span class="s">"</span><span class="s">Regional report</span><span class="s">\n</span><span class="s">"</span>)
+        f.write(<span class="s">"</span><span class="s">north: </span><span class="s">"</span> + <span class="t">str</span>(<span class="t">int</span>(<span class="s">"</span><span class="s">nrth</span><span class="s">"</span>)))       <span class="c"># crashes mid-write</span>
+<span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">write failed:</span><span class="s">"</span>, e)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">what</span><span class="s">'</span><span class="s">s left:</span><span class="s">"</span>, <span class="t">repr</span>(Path(plain).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>)))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>write failed: invalid literal for int() with base 10: 'nrth'
+what's left: 'Regional report\n'</code></pre></div>
+<p>The <code>north: 120</code> line from the good version is gone, and only half of the new report made it in.</p>
+<p>The fix is to write to a temporary file first and only swap it into place once the writing has finished. This is called an <strong>atomic</strong> write: it either happens completely or not at all. <code>os.replace()</code> does the swap in one step, replacing the old file:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">@contextmanager</span>
+<span class="k">def</span> <span class="t">atomic_write</span>(path, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>):
+    temp_path = path + <span class="s">"</span><span class="s">.tmp</span><span class="s">"</span>
+    f = <span class="t">open</span>(temp_path, <span class="s">"</span><span class="s">w</span><span class="s">"</span>, encoding=encoding)
+    <span class="k">try</span>:
+        <span class="k">yield</span> f                         <span class="c"># the block writes into the temp file</span>
+    <span class="k">except</span> <span class="t">Exception</span>:
+        f.close()
+        os.remove(temp_path)            <span class="c"># failed, so throw the partial file away</span>
+        <span class="k">raise</span>                           <span class="c"># and let the caller know</span>
+    <span class="k">else</span>:
+        f.close()
+        os.replace(temp_path, path)     <span class="c"># succeeded, so swap it into place</span></code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>report = <span class="s">"</span><span class="s">context_demo/report.txt</span><span class="s">"</span>
+
+<span class="k">with</span> atomic_write(report) <span class="k">as</span> f:
+    f.write(<span class="s">"</span><span class="s">Regional report</span><span class="s">\n</span><span class="s">"</span>)
+    f.write(<span class="s">"</span><span class="s">north: 120</span><span class="s">\n</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">first write:</span><span class="s">"</span>)
+<span class="t">print</span>(Path(report).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>first write:
+Regional report
+north: 120</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">with</span> atomic_write(report) <span class="k">as</span> f:
+        f.write(<span class="s">"</span><span class="s">Regional report</span><span class="s">\n</span><span class="s">"</span>)
+        f.write(<span class="s">"</span><span class="s">north: </span><span class="s">"</span> + <span class="t">str</span>(<span class="t">int</span>(<span class="s">"</span><span class="s">nrth</span><span class="s">"</span>)))   <span class="c"># crashes mid-write</span>
+<span class="k">except</span> <span class="t">ValueError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">write failed:</span><span class="s">"</span>, e)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">\n</span><span class="s">the good file is untouched:</span><span class="s">"</span>)
+<span class="t">print</span>(Path(report).read_text(encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>))
+<span class="t">print</span>(<span class="s">"</span><span class="s">no leftover .tmp file:</span><span class="s">"</span>, <span class="k">not</span> os.path.exists(report + <span class="s">"</span><span class="s">.tmp</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>write failed: invalid literal for int() with base 10: 'nrth'
+
+the good file is untouched:
+Regional report
+north: 120
+
+no leftover .tmp file: True</code></pre></div>
+<p>Two things to notice. The old report survived a crash that happened after writing had already started. And <code>atomic_write</code> used <code>try/except/else</code> rather than <code>try/finally</code>, because success and failure need different cleanup. This is exactly what chapter 9's <code>else</code> clause is for: it only runs when the <code>try</code> block raised nothing.</p>
+
+</section>
+<section id="s12"><h2><span class="n">12</span>Going further: ExitStack</h2>
+<p><em>Feel free to skip this section on a first read. You'll know when you need it.</em></p>
+<p>A comma-separated <code>with</code> handles a fixed number of managers. <code>ExitStack</code> handles a number you only find out while the program runs. It closes every one of them, even if opening, say, the fourth one fails.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> contextlib <span class="k">import</span> ExitStack
+
+names = [<span class="s">"</span><span class="s">sales.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">report.txt</span><span class="s">"</span>, <span class="s">"</span><span class="s">big_regions.csv</span><span class="s">"</span>]
+
+<span class="k">with</span> ExitStack() <span class="k">as</span> stack:
+    files = [stack.enter_context(<span class="t">open</span>(<span class="s">f</span><span class="s">"</span><span class="s">context_demo/</span><span class="s">{</span>n<span class="s">}</span><span class="s">"</span>, encoding=<span class="s">"</span><span class="s">utf-8</span><span class="s">"</span>))
+             <span class="k">for</span> n <span class="k">in</span> names]
+    <span class="t">print</span>(<span class="s">"</span><span class="s">opened</span><span class="s">"</span>, <span class="t">len</span>(files), <span class="s">"</span><span class="s">files at once</span><span class="s">"</span>)
+    <span class="k">for</span> name, f <span class="k">in</span> <span class="t">zip</span>(names, files):
+        <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">  </span><span class="s">{</span>name<span class="s">:</span><span class="s">18</span><span class="s">}</span><span class="s"> first line: </span><span class="s">{</span>f.readline().strip()<span class="s">}</span><span class="s">"</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">all closed:</span><span class="s">"</span>, <span class="t">all</span>(f.closed <span class="k">for</span> f <span class="k">in</span> files))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>opened 3 files at once
+  sales.csv          first line: region,units
+  report.txt         first line: Regional report
+  big_regions.csv    first line: region,units
+all closed: True</code></pre></div>
+<p><code>stack.enter_context(cm)</code> enters a manager straight away and remembers to exit it later. When the <code>with</code> block ends, everything it remembered is exited in reverse order.</p>
+
+</section>
+<section id="s13"><h2><span class="n">13</span>Common mistakes</h2>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>__enter__</code> with no <code>return self</code></td>
+<td><code>'NoneType' object has no attribute ...</code></td>
+<td>Return something</td>
+</tr>
+<tr>
+<td>Cleanup after <code>yield</code>, no <code>try/finally</code></td>
+<td>Teardown silently skipped when the block raises</td>
+<td>Wrap the <code>yield</code></td>
+</tr>
+<tr>
+<td><code>__exit__</code> returning a truthy non-boolean</td>
+<td>Exceptions vanish for no visible reason</td>
+<td>Return <code>True</code>, <code>False</code>, or nothing</td>
+</tr>
+<tr>
+<td>Reusing a <code>@contextmanager</code> object</td>
+<td>Cryptic <code>AttributeError</code> on the second <code>with</code></td>
+<td>Call the function again each time</td>
+</tr>
+<tr>
+<td>Several statements inside <code>with suppress(...)</code></td>
+<td>Later statements silently skipped</td>
+<td>One statement per block</td>
+</tr>
+<tr>
+<td><code>with</code> on a plain value</td>
+<td><code>object does not support the context manager protocol</code></td>
+<td>Pass the manager, not the path or number</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>One more: don't open a file without <code>with</code>. Chapter 10 showed <code>open()</code>/<code>close()</code> so you'd understand what a file object is. From here on there's no reason to write it that way.</p>
+
+</section>
+<section id="s14"><h2><span class="n">14</span>Summary: context manager cheat sheet</h2>
+<p><strong>What <code>with</code> expands to</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>manager = EXPR
+value = manager.<span class="t">__enter__</span>()       <span class="c"># 'as value'</span>
+<span class="k">try</span>:
+    body
+<span class="k">finally</span>:
+    manager.<span class="t">__exit__</span>(exc_type, exc_value, traceback)</code></pre></div>
+<p><strong>The class form</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Resource</span>:
+    <span class="k">def</span> <span class="t">__enter__</span>(<span class="t">self</span>):
+        <span class="c"># acquire</span>
+        <span class="k">return</span> <span class="t">self</span>               <span class="c"># what 'as' binds</span>
+    <span class="k">def</span> <span class="t">__exit__</span>(<span class="t">self</span>, exc_type, exc_value, traceback):
+        <span class="c"># release: always called</span>
+        <span class="k">return</span> <span class="k">False</span>              <span class="c"># True would swallow the exception</span></code></pre></div>
+<p><strong>The generator form</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> contextlib <span class="k">import</span> contextmanager
+
+<span class="t">@contextmanager</span>
+<span class="k">def</span> <span class="t">resource</span>():
+    <span class="c"># acquire</span>
+    <span class="k">try</span>:
+        <span class="k">yield</span> value               <span class="c"># what 'as' binds</span>
+    <span class="k">finally</span>:
+        <span class="k">pass</span>                      <span class="c"># release</span></code></pre></div>
+<p><strong><code>__exit__</code>'s arguments</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Block finished</th>
+<th><code>exc_type</code></th>
+<th><code>exc_value</code></th>
+<th><code>traceback</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cleanly</td>
+<td><code>None</code></td>
+<td><code>None</code></td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>By raising</td>
+<td>the exception class</td>
+<td>the exception object</td>
+<td>its traceback</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong><code>contextlib</code> essentials</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@contextmanager</code></td>
+<td>Generator function to context manager</td>
+</tr>
+<tr>
+<td><code>suppress(SomeError)</code></td>
+<td>Ignore one kind of error (one statement per block)</td>
+</tr>
+<tr>
+<td><code>closing(obj)</code></td>
+<td>Call <code>obj.close()</code> on the way out</td>
+</tr>
+<tr>
+<td><code>redirect_stdout(buf)</code></td>
+<td>Capture what a block prints</td>
+</tr>
+<tr>
+<td><code>ExitStack()</code></td>
+<td>A number of managers known only at runtime</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>Several at once</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">with</span> <span class="t">open</span>(<span class="s">"</span><span class="s">in.csv</span><span class="s">"</span>) <span class="k">as</span> fin, <span class="t">open</span>(<span class="s">"</span><span class="s">out.csv</span><span class="s">"</span>, <span class="s">"</span><span class="s">w</span><span class="s">"</span>) <span class="k">as</span> fout:
+    ...</code></pre></div>
+<p>When to use one: any time you'd otherwise write &quot;and then remember to put it back&quot;. Files, connections, locks, settings, directories, transactions, timers.</p>
+
+<p><strong>Next:</strong> chapter 15 tours the standard library modules you'll reach for most: <code>collections</code>, <code>itertools</code>, <code>functools</code> and <code>datetime</code>. That includes <code>defaultdict</code>, which chapter 10 used without explaining, and <code>Counter</code>.</p>
+</section>
+<div class="try" id="try"><h2>Try this</h2><p>Write a context manager with contextlib that prints start and end around a block.</p><details class="reveal"><summary>Show a sample answer</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> contextlib <span class="k">import</span> contextmanager
+
+<span class="t">@contextmanager</span>
+<span class="k">def</span> <span class="t">section</span>(name):
+    <span class="t">print</span>(<span class="s">'</span><span class="s">start</span><span class="s">'</span>, name)
+    <span class="k">try</span>:
+        <span class="k">yield</span>
+    <span class="k">finally</span>:
+        <span class="t">print</span>(<span class="s">'</span><span class="s">end</span><span class="s">'</span>, name)
+
+<span class="k">with</span> section(<span class="s">'</span><span class="s">report</span><span class="s">'</span>):
+    <span class="t">print</span>(<span class="s">'</span><span class="s">working</span><span class="s">'</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>start report
+working
+end report</code></pre></div>
+</div></details></div>
+<div class="interview" id="interview"><div class="iv-head"><h2>Interview corner</h2><p>Answer each one aloud before opening it.</p></div><div class="iv-group"><h3>Theory questions</h3><details class="qa"><summary><span class="q">T1</span>Which methods make a context manager?</summary><div class="body"><p><code>__enter__</code> and <code>__exit__</code>.</p></div></details><details class="qa"><summary><span class="q">T2</span>What if __exit__ returns True?</summary><div class="body"><p>The exception is suppressed. Normally return <code>False</code> or nothing.</p></div></details><details class="qa"><summary><span class="q">T3</span>Why try/finally around yield?</summary><div class="body"><p>Without it the cleanup is skipped when the block raises.</p></div></details></div><div class="iv-group"><h3>Practical questions</h3><details class="qa"><summary><span class="q">P1</span>Ignore one expected error.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> contextlib <span class="k">import</span> suppress
+<span class="k">import</span> os
+<span class="k">with</span> suppress(<span class="t">FileNotFoundError</span>):
+    os.remove(<span class="s">'</span><span class="s">no_such_file</span><span class="s">'</span>)
+<span class="t">print</span>(<span class="s">'</span><span class="s">still running</span><span class="s">'</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>still running</code></pre></div>
+<p><code>suppress</code> replaces a try/except/pass.</p></div></details><details class="qa"><summary><span class="q">P2</span>Capture printed output.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> io
+<span class="k">from</span> contextlib <span class="k">import</span> redirect_stdout
+buf = io.StringIO()
+<span class="k">with</span> redirect_stdout(buf):
+    <span class="t">print</span>(<span class="s">'</span><span class="s">hidden</span><span class="s">'</span>)
+<span class="t">print</span>(<span class="t">repr</span>(buf.getvalue()))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>'hidden\n'</code></pre></div>
+<p>Handy in tests.</p></div></details></div></div>
+<div class="recap" id="recap"><h2>Quick recap</h2><ul><li><code>with</code> guarantees cleanup.</li><li>Class form: <code>__enter__</code>, <code>__exit__</code>.</li><li>Generator form: <code>@contextmanager</code>.</li><li><code>as</code> receives what <code>__enter__</code> returns.</li><li><code>contextlib</code> has ready-made tools.</li></ul></div>
+<div class="next"><div><small>Coming up next</small><h3>Day 15: The standard library toolkit</h3><p>collections, itertools, functools and datetime: tools you already have.</p></div><a class="btn" href="15_Standard_Library_Toolkit.html">Read Day 15</a></div>
+</article></div>
+<footer><b>Python Programming for Analysts</b>, a 20-day series. Lessons adapted from shikharkumar13/Python-Programming-Code on GitHub.</footer>
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  function prog(){var h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?Math.min(scrollY/h*100,100):0)+'%';}
+  addEventListener('scroll',prog,{passive:true});prog();
+  var links=[].slice.call(document.querySelectorAll('.rail a')),map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('on');});var a=map[e.target.id];if(a)a.classList.add('on');}});},{rootMargin:'-35% 0px -60% 0px'});
+    Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
+  }
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=b.closest('.code').querySelector('code').innerText;
+      function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);}
+      if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,fallback);}else{fallback();}
+      function fallback(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();}
+    });
+  });
+})();
+</script>
+</body></html>

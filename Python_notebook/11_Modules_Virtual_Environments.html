@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 11: Modules and virtual environments</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/><style>
+:root{
+  --ink:#16213A; --ink-2:#4A5674; --ink-3:#7C86A2;
+  --paper:#F4F7F6; --surface:#FFFFFF; --line:#DDE5E3; --line-2:#EBF0EF;
+  --lagoon:#0B8A7A; --lagoon-700:#066B5F; --lagoon-50:#E4F3F0; --lagoon-100:#C9E8E2;
+  --saffron:#F2A900; --saffron-800:#7A5300; --saffron-50:#FFF5D6; --saffron-100:#FDE7A6;
+  --indigo:#3D3A9E; --indigo-50:#EEEDFA; --indigo-100:#D9D7F5;
+  --coral:#E8505B; --coral-700:#B42833; --coral-50:#FDECEE;
+  --display:'Bricolage Grotesque', system-ui, sans-serif;
+  --text:'Literata', Georgia, serif;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:var(--text);font-size:18px;line-height:1.75;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--lagoon-700)}
+code{font-family:var(--mono);font-size:.82em;background:var(--lagoon-50);color:var(--lagoon-700);padding:.12em .4em;border-radius:5px}
+strong{font-weight:600}
+:focus-visible{outline:2px solid var(--lagoon);outline-offset:3px;border-radius:4px}
+
+/* ── Top bar ── */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{white-space:nowrap;font-family:var(--display);font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand span{color:var(--lagoon)}
+.where{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:14px;color:var(--ink-2)}
+.part-pill{background:var(--lagoon-50);color:var(--lagoon-700);font-weight:600;padding:3px 10px;border-radius:99px}
+#progress{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--lagoon)}
+
+/* ── Hero ── */
+.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.hero-in{max-width:1180px;margin:0 auto;padding:72px 24px 64px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{text-wrap:balance;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.6vw,66px);line-height:1.02;letter-spacing:-.035em;color:var(--ink)}
+.hero-sub{font-size:20px;line-height:1.6;color:var(--ink-2);margin:22px 0 28px;max-width:30em}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{font-family:var(--display);font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--paper);color:var(--ink-2);border:1px solid var(--line)}
+.fact.hl{background:var(--saffron-50);border-color:var(--saffron-100);color:var(--saffron-800)}
+.er{width:100%;height:auto;max-width:520px;justify-self:end}
+.er .tname{font-family:var(--display);font-weight:700;font-size:17px;fill:#fff}
+.er .col{font-family:var(--mono);font-size:14px;fill:var(--ink)}
+.er .pk{fill:var(--saffron-800);font-weight:600}
+.er .fk{fill:var(--indigo);font-weight:600}
+.er .tag{font-family:var(--display);font-weight:600;font-size:13px}
+.er .link{fill:none;stroke:var(--indigo);stroke-width:2.5;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){
+  .er .link{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1.1s .5s ease-out forwards}
+  .er .end{opacity:0;animation:fade .3s 1.5s forwards}
+}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+
+/* ── Page grid ── */
+.page{max-width:1180px;margin:0 auto;padding:56px 24px 96px;display:grid;grid-template-columns:220px minmax(0,700px);gap:72px;justify-content:center}
+.rail{position:sticky;top:96px;align-self:start;font-family:var(--display)}
+.rail h2{font-size:14px;font-weight:600;color:var(--ink-3);margin-bottom:12px}
+.rail ol{list-style:none;border-left:2px solid var(--line)}
+.rail a{display:flex;gap:10px;padding:6px 0 6px 14px;margin-left:-2px;border-left:2px solid transparent;font-size:14.5px;line-height:1.4;color:var(--ink-2);text-decoration:none}
+.rail a .n{color:var(--ink-3);min-width:12px}
+.rail a:hover{color:var(--ink)}
+.rail a.on{color:var(--lagoon-700);border-left-color:var(--lagoon);font-weight:600}
+.rail a.on .n{color:var(--lagoon)}
+.rail .gap{height:10px}
+article{min-width:0}
+
+/* ── Text blocks ── */
+.lede{font-size:21px;line-height:1.65;color:var(--ink)}
+article p{margin-bottom:18px}
+section{padding-top:56px}
+section h2{text-wrap:balance;font-family:var(--display);font-weight:700;font-size:32px;line-height:1.15;letter-spacing:-.02em;margin-bottom:20px;display:flex;gap:14px;align-items:baseline}
+section h2 .n{font-size:18px;font-weight:700;color:var(--lagoon);min-width:18px}
+h3{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;line-height:1.3}
+
+.note{background:var(--lagoon-50);border-radius:14px;padding:18px 22px;margin:24px 0;font-size:17px;line-height:1.7}
+.note p:last-child{margin-bottom:0}
+.note.sun{background:var(--saffron-50)}
+.note strong{color:var(--ink)}
+
+/* Roadmap track */
+.track{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;margin:36px 0 8px}
+.track h3{margin-bottom:6px}
+.track > p{font-size:16.5px;color:var(--ink-2);margin-bottom:22px}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.steps::before{content:'';position:absolute;top:13px;left:14px;right:14px;height:2px;background:var(--line)}
+.step{position:relative}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink-3);position:relative}
+.step.now .dot{background:var(--lagoon);border-color:var(--lagoon);color:#fff;box-shadow:0 0 0 5px var(--lagoon-50)}
+.step b{display:block;font-family:var(--display);font-size:16px;margin-top:12px}
+.step .days{font-family:var(--display);font-size:13.5px;color:var(--lagoon-700);font-weight:600}
+.step p{font-size:14.5px;line-height:1.5;color:var(--ink-2);margin:6px 0 0}
+.track .after{font-size:15.5px;color:var(--ink-2);border-top:1px solid var(--line-2);margin-top:20px;padding-top:14px;margin-bottom:0}
+
+/* Definitions (DB / DBMS / RDBMS) */
+.defs{border-top:1px solid var(--line);margin:22px 0}
+.def{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
+.def .term{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.def:nth-child(1) .term{color:var(--lagoon)}
+.def:nth-child(2) .term{color:var(--indigo)}
+.def:nth-child(3) .term{color:var(--saffron-800)}
+.def p{margin:0;font-size:17px}
+
+/* Going deeper */
+.deeper{background:var(--indigo-50);border-radius:18px;padding:26px;margin:32px 0}
+.deeper h3{color:var(--indigo);margin-bottom:10px}
+.deeper p{font-size:17px}
+.deeper p:last-child{margin-bottom:0}
+.acid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 20px}
+.acid div{background:var(--surface);border-radius:12px;padding:16px 14px}
+.acid b{display:block;font-family:var(--display);font-size:34px;line-height:1;font-weight:800;color:var(--indigo)}
+.acid span{display:block;font-family:var(--display);font-weight:700;font-size:15px;margin:8px 0 4px}
+.acid em{display:block;font-style:normal;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+
+/* Reasons */
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;margin:26px 0}
+.reason .ic{width:44px;height:44px;border-radius:12px;background:var(--lagoon-50);display:grid;place-items:center;font-size:21px;margin-bottom:12px}
+.reason h3{font-size:18px;margin-bottom:4px}
+.reason p{font-size:16.5px;line-height:1.65;color:var(--ink-2);margin:0}
+
+/* Two-way compare */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.side h3{font-size:18px;padding:14px 18px;color:#fff;background:var(--lagoon)}
+.side.alt h3{background:var(--ink-2)}
+.side ul{list-style:none;padding:14px 18px 6px}
+.side li{font-size:16px;line-height:1.55;padding:6px 0 6px 18px;position:relative}
+.side li::before{content:'';position:absolute;left:0;top:15px;width:7px;height:7px;border-radius:2px;background:var(--lagoon-100)}
+.side.alt li::before{background:var(--line)}
+.side .eg{font-family:var(--display);font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--line-2);padding:10px 18px 14px}
+
+/* Data tables */
+.dbt{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:22px 0}
+.dbt-cap{font-family:var(--display);font-size:15px;font-weight:700;padding:11px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.dbt-cap small{font-weight:500;color:var(--ink-3);font-size:13px}
+.dbt-scroll{overflow-x:auto}
+.dbt table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+.dbt th{text-align:left;font-weight:600;color:var(--ink-2);background:#F2F6F5;padding:10px 16px;white-space:nowrap;font-size:13px}
+.dbt td{padding:10px 16px;border-top:1px solid var(--line-2);vertical-align:top}
+.dbt th.pk{color:var(--saffron-800);background:var(--saffron-50)}
+.dbt th.fk{color:var(--indigo);background:var(--indigo-50)}
+.dbt td.pk{color:var(--saffron-800);font-weight:600;background:#FFFBEC}
+.dbt td.fk{color:var(--indigo);font-weight:600}
+.dbt td.bad{color:var(--coral-700);background:var(--coral-50)}
+.dbt.wrap td{white-space:normal;line-height:1.5}
+
+/* Vocabulary */
+.vocab{margin:26px 0}
+.word{padding:20px 0 18px 20px;border-left:3px solid var(--line);margin-bottom:6px}
+.word h3{font-size:21px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.word h3 small{font-family:var(--text);font-weight:400;font-size:14.5px;font-style:italic;color:var(--ink-3)}
+.word p{margin:0;font-size:17px}
+.word.pk{border-left-color:var(--saffron)} .word.pk h3{color:var(--saffron-800)}
+.word.fk{border-left-color:var(--indigo)} .word.fk h3{color:var(--indigo)}
+.word.rel{border-left-color:var(--lagoon)} .word.rel h3{color:var(--lagoon-700)}
+.word code.k{background:var(--saffron-50);color:var(--saffron-800)}
+.word code.f{background:var(--indigo-50);color:var(--indigo)}
+
+/* Normalization */
+.verdict{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:14.5px;padding:5px 12px;border-radius:99px;margin-top:10px}
+.verdict.bad{background:var(--coral-50);color:var(--coral-700)}
+.verdict.good{background:var(--lagoon-50);color:var(--lagoon-700)}
+.marks{list-style:none;margin:6px 0 10px}
+.marks li{font-size:16.5px;line-height:1.6;padding:6px 0 6px 30px;position:relative}
+.marks li::before{position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:12px;font-weight:800}
+.marks.bad li::before{content:'✕';background:var(--coral-50);color:var(--coral-700)}
+.marks.good li::before{content:'✓';background:var(--lagoon-50);color:var(--lagoon-700)}
+
+/* Try this */
+.try{background:var(--saffron-50);border:1px solid var(--saffron-100);border-radius:18px;padding:26px;margin:64px 0 0}
+.try h2{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
+.try > p{font-size:17px}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.reveal summary{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:15px;background:var(--saffron);color:var(--ink);padding:9px 16px;border-radius:10px}
+.reveal summary::after{content:'+';font-size:18px;line-height:1}
+.reveal[open] summary::after{content:'−'}
+.reveal[open] summary{margin-bottom:14px}
+.reveal .body p,.reveal .body li{font-size:16.5px}
+.reveal .body ul{padding-left:22px;margin-bottom:4px}
+.reveal .body li{margin-bottom:6px}
+
+/* Interview corner */
+.interview{margin-top:64px;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.iv-head{background:var(--indigo);color:#fff;padding:24px 26px}
+.iv-head h2{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.iv-head p{font-size:16.5px;line-height:1.6;color:#DCDBF6;margin:0}
+.iv-group{padding:6px 26px 14px}
+.iv-group h3{font-size:17px;color:var(--indigo);padding:18px 0 8px}
+.qa{border-top:1px solid var(--line-2)}
+.qa summary{display:grid;grid-template-columns:38px 1fr 20px;gap:10px;align-items:baseline;padding:15px 0;font-family:var(--display);font-weight:600;font-size:17px;line-height:1.4}
+.qa summary .q{font-size:14px;font-weight:700;color:var(--indigo);background:var(--indigo-50);border-radius:7px;text-align:center;padding:2px 0}
+.qa summary::after{content:'+';font-size:20px;color:var(--indigo);text-align:right}
+.qa[open] summary::after{content:'−'}
+.qa summary:hover{color:var(--indigo)}
+.qa .body{padding:0 0 16px 48px}
+.qa .body p{font-size:16.5px;margin-bottom:12px}
+.qa .body ul{padding-left:20px;margin-bottom:12px}
+.qa .body li{font-size:16.5px;margin-bottom:4px}
+.qa .dbt{margin:4px 0 14px}
+
+/* Recap */
+.recap{margin-top:64px;background:var(--ink);color:#E6EAF3;border-radius:18px;padding:30px 30px 26px}
+.recap h2{font-family:var(--display);font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;margin-bottom:16px}
+.recap ul{list-style:none}
+.recap li{font-size:16.5px;line-height:1.6;padding:8px 0 8px 32px;position:relative;border-top:1px solid rgba(255,255,255,.08)}
+.recap li:first-child{border-top:0}
+.recap li::before{content:'✓';position:absolute;left:0;top:9px;width:20px;height:20px;border-radius:50%;background:var(--saffron);color:var(--ink);font-family:var(--display);font-size:12px;font-weight:800;display:grid;place-items:center}
+.recap strong{color:#fff}
+
+/* Next */
+.next{margin-top:28px;background:var(--lagoon-50);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.next small{font-family:var(--display);font-size:14px;color:var(--lagoon-700);font-weight:600}
+.next h3{font-size:20px;margin:2px 0 4px}
+.next p{font-size:15.5px;color:var(--ink-2);margin:0}
+.btn{flex-shrink:0;font-family:var(--display);font-weight:700;font-size:15.5px;background:var(--lagoon);color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px}
+.btn:hover{background:var(--lagoon-700)}
+
+footer{border-top:1px solid var(--line);background:var(--surface);text-align:center;padding:30px 24px;font-family:var(--display);font-size:14.5px;color:var(--ink-3)}
+footer b{color:var(--ink);font-weight:700}
+
+/* ── Responsive ── */
+@media (max-width:1080px){
+  .page{grid-template-columns:minmax(0,700px)}
+  .rail{display:none}
+}
+@media (max-width:900px){
+  .hero-in{grid-template-columns:1fr;padding:48px 20px 44px;gap:32px}
+  .er{justify-self:start}
+}
+@media (max-width:640px){
+  body{font-size:17px}
+  .page{padding:40px 18px 72px}
+  .where .day{display:none}
+  .brand{font-size:15px}
+  .brand span{display:none}
+  section h2{font-size:26px}
+  .steps{grid-template-columns:1fr;gap:18px}
+  .steps::before{top:14px;bottom:14px;left:13px;right:auto;width:2px;height:auto}
+  .step{display:grid;grid-template-columns:28px 1fr;column-gap:14px}
+  .step b{margin-top:2px}
+  .step > *:not(.dot){grid-column:2}
+  .def{grid-template-columns:1fr;gap:4px}
+  .acid{grid-template-columns:1fr 1fr}
+  .reasons,.pair{grid-template-columns:1fr}
+  .qa .body{padding-left:0}
+  .next{flex-direction:column;align-items:flex-start}
+  .track,.deeper,.try{padding:20px}
+  .iv-head,.iv-group{padding-left:18px;padding-right:18px}
+}
+
+/* ── Code panels ── */
+.code{background:#16213A;border-radius:14px;margin:22px 0;overflow:hidden}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 10px 7px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--display);font-size:13px;color:#9AA6C4}
+.copy{font-family:var(--display);font-size:13px;font-weight:600;color:#CFE9E4;background:rgba(255,255,255,.08);border:0;border-radius:7px;padding:5px 11px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.code pre{margin:0;padding:16px 18px 18px;overflow-x:auto}
+.code code{background:none;color:#E6EAF3;font-size:14.5px;line-height:1.7;padding:0;border-radius:0;white-space:pre;font-family:var(--mono)}
+.code .k{color:#5EE0CB}.code .t{color:#B7B3FF}.code .s{color:#FFC94D}.code .n{color:#FF9AA0}.code .c{color:#8A96B8;font-style:italic}
+.code.out{background:var(--surface);border:1px solid var(--line)}
+.code.out .code-bar{color:var(--ink-3);border-bottom-color:var(--line)}
+.code.out code{color:var(--ink)}
+
+/* ── Prose tables ── */
+.dbt.prose table{font-family:var(--text);font-size:15.5px}
+.dbt.prose th{font-family:var(--display);font-size:13.5px}
+.dbt.prose td{white-space:normal;line-height:1.55}
+.dbt.prose td code{font-size:.85em}
+
+/* ── Diagrams ── */
+.diagram{overflow-x:auto;margin:24px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.diagram svg{display:block;min-width:620px;width:100%;height:auto}
+.diagram .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--display);font-size:13.5px;color:var(--ink-2);padding:10px 4px 0;min-width:620px}
+.diagram .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ── Family rows ── */
+.fam{display:grid;grid-template-columns:96px minmax(0,1fr);gap:22px;padding:22px 0;border-top:1px solid var(--line)}
+.fam:last-of-type{border-bottom:1px solid var(--line)}
+.fam .abbr{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:-.02em}
+.fam .abbr small{display:block;font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:0;margin-top:8px}
+.fam h3{font-size:19px;margin-bottom:4px}
+.fam p{font-size:16.5px;margin-bottom:10px}
+.fam .cmds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.fam .cmds code{font-size:13.5px}
+.fam .code{margin:12px 0 0}
+.fam > div{min-width:0}
+.fam.c1 .abbr{color:var(--lagoon)}.fam.c2 .abbr{color:var(--indigo)}.fam.c3 .abbr{color:var(--saffron-800)}.fam.c4 .abbr{color:var(--coral-700)}.fam.c5 .abbr{color:var(--ink-2)}
+
+/* ── Schema diagrams ── */
+.schema .tname{font-family:var(--display);font-weight:700;font-size:15px;fill:#fff}
+.schema .col{font-family:var(--mono);font-size:13px;fill:var(--ink)}
+.schema .pk{fill:var(--saffron-800);font-weight:600}
+.schema .fk{fill:var(--indigo);font-weight:600}
+.schema .dim{fill:var(--ink-3)}
+.schema .ln{fill:none;stroke:var(--indigo);stroke-width:2.2;stroke-linecap:round}
+
+/* ── Hero SQL card ── */
+.sqlcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 22px 10px;width:100%;max-width:520px;justify-self:end}
+.sqlcard .hd{font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink-2);margin-bottom:12px}
+.sqlline{font-family:var(--mono);font-size:16px;line-height:2.2;color:var(--ink)}
+.sqlline span{padding:4px 7px;border-radius:7px;white-space:nowrap}
+.sqlline .p1{background:var(--lagoon-100)}.sqlline .p2{background:var(--indigo-100)}.sqlline .p3{background:var(--saffron-100)}
+.reads{list-style:none;margin-top:14px}
+.reads li{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.reads li code{justify-self:start;white-space:nowrap}
+.reads li:nth-child(1) code{background:var(--lagoon-100);color:var(--lagoon-700)}
+.reads li:nth-child(2) code{background:var(--indigo-100);color:var(--indigo)}
+.reads li:nth-child(3) code{background:var(--saffron-100);color:var(--saffron-800)}
+.reads li:nth-child(4) code,.reads li:nth-child(5) code{background:var(--line-2);color:var(--ink-2)}
+.sqlcard .written{font-family:var(--mono);font-size:14.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.6}
+@media (prefers-reduced-motion:no-preference){
+  .sqlline span,.reads li{opacity:0;animation:fade .45s ease-out forwards}
+  .sqlline .p1,.reads li:nth-child(1){animation-delay:.3s}
+  .sqlline .p2,.reads li:nth-child(2){animation-delay:.75s}
+  .sqlline .p3,.reads li:nth-child(3){animation-delay:1.2s}
+  .reads li:nth-child(4){animation-delay:1.65s}
+  .reads li:nth-child(5){animation-delay:2.1s}
+}
+@media (max-width:900px){.sqlcard{justify-self:start}}
+/* ── Rail: room for two-digit section numbers ── */
+.rail a .n{min-width:16px;flex-shrink:0}
+
+/* ── Error panels ── */
+.code.err{background:var(--coral-50);border:1px solid #F4C6CA}
+.code.err .code-bar{color:var(--coral-700);border-bottom-color:#F4C6CA}
+.code.err code{color:#7A1E26;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ── Three-step build order ── */
+.steps.three{grid-template-columns:repeat(3,1fr);margin:26px 0}
+.steps.three .step p code{font-size:13px}
+.steps.five{grid-template-columns:repeat(5,1fr);margin:26px 0}
+@media (max-width:640px){.steps.three,.steps.five{grid-template-columns:1fr}}
+@media (max-width:640px){.fam{grid-template-columns:minmax(0,1fr);gap:6px}.reads li{grid-template-columns:1fr;gap:4px}.sqlline{font-size:14.5px}}
+</style><style>section h2{overflow-wrap:anywhere;min-width:0}.page{grid-auto-columns:minmax(0,1fr)}.code.out code{white-space:pre}.sqlline .p1,.sqlline .p2,.sqlline .p3{display:inline-block;margin-right:4px}
+article h4{font-family:var(--display);margin:22px 0 8px}article h3{margin:30px 0 12px}article ul,article ol:not(.steps){padding-left:24px;margin-bottom:18px}article li{margin-bottom:5px}
+.note>ul:last-child{margin-bottom:0}article pre{max-width:100%}.reads li{grid-template-columns:190px 1fr}@media (max-width:640px){.reads li{grid-template-columns:1fr}}</style></head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="#top">Python Programming <span>for Analysts</span></a><div class="where"><span class="day">Day 11 of 20</span><span class="part-pill">Working Python</span></div></div><div id="progress"></div></header>
+<div class="hero" id="top"><div class="hero-in"><div><h1>Modules and virtual environments</h1><p class="hero-sub">Split code into files, use libraries and keep each project's packages separate.</p><div class="facts"><span class="fact">39 minute read</span><span class="fact hl">Includes interview practice</span></div></div><div class="sqlcard"><div class="hd">An import</div><div class="sqlline"><span class="p1">from math</span><span class="p2">import sqrt</span><span class="p3">sqrt(49)</span></div><ul class="reads"><li><code>from math</code><span>The module to look in</span></li><li><code>import sqrt</code><span>The one name you want</span></li><li><code>sqrt(49)</code><span>Then use it directly</span></li></ul><p class="written" style="margin:8px 0 12px">from math import sqrt</p></div></div></div>
+<div class="page"><nav aria-label="In this lesson" class="rail"><h2>In this lesson</h2><ol><li><a href="#s1"><span class="n">1</span>What is a module?</a></li><li><a href="#s2"><span class="n">2</span>Writing your own module</a></li><li><a href="#s3"><span class="n">3</span>if __name__ == "__main__"</a></li><li><a href="#s4"><span class="n">4</span>Packages: folders of modules</a></li><li><a href="#s5"><span class="n">5</span>The standard library: batteries included</a></li><li><a href="#s6"><span class="n">6</span>Third-party packages and virtual environments</a></li><li><a href="#s7"><span class="n">7</span>When an import fails</a></li><li><a href="#s8"><span class="n">8</span>How a real project is laid out</a></li><li><a href="#s9"><span class="n">9</span>Real-world example: splitting a script into a project</a></li><li><a href="#s10"><span class="n">10</span>Quick reference</a></li><li class="gap"></li><li><a href="#try"><span class="n"></span>Try this</a></li><li><a href="#interview"><span class="n"></span>Interview corner</a></li><li><a href="#recap"><span class="n"></span>Quick recap</a></li></ol></nav>
+<article><p class="lede">One long script stops being manageable quickly. Modules split it up, and virtual environments stop projects breaking each other.</p>
+<p>You've been writing lines like <code>import time</code> since chapter 5, and by chapter 10 <code>import csv</code> and <code>import os</code> were showing up in almost every cell. But we never looked at what that line does. That's what this chapter is about.</p>
+<p>By the end, you'll be able to split your code into several files, reuse it, install code that other people wrote, and set up a project so it still runs on someone else's computer.</p>
+<p><strong>What's in this chapter:</strong></p>
+<ol>
+<li>What a module is, the different ways to import one, and what <code>import</code> does behind the scenes</li>
+<li>Writing your own module and importing it</li>
+<li><code>if __name__ == &quot;__main__&quot;</code>, and why so many Python files end with it</li>
+<li>Packages, which are folders of modules</li>
+<li>The standard library, the modules you get for free</li>
+<li>Third-party packages, the terminal, virtual environments and <code>pip</code></li>
+<li>How to read the error when an import fails</li>
+<li>How a real Python project is laid out</li>
+</ol>
+<div class="note">
+<p><strong>Before you start:</strong> in this chapter we write files and then import them, and Python remembers everything it has already imported. So if you run cells out of order, you might see something different from the outputs here. If that happens, restart the kernel and run all the cells from the top (in JupyterLab: <strong>Kernel → Restart Kernel and Run All Cells</strong>). Section 1 explains why.</p>
+</div>
+
+<section id="s1"><h2><span class="n">1</span>What is a module?</h2>
+<p>A <strong>module</strong> is just a file of Python code that other code can use. Any file that ends in <code>.py</code> is a module, and <code>import</code> is how one file uses the code inside another.</p>
+<p>Python comes with hundreds of these already. That's why you could write <code>import csv</code> in chapter 10 without ever making a <code>csv.py</code> yourself.</p>
+<p>Here's one in action:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> math
+
+math.sqrt(<span class="n">144</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>12.0</code></pre></div>
+<p>One line, and you get a square-root function you didn't have to write.</p>
+<p>There's no magic here. Once you import a module, it's an <strong>object</strong> like any other, and the names inside it are its attributes. You can check that for yourself, and it also explains why <code>dir()</code> and <code>help()</code> work on modules the same way they work on everything else:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="t">type</span>(math))          <span class="c"># a module really is just an object</span>
+<span class="t">print</span>(math.__name__)       <span class="c"># every module knows its own name</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">sqrt</span><span class="s">"</span> <span class="k">in</span> <span class="t">dir</span>(math))  <span class="c"># dir() lists the names a module contains</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>&lt;class 'module'&gt;
+math
+True</code></pre></div>
+<p>A module is also a real file on your computer. Every module that came from a <code>.py</code> file remembers where that file is, in an attribute called <code>__file__</code>:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> statistics
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="t">print</span>(Path(statistics.__file__).name)   <span class="c"># the full path differs per computer, so print just the file name</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>statistics.py</code></pre></div>
+<p>So the <code>statistics</code> module is a file called <code>statistics.py</code>, sitting inside your Python installation. Print <code>statistics.__file__</code> by itself and you'll see the full path. You can even open the file in an editor if you're curious. It's normal Python code.</p>
+<p>A few modules that need to be really fast, like <code>math</code>, are written in a language called C and compiled, so there's no <code>math.py</code> to open. You still import and use them the same way, and for the rest of this course you can ignore that difference.</p>
+<p><code>dir()</code> and <code>help()</code> let you look around inside a module you don't know yet, without leaving your editor:</p>
+<ul>
+<li><code>dir(module)</code> lists every name inside it.</li>
+<li><code>help(module.thing)</code> prints the documentation for one of those names.</li>
+</ul>
+<p>Try <code>help(math.floor)</code> in a cell to see what it looks like. When you're wondering &quot;what does this do?&quot;, it's quicker than searching online.</p>
+<p>Here are the main modules we've already used in this course, and what we used each one for:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Chapter</th>
+<th>What we used it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>keyword</code></td>
+<td>1</td>
+<td>Listing Python's reserved words</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>5, 7</td>
+<td>Pausing with <code>sleep()</code>, and timing how long code takes</td>
+</tr>
+<tr>
+<td><code>functools</code></td>
+<td>7</td>
+<td><code>reduce()</code></td>
+</tr>
+<tr>
+<td><code>logging</code></td>
+<td>9</td>
+<td>Recording errors and messages</td>
+</tr>
+<tr>
+<td><code>traceback</code>, <code>sys</code></td>
+<td>9</td>
+<td>Inspecting an exception in detail</td>
+</tr>
+<tr>
+<td><code>os</code></td>
+<td>9, 10</td>
+<td>Creating folders, listing directories, deleting files</td>
+</tr>
+<tr>
+<td><code>pathlib</code></td>
+<td>10</td>
+<td>The modern <code>Path</code> object</td>
+</tr>
+<tr>
+<td><code>shutil</code></td>
+<td>10</td>
+<td>Copying, moving and deleting whole folders</td>
+</tr>
+<tr>
+<td><code>csv</code></td>
+<td>10</td>
+<td>Reading and writing spreadsheet files</td>
+</tr>
+<tr>
+<td><code>json</code></td>
+<td>10</td>
+<td>Saving and loading structured data</td>
+</tr>
+<tr>
+<td><code>collections</code></td>
+<td>10</td>
+<td><code>defaultdict</code> for grouping</td>
+</tr>
+<tr>
+<td><code>datetime</code></td>
+<td>10</td>
+<td>Timestamps</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>None of these are built into the Python language itself. They all live in modules that come with Python, and <code>import</code> is how you get to them.</p>
+
+<h3>Three ways to import</h3>
+<p>You'll see three import styles all the time. The only difference between them is <strong>what name you end up with</strong>.</p>
+<p><strong>Style 1: <code>import module</code>.</strong> You get the whole module, and you use a dot to reach inside it.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> math
+
+<span class="t">print</span>(math.pi)
+<span class="t">print</span>(math.floor(<span class="n">9.7</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>3.141592653589793
+9</code></pre></div>
+<p><strong>Style 2: <code>from module import name</code>.</strong> You get one specific thing, and you don't need the dot.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> math <span class="k">import</span> pi, floor
+
+<span class="t">print</span>(pi)
+<span class="t">print</span>(floor(<span class="n">9.7</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>3.141592653589793
+9</code></pre></div>
+<p><strong>Style 3: <code>import module as alias</code>.</strong> Same as style 1, but you give the module a shorter name.</p>
+<p>People don't do this just to save typing. Some library names are long, and in data science everyone uses the same short names, so you'll see <code>import pandas as pd</code> and <code>import numpy as np</code> in pretty much every tutorial and every job.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> statistics <span class="k">as</span> stats
+
+stats.mean([<span class="n">10</span>, <span class="n">20</span>, <span class="n">30</span>, <span class="n">40</span>])</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>25</code></pre></div>
+<p><strong>There's also a fourth style, and you should avoid it: <code>from module import *</code></strong></p>
+<p>This pulls <em>everything</em> from the module straight into your file. It looks handy, but it causes real bugs:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> math <span class="k">import</span> *      <span class="c"># don't do this</span></code></pre></div>
+<p>The problem is that you can't tell where anything came from anymore. If two modules both have a <code>sqrt</code>, the one you imported last wins, and Python doesn't warn you. Even worse, if you wrote your own function called <code>floor</code>, <code>from math import *</code> will replace it without telling you.</p>
+<p>Here's that bug in four lines. We write our own <code>floor()</code> that chops the decimals off a price, and then an innocent-looking <code>import *</code> replaces it:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">floor</span>(price):
+    <span class="k">return</span> <span class="t">int</span>(price)           <span class="c"># our version: just chop the decimals off</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">our floor:</span><span class="s">"</span>, floor(-<span class="n">9.99</span>))
+
+<span class="k">from</span> math <span class="k">import</span> *              <span class="c"># looks harmless -- but math has a floor() too</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">after import *:</span><span class="s">"</span>, floor(-<span class="n">9.99</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>our floor: -9
+after import *: -10</code></pre></div>
+<p>We called the same function twice and got two different answers, with no warning at all. <code>int()</code> chops toward zero, so it gives <code>-9</code>. <code>math.floor()</code> rounds <em>down</em>, so it gives <code>-10</code>.</p>
+<p>In a four-line cell you'd spot this right away. In a 300-line file, with the <code>import *</code> at the top and the call at the bottom, it's really hard to find.</p>
+<p>So keep it clear. When you come back to your code in a few months, you'll want to see where every name came from.</p>
+<p><strong>So which style should you use?</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You need several things from a module</td>
+<td><code>import module</code>, then <code>module.thing</code></td>
+</tr>
+<tr>
+<td>You use one or two names a lot</td>
+<td><code>from module import name</code></td>
+</tr>
+<tr>
+<td>The library has a common short name</td>
+<td><code>import pandas as pd</code></td>
+</tr>
+<tr>
+<td>Two modules have a name in common</td>
+<td><code>import module</code> (the dot keeps them apart)</td>
+</tr>
+<tr>
+<td>Ever</td>
+<td>not <code>import *</code></td>
+</tr>
+</tbody>
+</table></div></div>
+<p>If you're not sure, just use <code>import module</code>. Then you can always tell where a name came from.</p>
+
+<h3>What import does</h3>
+<p>When you write <code>import statistics</code>, Python does three things:</p>
+<ol>
+<li><strong>It finds the module.</strong> It looks through a list of folders, in order, for a file called <code>statistics.py</code> (or a compiled module with that name). A few modules, like <code>sys</code>, are built into Python itself, so there's nothing to look for.</li>
+<li><strong>It runs the file once, from top to bottom.</strong> Every line runs. Functions get defined, and any code sitting at the top level of the file runs too.</li>
+<li><strong>It caches the module</strong>, which means it saves it for later. The finished module goes into a dictionary called <code>sys.modules</code>. Import it again and Python hands you the saved copy. That's instant, and the file does <em>not</em> run a second time.</li>
+</ol>
+<p>That third point surprises a lot of people. We'll prove it in section 3 with a module of our own, where you can watch it happen. For now, just know that the cache is a real dictionary, and you can look inside it:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> sys
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">statistics</span><span class="s">"</span> <span class="k">in</span> sys.modules)               <span class="c"># it is in the cache...</span>
+<span class="t">print</span>(sys.modules[<span class="s">"</span><span class="s">statistics</span><span class="s">"</span>] <span class="k">is</span> statistics)   <span class="c"># ...and the cached object is the very module we are using</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>True
+True</code></pre></div>
+<p>Caching does more than make imports fast. A module only runs once, no matter how many files import it. So any setup it does at the top level (like opening a connection, loading a config file or building a lookup table) happens one time, and everything that imports the module shares it.</p>
+<p>It also means that if you change a module while Python is still running, importing it again won't pick up your changes. This is the most common mix-up in notebooks: you fix a bug in your <code>.py</code> file, run the import again, and nothing changes. To fix it, restart the kernel (or use <code>importlib.reload</code>). It's also why this notebook works best when you run it from the top after a restart, like the note at the start says.</p>
+<p>The list of folders Python searches is called <code>sys.path</code>. The first folder on it is the one your script is in (for a notebook, the folder you opened it from). That's why a module sitting next to your file just works, with no setup. The same rule also causes one of the most common beginner bugs, and we'll trigger it on purpose in section 7.</p>
+<p>We'll need <code>sys.path</code> in a minute, because we're about to put a module inside a subfolder.</p>
+
+</section>
+<section id="s2"><h2><span class="n">2</span>Writing your own module</h2>
+<p>Once a project gets past a couple of hundred lines, keeping everything in one file gets uncomfortable. The fix is to move related functions into their own file and import them.</p>
+<p>Here's a good rule for deciding how to split things: <strong>group code by what it's about, not by what kind of thing it is.</strong> A file called <code>text_utils.py</code> with all your text functions is easy to find your way around. A file called <code>functions.py</code> with everything in it is the same mess you started with, just in a different file.</p>
+<p>To keep this repository tidy, everything we make in this chapter goes into a folder called <code>module_demo/</code>. First we delete that folder if it's already there, so every run starts with an empty folder.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> shutil
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+demo = Path(<span class="s">"</span><span class="s">module_demo</span><span class="s">"</span>)
+<span class="k">if</span> demo.exists():
+    shutil.rmtree(demo)          <span class="c"># start clean, so re-running gives the same output</span>
+demo.mkdir()
+
+<span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>demo<span class="s">}</span><span class="s">/ is ready</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>module_demo/ is ready</code></pre></div>
+<p>Now we'll write a real module. The <code>%%writefile</code> line at the top of the next cell is a Jupyter shortcut. Instead of running the cell, it saves the rest of the cell into a file. It's an easy way to make a <code>.py</code> file without leaving the notebook.</p>
+<p>Everything under that first line is normal Python, exactly what you'd type into <code>text_utils.py</code> in a regular editor.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/text_utils.py
+<span class="c"># Small text helpers, the kind every project accumulates.</span>
+
+<span class="k">def</span> <span class="t">clean_title</span>(title):
+    <span class="c"># "  the   MATRIX  " -&gt; "The Matrix"</span>
+    <span class="k">return</span> <span class="s">"</span><span class="s"> </span><span class="s">"</span>.join(title.split()).title()
+
+
+<span class="k">def</span> <span class="t">slugify</span>(title):
+    <span class="c"># "The Matrix Reloaded" -&gt; "the-matrix-reloaded"</span>
+    <span class="k">return</span> <span class="s">"</span><span class="s">-</span><span class="s">"</span>.join(clean_title(title).lower().split())
+
+
+<span class="k">def</span> <span class="t">shorten</span>(text, limit=<span class="n">30</span>):
+    <span class="c"># Cut long text down for a preview, without cutting mid-word.</span>
+    <span class="k">if</span> <span class="t">len</span>(text) &lt;= limit:
+        <span class="k">return</span> text
+    <span class="k">return</span> text[:limit].rsplit(<span class="s">"</span><span class="s"> </span><span class="s">"</span>, <span class="n">1</span>)[<span class="n">0</span>] + <span class="s">"</span><span class="s">...</span><span class="s">"</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/text_utils.py</code></pre></div>
+<p>The file is on disk now. But to import it, Python has to be able to find it, and <code>module_demo/</code> is a subfolder, not the folder we're working in.</p>
+<p>So we add it to <code>sys.path</code>, the list of folders Python searches:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> sys
+
+sys.path.insert(<span class="n">0</span>, <span class="s">"</span><span class="s">module_demo</span><span class="s">"</span>)
+
+<span class="k">import</span> text_utils
+
+<span class="t">print</span>(text_utils.clean_title(<span class="s">"</span><span class="s">  the   MATRIX  </span><span class="s">"</span>))
+<span class="t">print</span>(text_utils.slugify(<span class="s">"</span><span class="s">The Matrix Reloaded</span><span class="s">"</span>))
+<span class="t">print</span>(text_utils.shorten(<span class="s">"</span><span class="s">Python makes text processing genuinely pleasant</span><span class="s">"</span>, <span class="n">30</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>The Matrix
+the-matrix-reloaded
+Python makes text processing...</code></pre></div>
+<p><strong>About that <code>sys.path.insert</code> line:</strong> you wouldn't need it in a normal project. If <code>text_utils.py</code> were in the same folder as the file importing it, the import would just work, because Python always searches the script's own folder first.</p>
+<p>We only need it here because we put the module in a subfolder on purpose, to keep this repository organised.</p>
+<p>Now look inside <code>module_demo/</code> again. There's something in there that we didn't write:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> os
+
+<span class="t">sorted</span>(os.listdir(<span class="s">"</span><span class="s">module_demo</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>['__pycache__', 'text_utils.py']</code></pre></div>
+<p>That <code>__pycache__/</code> folder holds the bytecode from chapter 1, saved to disk. To import <code>text_utils.py</code>, Python had to translate it into bytecode, and it kept that translation so it can skip the step next time. You'll see one of these folders next to any module you import. You can safely delete it (Python just makes it again), and you never need to share it with anyone.</p>
+<p><strong>If you use VS Code</strong>, it might underline <code>import text_utils</code> and say <em>&quot;Import could not be resolved&quot;</em>. VS Code checks your code by reading it, not by running it, so it never sees the <code>sys.path.insert</code> line that tells Python where to look. Your code is fine. In a normal project, where the module sits next to the file that imports it, you won't get this warning.</p>
+<p>Your own modules follow exactly the same import rules as <code>math</code>, so the <code>from ... import ...</code> style works here too:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> text_utils <span class="k">import</span> slugify, shorten
+
+<span class="t">print</span>(slugify(<span class="s">"</span><span class="s">Breaking Bad Season Five</span><span class="s">"</span>))
+<span class="t">print</span>(shorten(<span class="s">"</span><span class="s">A very long description that needs trimming for the card</span><span class="s">"</span>, <span class="n">25</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>breaking-bad-season-five
+A very long description...</code></pre></div>
+<p>So the standard library isn't special. <code>statistics.py</code> is a file someone wrote and shipped with Python. <code>text_utils.py</code> is a file you wrote and put in a folder. Python imports both of them the same way.</p>
+<p>Every module also knows its own name. Python stores it automatically in a variable called <code>__name__</code>:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>text_utils.__name__</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>'text_utils'</code></pre></div>
+
+</section>
+<section id="s3"><h2><span class="n">3</span>if __name__ == "__main__"</h2>
+<p>This is one of the most common patterns in Python. It exists because of something we saw earlier: <strong>importing a module runs every line in it</strong>.</p>
+<p>For function definitions, that's fine. For anything else, it's a problem. Watch what happens when a module has a <code>print</code> sitting at the top level:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/greet.py
+<span class="k">def</span> <span class="t">welcome</span>(name):
+    <span class="k">return</span> <span class="s">f</span><span class="s">"</span><span class="s">Welcome back, </span><span class="s">{</span>name<span class="s">}</span><span class="s">!</span><span class="s">"</span>
+
+<span class="c"># This line is NOT inside a function, so it runs the moment the file is imported.</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">*** greet.py is running ***</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/greet.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> greet
+
+<span class="t">print</span>(greet.welcome(<span class="s">"</span><span class="s">Shikhar</span><span class="s">"</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>*** greet.py is running ***
+Welcome back, Shikhar!</code></pre></div>
+<p>See the <code>*** greet.py is running ***</code> line? We only wanted the <code>welcome</code> function, but importing the module ran its <code>print</code> too.</p>
+<p>Now for the proof I promised in section 1. Import the module a second time:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Already in sys.modules, so the file does not run a second time</span>
+<span class="k">import</span> greet
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">...and this time the module did not run.</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>...and this time the module did not run.</code></pre></div>
+<p>No <code>*** greet.py is running ***</code> this time. Python found <code>greet</code> in <code>sys.modules</code> and gave us the saved copy without opening the file again. (If you run the cell above again, the same thing happens. You'll only see that line again after you restart the kernel.)</p>
+<p>So how do you write a file that works <strong>both</strong> as a module you can import <em>and</em> as a script you can run by itself?</p>
+<p>That's what <code>__name__</code> is for. Python sets this variable automatically in every file, and that includes this notebook. Run this to see what your own code is called:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(__name__)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>__main__</code></pre></div>
+<p><code>__main__</code> means <em>&quot;this is the program that's running&quot;</em>, and a notebook is exactly that.</p>
+<p>Python sets <code>__name__</code> to:</p>
+<ul>
+<li><code>&quot;__main__&quot;</code> when you <strong>run the file directly</strong>, and</li>
+<li><strong>the module's name</strong> when the file is <strong>imported</strong>.</li>
+</ul>
+<p>So by checking it, you can mark a block of code that only runs when the file is run as a program:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/report.py
+<span class="k">def</span> <span class="t">summarise</span>(titles):
+    <span class="k">return</span> <span class="s">f</span><span class="s">"</span><span class="s">{</span><span class="t">len</span>(titles)<span class="s">}</span><span class="s"> titles, longest is </span><span class="s">'</span><span class="s">{</span><span class="t">max</span>(titles, key=<span class="t">len</span>)<span class="s">}</span><span class="s">'</span><span class="s">"</span>
+
+
+<span class="k">if</span> __name__ == <span class="s">"</span><span class="s">__main__</span><span class="s">"</span>:
+    <span class="c"># Only runs when you execute:  python3 report.py</span>
+    <span class="c"># Skipped entirely when another file does:  import report</span>
+    demo_titles = [<span class="s">"</span><span class="s">Stranger Things</span><span class="s">"</span>, <span class="s">"</span><span class="s">Wednesday</span><span class="s">"</span>, <span class="s">"</span><span class="s">The Crown</span><span class="s">"</span>]
+    <span class="t">print</span>(summarise(demo_titles))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/report.py</code></pre></div>
+<p>Import it, and the code inside the <code>if</code> block doesn't run:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> report
+
+<span class="t">print</span>(report.summarise([<span class="s">"</span><span class="s">Dune</span><span class="s">"</span>, <span class="s">"</span><span class="s">Arrival</span><span class="s">"</span>]))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>2 titles, longest is 'Arrival'</code></pre></div>
+<p>Now let's run the same file as a script.</p>
+<p>The <code>!</code> at the start of the next cell tells Jupyter to send the rest of the line to your computer's <strong>terminal</strong> instead of to Python. (The terminal is the window where you type commands. Section 6 explains it properly.) So <code>!python3 module_demo/report.py</code> does exactly what typing <code>python3 module_demo/report.py</code> into a terminal does: it starts a brand-new Python and runs that file as the main program.</p>
+<div class="note">
+<p><strong>On Windows</strong>, the command is usually <code>python</code> (or <code>py</code>) instead of <code>python3</code>. If the cell below says <code>python3</code> wasn't found, change it to <code>!python module_demo/report.py</code>.</p>
+</div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>!python3 module_demo/report.py</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>3 titles, longest is 'Stranger Things'</code></pre></div>
+<p>It's the same file, but it behaves differently depending on how you use it. That's why you'll see <code>if __name__ == &quot;__main__&quot;:</code> at the bottom of so many Python files.</p>
+<p>A simple rule to follow: <strong>put your functions and classes at the top level, and put anything that actually <em>does</em> something inside the <code>if</code> block.</strong></p>
+<p>When files get bigger, people often move the code from inside the <code>if</code> block into a function called <code>main()</code>. Then the bottom of the file is just two lines:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">main</span>():
+    ...                      <span class="c"># everything the script does when it is run</span>
+
+<span class="k">if</span> __name__ == <span class="s">"</span><span class="s">__main__</span><span class="s">"</span>:
+    main()</code></pre></div>
+<p>It works exactly the same way. It just keeps the bottom of the file tidy. The project at the end of this chapter does this.</p>
+
+</section>
+<section id="s4"><h2><span class="n">4</span>Packages: folders of modules</h2>
+<p>One file is a module. <strong>A folder of modules is a package.</strong></p>
+<p>Say your project has fifteen helper functions. Splitting them into <code>text_utils.py</code>, <code>date_utils.py</code> and <code>money_utils.py</code> helps, but now your project folder is getting crowded. A package puts them all under one name.</p>
+<p>A folder becomes a package when it has a file called <code>__init__.py</code> inside it. The file can be completely empty. Just having it there is what marks the folder as a package.</p>
+<div class="note">
+<p>To be exact, Python 3.3 and newer will import a folder even if it has no <code>__init__.py</code>. It treats it as a <em>namespace package</em>, which is a feature meant for very large projects spread over several folders. So if you forget the file, you usually won't get an error. Add it anyway. It's what makes a folder a normal package, and it's where the package's own setup code goes. We'll use that in a minute.</p>
+</div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>Path(<span class="s">"</span><span class="s">module_demo/netflix</span><span class="s">"</span>).mkdir(exist_ok=<span class="k">True</span>)   <span class="c"># exist_ok: no error if the folder is already there</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">created module_demo/netflix/</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>created module_demo/netflix/</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/netflix/<span class="t">__init__</span>.py
+<span class="c"># This file marks the folder as a package.</span>
+<span class="c"># It can be empty. Code placed here runs when the package is imported.</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/netflix/__init__.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/netflix/catalog.py
+<span class="k">def</span> <span class="t">format_runtime</span>(minutes):
+    hours, mins = <span class="t">divmod</span>(minutes, <span class="n">60</span>)
+    <span class="k">if</span> hours == <span class="n">0</span>:
+        <span class="k">return</span> <span class="s">f</span><span class="s">"</span><span class="s">{</span>mins<span class="s">}</span><span class="s">m</span><span class="s">"</span>
+    <span class="k">return</span> <span class="s">f</span><span class="s">"</span><span class="s">{</span>hours<span class="s">}</span><span class="s">h </span><span class="s">{</span>mins<span class="s">}</span><span class="s">m</span><span class="s">"</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/netflix/catalog.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/netflix/ratings.py
+<span class="k">def</span> <span class="t">average</span>(scores):
+    <span class="k">if</span> <span class="k">not</span> scores:
+        <span class="k">return</span> <span class="n">0.0</span>
+    <span class="k">return</span> <span class="t">round</span>(<span class="t">sum</span>(scores) / <span class="t">len</span>(scores), <span class="n">2</span>)
+
+
+<span class="k">def</span> <span class="t">label</span>(score):
+    <span class="k">if</span> score &gt;= <span class="n">4.5</span>:
+        <span class="k">return</span> <span class="s">"</span><span class="s">Critically acclaimed</span><span class="s">"</span>
+    <span class="k">elif</span> score &gt;= <span class="n">3.5</span>:
+        <span class="k">return</span> <span class="s">"</span><span class="s">Well received</span><span class="s">"</span>
+    <span class="k">return</span> <span class="s">"</span><span class="s">Mixed reviews</span><span class="s">"</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/netflix/ratings.py</code></pre></div>
+<p>Now you can import the whole folder as one unit. Write the package name, then the modules you want from it:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> netflix <span class="k">import</span> catalog, ratings
+
+<span class="t">print</span>(catalog.format_runtime(<span class="n">154</span>))
+<span class="t">print</span>(catalog.format_runtime(<span class="n">47</span>))
+
+scores = [<span class="n">4.8</span>, <span class="n">4.6</span>, <span class="n">4.9</span>, <span class="n">4.5</span>]
+<span class="t">print</span>(ratings.average(scores), <span class="s">"</span><span class="s">-&gt;</span><span class="s">"</span>, ratings.label(ratings.average(scores)))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>2h 34m
+47m
+4.7 -&gt; Critically acclaimed</code></pre></div>
+<p>You can also go straight to one function. This is the style you'll see most often. The dot in <code>netflix.ratings</code> separates the package from the module inside it, a bit like <code>/</code> separates a folder from a file:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> netflix.ratings <span class="k">import</span> label
+
+label(<span class="n">3.9</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>'Well received'</code></pre></div>
+<p><strong>What goes in <code>__init__.py</code>?</strong></p>
+<p>Ours is empty, and that's completely normal. But this file runs when the package is imported, so you can use it as a <strong>front door</strong> for the package. Instead of making people remember which module each function lives in, you import the useful functions into <code>__init__.py</code>, and then people can get them straight from the package.</p>
+<p>That's why <code>import pandas as pd</code> gives you <code>pd.DataFrame</code> directly, even though <code>DataFrame</code> is defined several files deep.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/netflix/<span class="t">__init__</span>.py
+<span class="c"># Pull the useful names up to the package level, so users can write</span>
+<span class="c">#     from netflix import average</span>
+<span class="c"># instead of having to know that average() lives in netflix/ratings.py</span>
+<span class="k">from</span> netflix.ratings <span class="k">import</span> average, label
+<span class="k">from</span> netflix.catalog <span class="k">import</span> format_runtime</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Overwriting module_demo/netflix/__init__.py</code></pre></div>
+<p>To see the change, we have to run this in a <strong>fresh Python process</strong>. This notebook already imported <code>netflix</code>, and as we saw earlier, Python saves modules and won't run the file again.</p>
+<p>This script doesn't need a <code>sys.path</code> line, because it's inside <code>module_demo/</code>, right next to the package it imports.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/front_door.py
+<span class="k">import</span> netflix          <span class="c"># not netflix.ratings -- the package hands us the names directly</span>
+
+<span class="t">print</span>(netflix.format_runtime(<span class="n">96</span>))
+<span class="t">print</span>(netflix.label(<span class="n">4.7</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/front_door.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>!python3 module_demo/front_door.py</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>1h 36m
+Critically acclaimed</code></pre></div>
+<p>Same functions, shorter import. Now the package has one simple front door, and you can move the files behind it around without breaking anyone's code. That's the main reason libraries do this.</p>
+<p>Here are the new words, one line each:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Module</td>
+<td>A single <code>.py</code> file</td>
+</tr>
+<tr>
+<td>Package</td>
+<td>A folder of modules, marked by <code>__init__.py</code></td>
+</tr>
+<tr>
+<td>Library</td>
+<td>An everyday word for a package (or group of packages) you install and use</td>
+</tr>
+<tr>
+<td>Standard library</td>
+<td>The modules and packages that come with Python itself</td>
+</tr>
+</tbody>
+</table></div></div>
+
+</section>
+<section id="s5"><h2><span class="n">5</span>The standard library: batteries included</h2>
+<p>For years, Python's slogan was <em>&quot;batteries included&quot;</em>. It comes with a big collection of useful modules, so even a fresh install can read CSV files, work with dates, do maths and work with files and folders.</p>
+<p>You've already used more than a dozen of them. Here's a new one, and then a closer look at one you've seen before:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> random
+
+random.seed(<span class="n">42</span>)                     <span class="c"># fixes the "randomness" so results repeat</span>
+
+<span class="t">print</span>(random.randint(<span class="n">1</span>, <span class="n">100</span>))
+<span class="t">print</span>(random.choice([<span class="s">"</span><span class="s">Netflix</span><span class="s">"</span>, <span class="s">"</span><span class="s">Spotify</span><span class="s">"</span>, <span class="s">"</span><span class="s">Amazon</span><span class="s">"</span>]))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>82
+Netflix</code></pre></div>
+<p><strong>About <code>random.seed()</code>:</strong> random numbers on a computer aren't truly random. They come from a formula that starts from some value. Setting the seed fixes that starting value, so you get the same sequence every time. This is more useful than it sounds. It's how machine learning experiments are made repeatable, and it's the reason you'll see <code>random_state=42</code> all over scikit-learn.</p>
+<p>Next, <code>datetime</code>. In chapter 10 we only used it to stamp the current time, but it can also do maths with dates:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> datetime
+
+release = datetime.date(<span class="n">2024</span>, <span class="n">3</span>, <span class="n">15</span>)
+report_date = datetime.date(<span class="n">2024</span>, <span class="n">6</span>, <span class="n">1</span>)   <span class="c"># a fixed date, so this cell prints the same thing every time</span>
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">Released:</span><span class="s">"</span>, release.strftime(<span class="s">"</span><span class="s">%d</span><span class="s"> </span><span class="s">%</span><span class="s">B </span><span class="s">%</span><span class="s">Y</span><span class="s">"</span>))   <span class="c"># %d = day, %B = month name, %Y = year</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">Days since release:</span><span class="s">"</span>, (report_date - release).days)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Released: 15 March 2024
+Days since release: 78</code></pre></div>
+<p>Here's a rough map of the standard library, grouped by what you'd use it for:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Modules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Files and paths</td>
+<td><code>os</code>, <code>pathlib</code>, <code>shutil</code>, <code>glob</code></td>
+</tr>
+<tr>
+<td>Data formats</td>
+<td><code>csv</code>, <code>json</code>, <code>pickle</code></td>
+</tr>
+<tr>
+<td>Text</td>
+<td><code>re</code>, <code>string</code>, <code>textwrap</code></td>
+</tr>
+<tr>
+<td>Dates and time</td>
+<td><code>datetime</code>, <code>time</code>, <code>calendar</code></td>
+</tr>
+<tr>
+<td>Maths and numbers</td>
+<td><code>math</code>, <code>statistics</code>, <code>random</code>, <code>decimal</code></td>
+</tr>
+<tr>
+<td>Data structures</td>
+<td><code>collections</code>, <code>itertools</code>, <code>functools</code></td>
+</tr>
+<tr>
+<td>System</td>
+<td><code>sys</code>, <code>subprocess</code>, <code>argparse</code></td>
+</tr>
+<tr>
+<td>Internet</td>
+<td><code>urllib</code>, <code>http</code>, <code>socket</code></td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Some of these get their own proper coverage later: <code>re</code> in chapter 16, and <code>collections</code>, <code>itertools</code>, <code>functools</code> and <code>datetime</code> in chapter 15.</p>
+
+</section>
+<section id="s6"><h2><span class="n">6</span>Third-party packages and virtual environments</h2>
+<p>The standard library is big, but it doesn't have everything. There's no <code>pandas</code>, no <code>requests</code> and no <code>scikit-learn</code> in it. Those are <strong>third-party packages</strong>: code written by other people and shared on the <strong>Python Package Index</strong>, or <strong>PyPI</strong> (you say it &quot;pie-pea-eye&quot;), at <a href="https://pypi.org">pypi.org</a>. The tool that downloads and installs them is called <strong><code>pip</code></strong>, and it comes with Python.</p>
+<p>Once a third-party package is installed, you import it like anything else:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> requests                   <span class="c"># no different from "import csv"</span></code></pre></div>
+<p>Python doesn't care who wrote a module. The standard library, your own file, something you installed: it's the same <code>import</code>, with the same rules.</p>
+<p>What causes trouble is <em>where</em> an installed package ends up. That's what the rest of this section is about.</p>
+<h3>Why every project gets its own environment</h3>
+<p>Say you build a project in March using version 2.28 of <code>requests</code>. In June you start a new project that needs version 2.31. If both projects use the same Python installation, then upgrading for the June project means the March project is now running on a version you never tested it with. Now imagine that with twenty packages and several projects. Things start breaking each other.</p>
+<p>A <strong>virtual environment</strong> is a private set of packages for one project, kept apart from everything else. Each project gets its own folder of packages, so nothing leaks from one project into another.</p>
+<p>On a lot of systems, this isn't even optional anymore. If you installed Python with Homebrew on macOS, or you're on a recent version of Ubuntu or Debian, a plain <code>pip install</code> outside a virtual environment gets refused with an <code>externally-managed-environment</code> error. That's there to stop projects from overwriting each other, and to protect the operating system's own tools.</p>
+<p>So always do it in this order: <strong>first create the environment, then install packages into it.</strong></p>
+<h3>A quick intro to the terminal</h3>
+<p>You create environments in the <strong>terminal</strong>. It's a window where you type commands for your computer instead of clicking on things. All the commands in the rest of this section go there, not in a notebook cell or a <code>.py</code> file.</p>
+<p><strong>How to open one:</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>On</th>
+<th>Do this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>macOS</td>
+<td>Press Cmd+Space, type <em>Terminal</em>, press Enter</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Open <strong>PowerShell</strong> from the Start menu</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td>Open <strong>Terminal</strong> from your applications menu</td>
+</tr>
+<tr>
+<td>VS Code</td>
+<td>Choose <strong>Terminal → New Terminal</strong>; it opens in your project folder</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>A terminal is always &quot;in&quot; one folder at a time. That folder is called the <strong>working directory</strong>, and your commands act on it. Before doing anything else, use <code>cd</code> (short for <em>change directory</em>) to go into your project folder:</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">cd</span> path/to/Python-Programming-Code      <span class="c"># go to the project folder
+</span><span class="t">pwd</span>                                     # print the folder you are <span class="k">in</span> now</code></pre></div>
+<p>The text before your cursor, something like <code>~/Python-Programming-Code $</code>, is called the <strong>prompt</strong>. It's just the terminal telling you it's ready. You don't type it yourself.</p>
+<div class="note">
+<p><strong><code>python3</code> or <code>python</code>?</strong> On macOS and Linux, the command is <code>python3</code>. On Windows it's usually <code>python</code> or <code>py</code>. Wherever this chapter says <code>python3</code>, use the one that works on your computer.</p>
+</div>
+<h3>Creating and using a virtual environment</h3>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># 1. Create it, inside your project folder (this makes a folder called .venv)
+</span>python3 -m venv .venv
+
+<span class="c"># 2. Activate it
+</span><span class="t">source</span> .venv/bin/activate          <span class="c"># macOS / Linux
+</span>.venv<span class="s">\S</span>cripts<span class="s">\a</span>ctivate             <span class="c"># Windows
+</span>
+<span class="c"># 3. Your prompt now starts with (.venv): installs go into .venv/, and only there
+</span>python3 -m pip install requests
+
+<span class="c"># 4. When you are done
+</span>deactivate</code></pre></div>
+<p>The <code>-m</code> in <code>python3 -m venv</code> and <code>python3 -m pip</code> means <em>&quot;run the module called...&quot;</em>. It tells this exact Python to run its own <code>venv</code> or <code>pip</code> module. This matters because a plain <code>pip</code> command might belong to a different Python than the one you meant (and on some Macs, plain <code>pip</code> doesn't exist at all). That's the classic way people end up installing a package somewhere their code can't see it. <code>python3 -m pip</code> always installs for the Python you typed. Once an environment is active, plain <code>pip install ...</code> also points to the right place, and most tutorials use it.</p>
+<p>While the environment is active, <code>python3</code> means the environment's own Python. It can see the standard library and whatever you installed into <code>.venv/</code>, and nothing installed anywhere else. So nothing you do here affects your other projects.</p>
+<div class="note">
+<p><strong>On Windows PowerShell</strong>, activating might fail with an error about <em>execution policies</em>. Run <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once, type <code>Y</code> when it asks, and then activate again.</p>
+</div>
+<p>These are the <code>pip</code> commands you'll use most, all run with the environment active:</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>python3 -m pip install requests              <span class="c"># install the latest version
+</span>python3 -m pip install requests==<span class="n">2</span>.31.0      <span class="c"># install one exact version
+</span>python3 -m pip install --upgrade requests    <span class="c"># upgrade to the newest
+</span>python3 -m pip uninstall requests            <span class="c"># remove it
+</span>python3 -m pip list                          <span class="c"># everything installed in this environment
+</span>python3 -m pip show requests                 # details about one package</code></pre></div>
+<h3>Your notebook and your environment</h3>
+<p>This one trips up almost everyone. When you activate <code>.venv</code> in a terminal, it changes what <em>that terminal</em> runs. It does <strong>not</strong> change the Python behind a notebook that's already open. So you can install a package in the terminal, import it in the notebook, and get <code>ModuleNotFoundError</code> for a package you installed a minute ago.</p>
+<p>There are two ways to keep them in sync:</p>
+<ul>
+<li>Start Jupyter from inside the environment. With <code>.venv</code> active, run <code>python3 -m pip install jupyterlab</code>, then <code>jupyter lab</code>. Any notebook you open this way runs on the environment's Python.</li>
+<li>In VS Code, click the kernel name in the top-right corner of the notebook and pick the interpreter inside <code>.venv</code>.</li>
+</ul>
+<p>If you want to install something from inside a notebook, run <code>%pip install requests</code> in a cell. Unlike <code>!pip</code>, <code>%pip</code> always installs into the Python the notebook is running on.</p>
+<p>If you're ever unsure, ask Python which one it is:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> sys
+
+<span class="t">print</span>(sys.executable)                                            <span class="c"># the Python program running this notebook</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">Inside a virtual environment:</span><span class="s">"</span>, sys.prefix != sys.base_prefix)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>/opt/anaconda3/bin/python
+Inside a virtual environment: False</code></pre></div>
+<p>Your output will be different from the one shown here, because this one came from my computer.</p>
+<p>The first line is the full path to the Python program running this notebook. If it points inside your project's <code>.venv</code> folder, your notebook and your environment match. The second line compares where this Python keeps its packages (<code>sys.prefix</code>) with where the original Python installation keeps them (<code>sys.base_prefix</code>). They're only different when you're inside a virtual environment.</p>
+<p>(Conda environments, which come up below, are kept apart too, but they still print <code>False</code> here, because conda sets up its environments in a different way.)</p>
+<h3>Sharing an environment: requirements.txt</h3>
+<p>An environment isn't much use if nobody else can rebuild it. The usual fix is a plain text file called <code>requirements.txt</code> that lists what the project needs. You can make one in two ways.</p>
+<p><strong>You can write it by hand</strong>, listing only the packages your code imports. That's what this repository does. Here are the packages chapters 17 to 19 need:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">for</span> line <span class="k">in</span> Path(<span class="s">"</span><span class="s">requirements.txt</span><span class="s">"</span>).read_text().splitlines():
+    <span class="k">if</span> line <span class="k">and</span> <span class="k">not</span> line.startswith(<span class="s">"</span><span class="s">#</span><span class="s">"</span>):      <span class="c"># skip blank lines and comments</span>
+        <span class="t">print</span>(line)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>requests&gt;=2.31
+beautifulsoup4&gt;=4.12
+pytest&gt;=8.0
+mypy&gt;=1.8</code></pre></div>
+<p><code>&gt;=</code> means <em>&quot;this version or newer&quot;</em>. <code>==</code> would lock it to one exact version.</p>
+<p><strong>Or you can save a list of everything that's installed:</strong></p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>python3 -m pip freeze &gt; requirements.txt</code></pre></div>
+<p><code>pip freeze</code> prints every package in the environment with its exact version. The <code>&gt;</code> is the terminal's way of saying <em>&quot;put the output in this file instead of showing it on screen&quot;</em>. You'll get more lines than you expect, because packages bring their own dependencies along. If you install just <code>requests</code> and <code>beautifulsoup4</code>, you get something like:</p>
+<div class="code"><div class="code-bar"><span>Example</span><button class="copy" type="button">Copy</button></div><pre><code>beautifulsoup4==4.12.3
+certifi==2024.2.2
+charset-normalizer==3.3.2
+idna==3.7
+requests==2.31.0
+soupsieve==2.5
+urllib3==2.2.1</code></pre></div>
+<p>A hand-written file is easier to read, and a frozen file rebuilds the environment exactly. You'll see both.</p>
+<p><strong>For someone else (or you, later) to rebuild the environment:</strong></p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>python3 -m venv .venv
+<span class="t">source</span> .venv/bin/activate                  <span class="c"># Windows: .venv\Scripts\activate
+</span>python3 -m pip install -r requirements.txt</code></pre></div>
+<p>Those three commands give them the same packages the project was built with.</p>
+<div class="note">
+<p><strong>For this course:</strong> chapters 12 to 16 don't need anything installed. Chapter 17 is the first one that needs one of the packages above, and it walks you through this setup again when you get there. If you'd like to get it done now, open a terminal in the folder that has this notebook, run those three commands, then run <code>python3 -m pip install jupyterlab</code>, and open the course again with <code>jupyter lab</code>.</p>
+</div>
+<p><strong>Two rules to follow from day one:</strong></p>
+<ol>
+<li><strong>Share <code>requirements.txt</code>, but never <code>.venv/</code>.</strong> The file is just a few lines. The folder has thousands of files, is tied to your operating system, and you can rebuild it from the file any time. Most programmers keep their projects in <strong>git</strong>, a tool that keeps a history of a folder and can upload it to sites like GitHub. Saving a version in git is called a <strong>commit</strong>. A file called <code>.gitignore</code> lists what git should skip, and <code>.venv/</code> and <code>__pycache__/</code> should always be in it.</li>
+<li><strong>Use one environment per project.</strong> They're cheap to make, so delete them and rebuild them whenever you like. That's the whole point.</li>
+</ol>
+<div class="note">
+<p>You might also come across <strong>conda</strong>. It does the same job and is popular in data science, because it can also install tools that aren't written in Python. The idea is the same: separate environments, one per project.</p>
+</div>
+
+</section>
+<section id="s7"><h2><span class="n">7</span>When an import fails</h2>
+<p>Most import problems come down to one of three errors, and Python tells you which one it is, as long as you read the message.</p>
+<p><strong><code>ModuleNotFoundError</code>: Python can't find the module at all.</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">import</span> panads
+<span class="k">except</span> <span class="t">ModuleNotFoundError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="t">type</span>(e).__name__, <span class="s">"</span><span class="s">-&gt;</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>ModuleNotFoundError -&gt; No module named 'panads'</code></pre></div>
+<p>This usually means one of three things:</p>
+<ol>
+<li>There's a typo in the name, like above.</li>
+<li>It isn't installed, so you need <code>python3 -m pip install &lt;name&gt;</code>, or <code>%pip install &lt;name&gt;</code> in a notebook.</li>
+<li>It's installed somewhere else. Most often it went into a different Python or environment from the one running your code. <code>sys.executable</code>, from section 6, tells you which Python that is.</li>
+</ol>
+<p><strong><code>ImportError</code>: Python found the module, but the name you asked for isn't in it.</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">from</span> math <span class="k">import</span> square_root      <span class="c"># math has sqrt, not square_root</span>
+<span class="k">except</span> <span class="t">ImportError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>cannot import name 'square_root' from 'math' (/opt/anaconda3/lib/python3.12/lib-dynload/math.cpython-312-darwin.so)</code></pre></div>
+<p>Python found <code>math</code>, and it even tells you which file it loaded (the part in brackets will look different on your computer). But there's nothing in it called <code>square_root</code>. If you check with <code>dir(math)</code> or <code>help(math)</code>, you'll find the real name is <code>sqrt</code>.</p>
+<p><strong>These two errors are related.</strong> <code>ModuleNotFoundError</code> is a more specific kind of <code>ImportError</code>, in the same way chapter 9 showed that <code>ZeroDivisionError</code> is a kind of <code>ArithmeticError</code>. So <code>except ImportError</code> catches a missing module too:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">import</span> panads
+<span class="k">except</span> <span class="t">ImportError</span> <span class="k">as</span> e:                                  <span class="c"># the parent class...</span>
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Caught as ImportError:</span><span class="s">"</span>, <span class="t">type</span>(e).__name__)    <span class="c"># ...catches the child</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Caught as ImportError: ModuleNotFoundError</code></pre></div>
+<p><strong>Making an extra package optional.</strong> A failed import is just an exception, so you can catch it. Libraries use this to offer extra features that only switch on if you have another package installed:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">try</span>:
+    <span class="k">import</span> fancy_plotting_library   <span class="c"># a made-up name: no package by that name exists</span>
+    HAS_PLOTTING = <span class="k">True</span>
+<span class="k">except</span> <span class="t">ImportError</span>:
+    HAS_PLOTTING = <span class="k">False</span>
+
+<span class="k">if</span> HAS_PLOTTING:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Charts enabled.</span><span class="s">"</span>)
+<span class="k">else</span>:
+    <span class="t">print</span>(<span class="s">"</span><span class="s">Charts disabled. Install with: python3 -m pip install fancy_plotting_library</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Charts disabled. Install with: python3 -m pip install fancy_plotting_library</code></pre></div>
+<p><strong>The third error: one of your own files is hiding a real module.</strong></p>
+<p>Remember, Python looks in your script's own folder <em>first</em>. So if you save a file called <code>random.py</code>, every <code>import random</code> in that folder finds <em>your</em> file instead of the real one from the standard library. Beginners run into this all the time, and the error you get never mentions your file.</p>
+<p>Let's cause it on purpose, in its own folder:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>Path(<span class="s">"</span><span class="s">module_demo/shadow</span><span class="s">"</span>).mkdir(exist_ok=<span class="k">True</span>)
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">created module_demo/shadow/</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>created module_demo/shadow/</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/shadow/random.py
+<span class="c"># A practice file, innocently saved as random.py</span>
+<span class="t">print</span>(<span class="s">"</span><span class="s">Running module_demo/shadow/random.py -- not Python</span><span class="s">'</span><span class="s">s random module!</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/shadow/random.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/shadow/dice.py
+<span class="k">import</span> random    <span class="c"># meant: Python's random module. Gets: random.py in this folder.</span>
+
+<span class="k">try</span>:
+    <span class="t">print</span>(random.randint(<span class="n">1</span>, <span class="n">6</span>))
+<span class="k">except</span> <span class="t">AttributeError</span> <span class="k">as</span> e:      <span class="c"># caught only so the message prints cleanly</span>
+    <span class="t">print</span>(<span class="s">"</span><span class="s">AttributeError:</span><span class="s">"</span>, e)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/shadow/dice.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>!python3 module_demo/shadow/dice.py</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Running module_demo/shadow/random.py -- not Python's random module!
+AttributeError: module 'random' has no attribute 'randint'</code></pre></div>
+<p>The first line shows that Python ran <em>our</em> <code>random.py</code>, and of course our file has no <code>randint</code>. The error doesn't mention the file name at all, and that's why this bug is so confusing the first time you see it. (Python 3.13 and newer add a hint that tells you to rename the file.)</p>
+<p>The fix is easy: <strong>don't name your own files after a module you use</strong>, like <code>random.py</code>, <code>csv.py</code>, <code>math.py</code>, <code>requests.py</code> or <code>pandas.py</code>. Rename the file, and the real module works again.</p>
+
+</section>
+<section id="s8"><h2><span class="n">8</span>How a real project is laid out</h2>
+<p>Put everything from this chapter together, and a small, well-organised Python project looks roughly like this:</p>
+<div class="code"><div class="code-bar"><span>Example</span><button class="copy" type="button">Copy</button></div><pre><code>netflix_analysis/
+├── .venv/                  &lt;- the virtual environment (never committed)
+├── .gitignore              &lt;- lists .venv/, __pycache__/, data files
+├── requirements.txt        &lt;- the packages this project needs
+├── README.md               &lt;- what this project is and how to run it
+├── main.py                 &lt;- the entry point you actually run
+├── data/
+│   ├── raw/                &lt;- data as downloaded, never edited
+│   └── processed/          &lt;- cleaned data your code produced
+└── netflix/                &lt;- your own package
+    ├── __init__.py
+    ├── catalog.py
+    └── ratings.py</code></pre></div>
+<p>A few things to notice. Python doesn't force any of these on you. They're habits most people follow:</p>
+<ul>
+<li><code>main.py</code> is the entry point. It imports from <code>netflix/</code> and does the actual work, inside <code>if __name__ == &quot;__main__&quot;:</code>.</li>
+<li>Nobody edits the files in <code>raw/</code>. If your cleaning code has a bug, you want to be able to start over from the original download.</li>
+<li>Your own package sits next to <code>main.py</code>, so importing it doesn't need any <code>sys.path</code> tricks.</li>
+</ul>
+<p>You don't need any of this for a ten-line script. But once a project lasts longer than the afternoon you wrote it in, you'll want it.</p>
+
+</section>
+<section id="s9"><h2><span class="n">9</span>Real-world example: splitting a script into a project</h2>
+<p>This is the change the whole chapter has been building up to.</p>
+<p>Here's the kind of script everyone writes first. It's one file that holds the data, cleans up the titles, does the maths, formats the runtimes and prints a report, all mixed together in one loop. It works, but you can't reuse any of it anywhere else, and you can't check any piece of it on its own:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/messy_report.py
+<span class="c"># Everything in one file: data, cleaning, maths, formatting and printing.</span>
+SHOWS = [
+    {<span class="s">"</span><span class="s">title</span><span class="s">"</span>: <span class="s">"</span><span class="s">  stranger   THINGS </span><span class="s">"</span>, <span class="s">"</span><span class="s">runtime</span><span class="s">"</span>: <span class="n">51</span>, <span class="s">"</span><span class="s">scores</span><span class="s">"</span>: [<span class="n">4.8</span>, <span class="n">4.9</span>, <span class="n">4.7</span>]},
+    {<span class="s">"</span><span class="s">title</span><span class="s">"</span>: <span class="s">"</span><span class="s">the   crown</span><span class="s">"</span>, <span class="s">"</span><span class="s">runtime</span><span class="s">"</span>: <span class="n">58</span>, <span class="s">"</span><span class="s">scores</span><span class="s">"</span>: [<span class="n">4.2</span>, <span class="n">4.0</span>, <span class="n">4.3</span>]},
+    {<span class="s">"</span><span class="s">title</span><span class="s">"</span>: <span class="s">"</span><span class="s">  WEDNESDAY</span><span class="s">"</span>, <span class="s">"</span><span class="s">runtime</span><span class="s">"</span>: <span class="n">47</span>, <span class="s">"</span><span class="s">scores</span><span class="s">"</span>: [<span class="n">3.4</span>, <span class="n">3.6</span>, <span class="n">3.2</span>]},
+]
+
+<span class="t">print</span>(<span class="s">"</span><span class="s">NETFLIX CATALOGUE REPORT</span><span class="s">"</span>)
+<span class="t">print</span>(<span class="s">"</span><span class="s">-</span><span class="s">"</span> * <span class="n">58</span>)
+<span class="k">for</span> show <span class="k">in</span> SHOWS:
+    title = <span class="s">"</span><span class="s"> </span><span class="s">"</span>.join(show[<span class="s">"</span><span class="s">title</span><span class="s">"</span>].split()).title()
+    score = <span class="t">round</span>(<span class="t">sum</span>(show[<span class="s">"</span><span class="s">scores</span><span class="s">"</span>]) / <span class="t">len</span>(show[<span class="s">"</span><span class="s">scores</span><span class="s">"</span>]), <span class="n">2</span>)
+
+    hours, mins = <span class="t">divmod</span>(show[<span class="s">"</span><span class="s">runtime</span><span class="s">"</span>], <span class="n">60</span>)
+    <span class="k">if</span> hours == <span class="n">0</span>:
+        runtime = <span class="s">f</span><span class="s">"</span><span class="s">{</span>mins<span class="s">}</span><span class="s">m</span><span class="s">"</span>
+    <span class="k">else</span>:
+        runtime = <span class="s">f</span><span class="s">"</span><span class="s">{</span>hours<span class="s">}</span><span class="s">h </span><span class="s">{</span>mins<span class="s">}</span><span class="s">m</span><span class="s">"</span>
+
+    <span class="k">if</span> score &gt;= <span class="n">4.5</span>:
+        label = <span class="s">"</span><span class="s">Critically acclaimed</span><span class="s">"</span>
+    <span class="k">elif</span> score &gt;= <span class="n">3.5</span>:
+        label = <span class="s">"</span><span class="s">Well received</span><span class="s">"</span>
+    <span class="k">else</span>:
+        label = <span class="s">"</span><span class="s">Mixed reviews</span><span class="s">"</span>
+
+    <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">{</span>title<span class="s">:</span><span class="s">&lt;20</span><span class="s">}</span><span class="s"> </span><span class="s">{</span>runtime<span class="s">:</span><span class="s">&gt;6</span><span class="s">}</span><span class="s">  </span><span class="s">{</span>score<span class="s">:</span><span class="s">.2f</span><span class="s">}</span><span class="s">  </span><span class="s">{</span>label<span class="s">}</span><span class="s">"</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/messy_report.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>!python3 module_demo/messy_report.py</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>NETFLIX CATALOGUE REPORT
+----------------------------------------------------------
+Stranger Things         51m  4.80  Critically acclaimed
+The Crown               58m  4.17  Well received
+Wednesday               47m  3.40  Mixed reviews</code></pre></div>
+<p>Now here's the same report, built from the module and the package we wrote in this chapter. The main file now just connects the pieces:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>%%writefile module_demo/main.py
+<span class="c"># The entry point. Notice how little it does itself: it imports the real work.</span>
+<span class="c"># No sys.path line needed here: main.py sits in the same folder as the modules</span>
+<span class="c"># it imports, and a script's own folder is always searched first.</span>
+<span class="k">import</span> text_utils
+<span class="k">from</span> netflix <span class="k">import</span> catalog, ratings
+
+SHOWS = [
+    {<span class="s">"</span><span class="s">title</span><span class="s">"</span>: <span class="s">"</span><span class="s">  stranger   THINGS </span><span class="s">"</span>, <span class="s">"</span><span class="s">runtime</span><span class="s">"</span>: <span class="n">51</span>, <span class="s">"</span><span class="s">scores</span><span class="s">"</span>: [<span class="n">4.8</span>, <span class="n">4.9</span>, <span class="n">4.7</span>]},
+    {<span class="s">"</span><span class="s">title</span><span class="s">"</span>: <span class="s">"</span><span class="s">the   crown</span><span class="s">"</span>, <span class="s">"</span><span class="s">runtime</span><span class="s">"</span>: <span class="n">58</span>, <span class="s">"</span><span class="s">scores</span><span class="s">"</span>: [<span class="n">4.2</span>, <span class="n">4.0</span>, <span class="n">4.3</span>]},
+    {<span class="s">"</span><span class="s">title</span><span class="s">"</span>: <span class="s">"</span><span class="s">  WEDNESDAY</span><span class="s">"</span>, <span class="s">"</span><span class="s">runtime</span><span class="s">"</span>: <span class="n">47</span>, <span class="s">"</span><span class="s">scores</span><span class="s">"</span>: [<span class="n">3.4</span>, <span class="n">3.6</span>, <span class="n">3.2</span>]},
+]
+
+
+<span class="k">def</span> <span class="t">build_report</span>(shows):
+    lines = []
+    <span class="k">for</span> show <span class="k">in</span> shows:
+        title = text_utils.clean_title(show[<span class="s">"</span><span class="s">title</span><span class="s">"</span>])
+        score = ratings.average(show[<span class="s">"</span><span class="s">scores</span><span class="s">"</span>])
+        lines.append(
+            <span class="s">f</span><span class="s">"</span><span class="s">{</span>title<span class="s">:</span><span class="s">&lt;20</span><span class="s">}</span><span class="s"> </span><span class="s">{</span>catalog.format_runtime(show[<span class="s">'</span><span class="s">runtime</span><span class="s">'</span>])<span class="s">:</span><span class="s">&gt;6</span><span class="s">}</span><span class="s">  </span><span class="s">"</span>
+            <span class="s">f</span><span class="s">"</span><span class="s">{</span>score<span class="s">:</span><span class="s">.2f</span><span class="s">}</span><span class="s">  </span><span class="s">{</span>ratings.label(score)<span class="s">}</span><span class="s">"</span>
+        )
+    <span class="k">return</span> lines
+
+
+<span class="k">def</span> <span class="t">main</span>():
+    <span class="t">print</span>(<span class="s">"</span><span class="s">NETFLIX CATALOGUE REPORT</span><span class="s">"</span>)
+    <span class="t">print</span>(<span class="s">"</span><span class="s">-</span><span class="s">"</span> * <span class="n">58</span>)
+    <span class="k">for</span> line <span class="k">in</span> build_report(SHOWS):
+        <span class="t">print</span>(line)
+
+
+<span class="k">if</span> __name__ == <span class="s">"</span><span class="s">__main__</span><span class="s">"</span>:
+    main()</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Writing module_demo/main.py</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>!python3 module_demo/main.py</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>NETFLIX CATALOGUE REPORT
+----------------------------------------------------------
+Stranger Things         51m  4.80  Critically acclaimed
+The Crown               58m  4.17  Well received
+Wednesday               47m  3.40  Mixed reviews</code></pre></div>
+<p>The output is exactly the same, down to the last character. What changed is how the code is organised. There are now four files, and each one has one job:</p>
+<ul>
+<li><code>text_utils.py</code> knows about text, and nothing about Netflix.</li>
+<li><code>netflix/catalog.py</code> formats runtimes.</li>
+<li><code>netflix/ratings.py</code> scores things.</li>
+<li><code>main.py</code> connects them and prints the report.</li>
+</ul>
+<p>What you get out of this is code you can <strong>reuse</strong> and <strong>test</strong>. You can use <code>text_utils.clean_title</code> in any project you write, and you can check each piece on its own. That's exactly what chapter 19 does with real tests.</p>
+
+</section>
+<section id="s10"><h2><span class="n">10</span>Quick reference</h2>
+<p><strong>Importing</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>Gets you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>import math</code></td>
+<td>The module; use <code>math.sqrt()</code></td>
+</tr>
+<tr>
+<td><code>from math import sqrt</code></td>
+<td>Just that name; use <code>sqrt()</code></td>
+</tr>
+<tr>
+<td><code>import numpy as np</code></td>
+<td>The module under a shorter name</td>
+</tr>
+<tr>
+<td><code>from math import *</code></td>
+<td>Everything (<strong>avoid this</strong>)</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>The new words</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Module</td>
+<td>One <code>.py</code> file</td>
+</tr>
+<tr>
+<td>Package</td>
+<td>A folder of modules with an <code>__init__.py</code></td>
+</tr>
+<tr>
+<td>Standard library</td>
+<td>Modules that ship with Python</td>
+</tr>
+<tr>
+<td>PyPI</td>
+<td>The public index of third-party packages</td>
+</tr>
+<tr>
+<td>Virtual environment</td>
+<td>A private folder of packages for one project</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>Virtual environments</strong> (in a terminal, inside the project folder)</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>python3 -m venv .venv                         <span class="c"># create
+</span><span class="t">source</span> .venv/bin/activate                     <span class="c"># activate (macOS/Linux)
+</span>.venv<span class="s">\S</span>cripts<span class="s">\a</span>ctivate                        <span class="c"># activate (Windows)
+</span>python3 -m pip install -r requirements.txt    <span class="c"># restore from file
+</span>deactivate                                    # leave</code></pre></div>
+<p><strong><code>pip</code></strong> (with the environment active)</p>
+<div class="code"><div class="code-bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>python3 -m pip install &lt;package&gt;
+python3 -m pip install &lt;package&gt;==&lt;version&gt;
+python3 -m pip uninstall &lt;package&gt;
+python3 -m pip list
+python3 -m pip freeze &gt; requirements.txt</code></pre></div>
+<p>In a notebook, use <code>%pip install &lt;package&gt;</code>. To see which Python is running your code: <code>import sys; print(sys.executable)</code>.</p>
+<p><strong>When an import fails</strong></p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Usually means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ModuleNotFoundError</code></td>
+<td>Typo, not installed, or installed into a different Python</td>
+</tr>
+<tr>
+<td><code>ImportError</code></td>
+<td>The module exists, but not the name you asked for</td>
+</tr>
+<tr>
+<td><code>AttributeError: module 'random' has no attribute ...</code></td>
+<td>One of your own files is named after the module</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>The pattern to remember</strong></p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">main</span>():
+    ...
+
+<span class="k">if</span> __name__ == <span class="s">"</span><span class="s">__main__</span><span class="s">"</span>:
+    main()</code></pre></div>
+<p>The code in <code>main()</code> runs when you run the file directly, and stays quiet when the file is imported.</p>
+
+<p><strong>Next:</strong> in chapter 12 we look at iterators and generators: how a <code>for</code> loop really works, and how to handle data that's too big to fit in memory.</p>
+</section>
+<div class="try" id="try"><h2>Try this</h2><p>Import the math module and print the square root of 144 and pi to 3 decimals.</p><details class="reveal"><summary>Show a sample answer</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> math
+<span class="t">print</span>(math.sqrt(<span class="n">144</span>))
+<span class="t">print</span>(<span class="t">round</span>(math.pi, <span class="n">3</span>))</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>12.0
+3.142</code></pre></div>
+</div></details></div>
+<div class="interview" id="interview"><div class="iv-head"><h2>Interview corner</h2><p>Answer each one aloud before opening it.</p></div><div class="iv-group"><h3>Theory questions</h3><details class="qa"><summary><span class="q">T1</span>Module vs package?</summary><div class="body"><p>A module is one <code>.py</code> file. A package is a folder of modules.</p></div></details><details class="qa"><summary><span class="q">T2</span>What does if __name__ == "__main__" do?</summary><div class="body"><p>The block runs only when the file is run directly, not when it is imported.</p></div></details><details class="qa"><summary><span class="q">T3</span>Why use a virtual environment?</summary><div class="body"><p>Each project gets its own package versions, so upgrading one does not break another.</p></div></details></div><div class="iv-group"><h3>Practical questions</h3><details class="qa"><summary><span class="q">P1</span>Where does Python look for modules?</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> sys
+<span class="t">print</span>(<span class="t">type</span>(sys.path).__name__, <span class="t">len</span>(sys.path) &gt; <span class="n">0</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>list True</code></pre></div>
+<p><code>sys.path</code> is a list of folders searched in order.</p></div></details><details class="qa"><summary><span class="q">P2</span>Is a module imported twice run twice?</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">import</span> sys, json
+<span class="t">print</span>(<span class="s">'</span><span class="s">json</span><span class="s">'</span> <span class="k">in</span> sys.modules)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>True</code></pre></div>
+<p>No. It is cached in <code>sys.modules</code>.</p></div></details></div></div>
+<div class="recap" id="recap"><h2>Quick recap</h2><ul><li>A module is a file; a package is a folder.</li><li>Avoid <code>from x import *</code>.</li><li>Guard script code with the <code>__main__</code> check.</li><li>Create environments with <code>python -m venv .venv</code>.</li><li>Record packages in <code>requirements.txt</code>.</li></ul></div>
+<div class="next"><div><small>Coming up next</small><h3>Day 12: Iterators and generators</h3><p>How for loops work, and how to process data bigger than memory.</p></div><a class="btn" href="12_Iterators_Generators.html">Read Day 12</a></div>
+</article></div>
+<footer><b>Python Programming for Analysts</b>, a 20-day series. Lessons adapted from shikharkumar13/Python-Programming-Code on GitHub.</footer>
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  function prog(){var h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?Math.min(scrollY/h*100,100):0)+'%';}
+  addEventListener('scroll',prog,{passive:true});prog();
+  var links=[].slice.call(document.querySelectorAll('.rail a')),map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('on');});var a=map[e.target.id];if(a)a.classList.add('on');}});},{rootMargin:'-35% 0px -60% 0px'});
+    Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
+  }
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=b.closest('.code').querySelector('code').innerText;
+      function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);}
+      if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,fallback);}else{fallback();}
+      function fallback(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();}
+    });
+  });
+})();
+</script>
+</body></html>

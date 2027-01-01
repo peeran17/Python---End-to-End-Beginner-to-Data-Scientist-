@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 8: Object oriented programming</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/><style>
+:root{
+  --ink:#16213A; --ink-2:#4A5674; --ink-3:#7C86A2;
+  --paper:#F4F7F6; --surface:#FFFFFF; --line:#DDE5E3; --line-2:#EBF0EF;
+  --lagoon:#0B8A7A; --lagoon-700:#066B5F; --lagoon-50:#E4F3F0; --lagoon-100:#C9E8E2;
+  --saffron:#F2A900; --saffron-800:#7A5300; --saffron-50:#FFF5D6; --saffron-100:#FDE7A6;
+  --indigo:#3D3A9E; --indigo-50:#EEEDFA; --indigo-100:#D9D7F5;
+  --coral:#E8505B; --coral-700:#B42833; --coral-50:#FDECEE;
+  --display:'Bricolage Grotesque', system-ui, sans-serif;
+  --text:'Literata', Georgia, serif;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:var(--text);font-size:18px;line-height:1.75;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--lagoon-700)}
+code{font-family:var(--mono);font-size:.82em;background:var(--lagoon-50);color:var(--lagoon-700);padding:.12em .4em;border-radius:5px}
+strong{font-weight:600}
+:focus-visible{outline:2px solid var(--lagoon);outline-offset:3px;border-radius:4px}
+
+/* ── Top bar ── */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{white-space:nowrap;font-family:var(--display);font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand span{color:var(--lagoon)}
+.where{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:14px;color:var(--ink-2)}
+.part-pill{background:var(--lagoon-50);color:var(--lagoon-700);font-weight:600;padding:3px 10px;border-radius:99px}
+#progress{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--lagoon)}
+
+/* ── Hero ── */
+.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.hero-in{max-width:1180px;margin:0 auto;padding:72px 24px 64px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{text-wrap:balance;font-family:var(--display);font-weight:800;font-size:clamp(40px,5.6vw,66px);line-height:1.02;letter-spacing:-.035em;color:var(--ink)}
+.hero-sub{font-size:20px;line-height:1.6;color:var(--ink-2);margin:22px 0 28px;max-width:30em}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{font-family:var(--display);font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--paper);color:var(--ink-2);border:1px solid var(--line)}
+.fact.hl{background:var(--saffron-50);border-color:var(--saffron-100);color:var(--saffron-800)}
+.er{width:100%;height:auto;max-width:520px;justify-self:end}
+.er .tname{font-family:var(--display);font-weight:700;font-size:17px;fill:#fff}
+.er .col{font-family:var(--mono);font-size:14px;fill:var(--ink)}
+.er .pk{fill:var(--saffron-800);font-weight:600}
+.er .fk{fill:var(--indigo);font-weight:600}
+.er .tag{font-family:var(--display);font-weight:600;font-size:13px}
+.er .link{fill:none;stroke:var(--indigo);stroke-width:2.5;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){
+  .er .link{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1.1s .5s ease-out forwards}
+  .er .end{opacity:0;animation:fade .3s 1.5s forwards}
+}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+
+/* ── Page grid ── */
+.page{max-width:1180px;margin:0 auto;padding:56px 24px 96px;display:grid;grid-template-columns:220px minmax(0,700px);gap:72px;justify-content:center}
+.rail{position:sticky;top:96px;align-self:start;font-family:var(--display)}
+.rail h2{font-size:14px;font-weight:600;color:var(--ink-3);margin-bottom:12px}
+.rail ol{list-style:none;border-left:2px solid var(--line)}
+.rail a{display:flex;gap:10px;padding:6px 0 6px 14px;margin-left:-2px;border-left:2px solid transparent;font-size:14.5px;line-height:1.4;color:var(--ink-2);text-decoration:none}
+.rail a .n{color:var(--ink-3);min-width:12px}
+.rail a:hover{color:var(--ink)}
+.rail a.on{color:var(--lagoon-700);border-left-color:var(--lagoon);font-weight:600}
+.rail a.on .n{color:var(--lagoon)}
+.rail .gap{height:10px}
+article{min-width:0}
+
+/* ── Text blocks ── */
+.lede{font-size:21px;line-height:1.65;color:var(--ink)}
+article p{margin-bottom:18px}
+section{padding-top:56px}
+section h2{text-wrap:balance;font-family:var(--display);font-weight:700;font-size:32px;line-height:1.15;letter-spacing:-.02em;margin-bottom:20px;display:flex;gap:14px;align-items:baseline}
+section h2 .n{font-size:18px;font-weight:700;color:var(--lagoon);min-width:18px}
+h3{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;line-height:1.3}
+
+.note{background:var(--lagoon-50);border-radius:14px;padding:18px 22px;margin:24px 0;font-size:17px;line-height:1.7}
+.note p:last-child{margin-bottom:0}
+.note.sun{background:var(--saffron-50)}
+.note strong{color:var(--ink)}
+
+/* Roadmap track */
+.track{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;margin:36px 0 8px}
+.track h3{margin-bottom:6px}
+.track > p{font-size:16.5px;color:var(--ink-2);margin-bottom:22px}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.steps::before{content:'';position:absolute;top:13px;left:14px;right:14px;height:2px;background:var(--line)}
+.step{position:relative}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink-3);position:relative}
+.step.now .dot{background:var(--lagoon);border-color:var(--lagoon);color:#fff;box-shadow:0 0 0 5px var(--lagoon-50)}
+.step b{display:block;font-family:var(--display);font-size:16px;margin-top:12px}
+.step .days{font-family:var(--display);font-size:13.5px;color:var(--lagoon-700);font-weight:600}
+.step p{font-size:14.5px;line-height:1.5;color:var(--ink-2);margin:6px 0 0}
+.track .after{font-size:15.5px;color:var(--ink-2);border-top:1px solid var(--line-2);margin-top:20px;padding-top:14px;margin-bottom:0}
+
+/* Definitions (DB / DBMS / RDBMS) */
+.defs{border-top:1px solid var(--line);margin:22px 0}
+.def{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
+.def .term{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.def:nth-child(1) .term{color:var(--lagoon)}
+.def:nth-child(2) .term{color:var(--indigo)}
+.def:nth-child(3) .term{color:var(--saffron-800)}
+.def p{margin:0;font-size:17px}
+
+/* Going deeper */
+.deeper{background:var(--indigo-50);border-radius:18px;padding:26px;margin:32px 0}
+.deeper h3{color:var(--indigo);margin-bottom:10px}
+.deeper p{font-size:17px}
+.deeper p:last-child{margin-bottom:0}
+.acid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 20px}
+.acid div{background:var(--surface);border-radius:12px;padding:16px 14px}
+.acid b{display:block;font-family:var(--display);font-size:34px;line-height:1;font-weight:800;color:var(--indigo)}
+.acid span{display:block;font-family:var(--display);font-weight:700;font-size:15px;margin:8px 0 4px}
+.acid em{display:block;font-style:normal;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+
+/* Reasons */
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;margin:26px 0}
+.reason .ic{width:44px;height:44px;border-radius:12px;background:var(--lagoon-50);display:grid;place-items:center;font-size:21px;margin-bottom:12px}
+.reason h3{font-size:18px;margin-bottom:4px}
+.reason p{font-size:16.5px;line-height:1.65;color:var(--ink-2);margin:0}
+
+/* Two-way compare */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.side h3{font-size:18px;padding:14px 18px;color:#fff;background:var(--lagoon)}
+.side.alt h3{background:var(--ink-2)}
+.side ul{list-style:none;padding:14px 18px 6px}
+.side li{font-size:16px;line-height:1.55;padding:6px 0 6px 18px;position:relative}
+.side li::before{content:'';position:absolute;left:0;top:15px;width:7px;height:7px;border-radius:2px;background:var(--lagoon-100)}
+.side.alt li::before{background:var(--line)}
+.side .eg{font-family:var(--display);font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--line-2);padding:10px 18px 14px}
+
+/* Data tables */
+.dbt{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:22px 0}
+.dbt-cap{font-family:var(--display);font-size:15px;font-weight:700;padding:11px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.dbt-cap small{font-weight:500;color:var(--ink-3);font-size:13px}
+.dbt-scroll{overflow-x:auto}
+.dbt table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+.dbt th{text-align:left;font-weight:600;color:var(--ink-2);background:#F2F6F5;padding:10px 16px;white-space:nowrap;font-size:13px}
+.dbt td{padding:10px 16px;border-top:1px solid var(--line-2);vertical-align:top}
+.dbt th.pk{color:var(--saffron-800);background:var(--saffron-50)}
+.dbt th.fk{color:var(--indigo);background:var(--indigo-50)}
+.dbt td.pk{color:var(--saffron-800);font-weight:600;background:#FFFBEC}
+.dbt td.fk{color:var(--indigo);font-weight:600}
+.dbt td.bad{color:var(--coral-700);background:var(--coral-50)}
+.dbt.wrap td{white-space:normal;line-height:1.5}
+
+/* Vocabulary */
+.vocab{margin:26px 0}
+.word{padding:20px 0 18px 20px;border-left:3px solid var(--line);margin-bottom:6px}
+.word h3{font-size:21px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.word h3 small{font-family:var(--text);font-weight:400;font-size:14.5px;font-style:italic;color:var(--ink-3)}
+.word p{margin:0;font-size:17px}
+.word.pk{border-left-color:var(--saffron)} .word.pk h3{color:var(--saffron-800)}
+.word.fk{border-left-color:var(--indigo)} .word.fk h3{color:var(--indigo)}
+.word.rel{border-left-color:var(--lagoon)} .word.rel h3{color:var(--lagoon-700)}
+.word code.k{background:var(--saffron-50);color:var(--saffron-800)}
+.word code.f{background:var(--indigo-50);color:var(--indigo)}
+
+/* Normalization */
+.verdict{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:14.5px;padding:5px 12px;border-radius:99px;margin-top:10px}
+.verdict.bad{background:var(--coral-50);color:var(--coral-700)}
+.verdict.good{background:var(--lagoon-50);color:var(--lagoon-700)}
+.marks{list-style:none;margin:6px 0 10px}
+.marks li{font-size:16.5px;line-height:1.6;padding:6px 0 6px 30px;position:relative}
+.marks li::before{position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:12px;font-weight:800}
+.marks.bad li::before{content:'✕';background:var(--coral-50);color:var(--coral-700)}
+.marks.good li::before{content:'✓';background:var(--lagoon-50);color:var(--lagoon-700)}
+
+/* Try this */
+.try{background:var(--saffron-50);border:1px solid var(--saffron-100);border-radius:18px;padding:26px;margin:64px 0 0}
+.try h2{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
+.try > p{font-size:17px}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.reveal summary{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:15px;background:var(--saffron);color:var(--ink);padding:9px 16px;border-radius:10px}
+.reveal summary::after{content:'+';font-size:18px;line-height:1}
+.reveal[open] summary::after{content:'−'}
+.reveal[open] summary{margin-bottom:14px}
+.reveal .body p,.reveal .body li{font-size:16.5px}
+.reveal .body ul{padding-left:22px;margin-bottom:4px}
+.reveal .body li{margin-bottom:6px}
+
+/* Interview corner */
+.interview{margin-top:64px;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.iv-head{background:var(--indigo);color:#fff;padding:24px 26px}
+.iv-head h2{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.iv-head p{font-size:16.5px;line-height:1.6;color:#DCDBF6;margin:0}
+.iv-group{padding:6px 26px 14px}
+.iv-group h3{font-size:17px;color:var(--indigo);padding:18px 0 8px}
+.qa{border-top:1px solid var(--line-2)}
+.qa summary{display:grid;grid-template-columns:38px 1fr 20px;gap:10px;align-items:baseline;padding:15px 0;font-family:var(--display);font-weight:600;font-size:17px;line-height:1.4}
+.qa summary .q{font-size:14px;font-weight:700;color:var(--indigo);background:var(--indigo-50);border-radius:7px;text-align:center;padding:2px 0}
+.qa summary::after{content:'+';font-size:20px;color:var(--indigo);text-align:right}
+.qa[open] summary::after{content:'−'}
+.qa summary:hover{color:var(--indigo)}
+.qa .body{padding:0 0 16px 48px}
+.qa .body p{font-size:16.5px;margin-bottom:12px}
+.qa .body ul{padding-left:20px;margin-bottom:12px}
+.qa .body li{font-size:16.5px;margin-bottom:4px}
+.qa .dbt{margin:4px 0 14px}
+
+/* Recap */
+.recap{margin-top:64px;background:var(--ink);color:#E6EAF3;border-radius:18px;padding:30px 30px 26px}
+.recap h2{font-family:var(--display);font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em;margin-bottom:16px}
+.recap ul{list-style:none}
+.recap li{font-size:16.5px;line-height:1.6;padding:8px 0 8px 32px;position:relative;border-top:1px solid rgba(255,255,255,.08)}
+.recap li:first-child{border-top:0}
+.recap li::before{content:'✓';position:absolute;left:0;top:9px;width:20px;height:20px;border-radius:50%;background:var(--saffron);color:var(--ink);font-family:var(--display);font-size:12px;font-weight:800;display:grid;place-items:center}
+.recap strong{color:#fff}
+
+/* Next */
+.next{margin-top:28px;background:var(--lagoon-50);border-radius:18px;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.next small{font-family:var(--display);font-size:14px;color:var(--lagoon-700);font-weight:600}
+.next h3{font-size:20px;margin:2px 0 4px}
+.next p{font-size:15.5px;color:var(--ink-2);margin:0}
+.btn{flex-shrink:0;font-family:var(--display);font-weight:700;font-size:15.5px;background:var(--lagoon);color:#fff;text-decoration:none;padding:12px 20px;border-radius:12px}
+.btn:hover{background:var(--lagoon-700)}
+
+footer{border-top:1px solid var(--line);background:var(--surface);text-align:center;padding:30px 24px;font-family:var(--display);font-size:14.5px;color:var(--ink-3)}
+footer b{color:var(--ink);font-weight:700}
+
+/* ── Responsive ── */
+@media (max-width:1080px){
+  .page{grid-template-columns:minmax(0,700px)}
+  .rail{display:none}
+}
+@media (max-width:900px){
+  .hero-in{grid-template-columns:1fr;padding:48px 20px 44px;gap:32px}
+  .er{justify-self:start}
+}
+@media (max-width:640px){
+  body{font-size:17px}
+  .page{padding:40px 18px 72px}
+  .where .day{display:none}
+  .brand{font-size:15px}
+  .brand span{display:none}
+  section h2{font-size:26px}
+  .steps{grid-template-columns:1fr;gap:18px}
+  .steps::before{top:14px;bottom:14px;left:13px;right:auto;width:2px;height:auto}
+  .step{display:grid;grid-template-columns:28px 1fr;column-gap:14px}
+  .step b{margin-top:2px}
+  .step > *:not(.dot){grid-column:2}
+  .def{grid-template-columns:1fr;gap:4px}
+  .acid{grid-template-columns:1fr 1fr}
+  .reasons,.pair{grid-template-columns:1fr}
+  .qa .body{padding-left:0}
+  .next{flex-direction:column;align-items:flex-start}
+  .track,.deeper,.try{padding:20px}
+  .iv-head,.iv-group{padding-left:18px;padding-right:18px}
+}
+
+/* ── Code panels ── */
+.code{background:#16213A;border-radius:14px;margin:22px 0;overflow:hidden}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 10px 7px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--display);font-size:13px;color:#9AA6C4}
+.copy{font-family:var(--display);font-size:13px;font-weight:600;color:#CFE9E4;background:rgba(255,255,255,.08);border:0;border-radius:7px;padding:5px 11px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.code pre{margin:0;padding:16px 18px 18px;overflow-x:auto}
+.code code{background:none;color:#E6EAF3;font-size:14.5px;line-height:1.7;padding:0;border-radius:0;white-space:pre;font-family:var(--mono)}
+.code .k{color:#5EE0CB}.code .t{color:#B7B3FF}.code .s{color:#FFC94D}.code .n{color:#FF9AA0}.code .c{color:#8A96B8;font-style:italic}
+.code.out{background:var(--surface);border:1px solid var(--line)}
+.code.out .code-bar{color:var(--ink-3);border-bottom-color:var(--line)}
+.code.out code{color:var(--ink)}
+
+/* ── Prose tables ── */
+.dbt.prose table{font-family:var(--text);font-size:15.5px}
+.dbt.prose th{font-family:var(--display);font-size:13.5px}
+.dbt.prose td{white-space:normal;line-height:1.55}
+.dbt.prose td code{font-size:.85em}
+
+/* ── Diagrams ── */
+.diagram{overflow-x:auto;margin:24px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.diagram svg{display:block;min-width:620px;width:100%;height:auto}
+.diagram .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--display);font-size:13.5px;color:var(--ink-2);padding:10px 4px 0;min-width:620px}
+.diagram .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ── Family rows ── */
+.fam{display:grid;grid-template-columns:96px minmax(0,1fr);gap:22px;padding:22px 0;border-top:1px solid var(--line)}
+.fam:last-of-type{border-bottom:1px solid var(--line)}
+.fam .abbr{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:-.02em}
+.fam .abbr small{display:block;font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:0;margin-top:8px}
+.fam h3{font-size:19px;margin-bottom:4px}
+.fam p{font-size:16.5px;margin-bottom:10px}
+.fam .cmds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.fam .cmds code{font-size:13.5px}
+.fam .code{margin:12px 0 0}
+.fam > div{min-width:0}
+.fam.c1 .abbr{color:var(--lagoon)}.fam.c2 .abbr{color:var(--indigo)}.fam.c3 .abbr{color:var(--saffron-800)}.fam.c4 .abbr{color:var(--coral-700)}.fam.c5 .abbr{color:var(--ink-2)}
+
+/* ── Schema diagrams ── */
+.schema .tname{font-family:var(--display);font-weight:700;font-size:15px;fill:#fff}
+.schema .col{font-family:var(--mono);font-size:13px;fill:var(--ink)}
+.schema .pk{fill:var(--saffron-800);font-weight:600}
+.schema .fk{fill:var(--indigo);font-weight:600}
+.schema .dim{fill:var(--ink-3)}
+.schema .ln{fill:none;stroke:var(--indigo);stroke-width:2.2;stroke-linecap:round}
+
+/* ── Hero SQL card ── */
+.sqlcard{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 22px 10px;width:100%;max-width:520px;justify-self:end}
+.sqlcard .hd{font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink-2);margin-bottom:12px}
+.sqlline{font-family:var(--mono);font-size:16px;line-height:2.2;color:var(--ink)}
+.sqlline span{padding:4px 7px;border-radius:7px;white-space:nowrap}
+.sqlline .p1{background:var(--lagoon-100)}.sqlline .p2{background:var(--indigo-100)}.sqlline .p3{background:var(--saffron-100)}
+.reads{list-style:none;margin-top:14px}
+.reads li{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.reads li code{justify-self:start;white-space:nowrap}
+.reads li:nth-child(1) code{background:var(--lagoon-100);color:var(--lagoon-700)}
+.reads li:nth-child(2) code{background:var(--indigo-100);color:var(--indigo)}
+.reads li:nth-child(3) code{background:var(--saffron-100);color:var(--saffron-800)}
+.reads li:nth-child(4) code,.reads li:nth-child(5) code{background:var(--line-2);color:var(--ink-2)}
+.sqlcard .written{font-family:var(--mono);font-size:14.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.6}
+@media (prefers-reduced-motion:no-preference){
+  .sqlline span,.reads li{opacity:0;animation:fade .45s ease-out forwards}
+  .sqlline .p1,.reads li:nth-child(1){animation-delay:.3s}
+  .sqlline .p2,.reads li:nth-child(2){animation-delay:.75s}
+  .sqlline .p3,.reads li:nth-child(3){animation-delay:1.2s}
+  .reads li:nth-child(4){animation-delay:1.65s}
+  .reads li:nth-child(5){animation-delay:2.1s}
+}
+@media (max-width:900px){.sqlcard{justify-self:start}}
+/* ── Rail: room for two-digit section numbers ── */
+.rail a .n{min-width:16px;flex-shrink:0}
+
+/* ── Error panels ── */
+.code.err{background:var(--coral-50);border:1px solid #F4C6CA}
+.code.err .code-bar{color:var(--coral-700);border-bottom-color:#F4C6CA}
+.code.err code{color:#7A1E26;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ── Three-step build order ── */
+.steps.three{grid-template-columns:repeat(3,1fr);margin:26px 0}
+.steps.three .step p code{font-size:13px}
+.steps.five{grid-template-columns:repeat(5,1fr);margin:26px 0}
+@media (max-width:640px){.steps.three,.steps.five{grid-template-columns:1fr}}
+@media (max-width:640px){.fam{grid-template-columns:minmax(0,1fr);gap:6px}.reads li{grid-template-columns:1fr;gap:4px}.sqlline{font-size:14.5px}}
+</style><style>section h2{overflow-wrap:anywhere;min-width:0}.page{grid-auto-columns:minmax(0,1fr)}.code.out code{white-space:pre}.sqlline .p1,.sqlline .p2,.sqlline .p3{display:inline-block;margin-right:4px}
+article h4{font-family:var(--display);margin:22px 0 8px}article h3{margin:30px 0 12px}article ul,article ol:not(.steps){padding-left:24px;margin-bottom:18px}article li{margin-bottom:5px}
+.note>ul:last-child{margin-bottom:0}article pre{max-width:100%}.reads li{grid-template-columns:190px 1fr}@media (max-width:640px){.reads li{grid-template-columns:1fr}}</style></head>
+<body>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="#top">Python Programming <span>for Analysts</span></a><div class="where"><span class="day">Day 8 of 20</span><span class="part-pill">Functions and objects</span></div></div><div id="progress"></div></header>
+<div class="hero" id="top"><div class="hero-in"><div><h1>Object oriented programming</h1><p class="hero-sub">Classes, objects, encapsulation, inheritance, polymorphism and abstraction.</p><div class="facts"><span class="fact">45 minute read</span><span class="fact hl">Includes interview practice</span></div></div><div class="sqlcard"><div class="hd">Creating an object</div><div class="sqlline"><span class="p1">acc</span><span class="p2">= Account(</span><span class="p3">'Asha', 5000)</span></div><ul class="reads"><li><code>acc</code><span>A variable holding the new object</span></li><li><code>= Account(</code><span>The class: the blueprint</span></li><li><code>'Asha', 5000)</code><span>Data passed to __init__</span></li></ul><p class="written" style="margin:8px 0 12px">acc = Account('Asha', 5000)</p></div></div></div>
+<div class="page"><nav aria-label="In this lesson" class="rail"><h2>In this lesson</h2><ol><li><a href="#s1"><span class="n">1</span>What is OOP?</a></li><li><a href="#s2"><span class="n">2</span>Classes and objects</a></li><li><a href="#s3"><span class="n">3</span>Class vs instance variables</a></li><li><a href="#s4"><span class="n">4</span>Methods</a></li><li><a href="#s5"><span class="n">5</span>Encapsulation</a></li><li><a href="#s6"><span class="n">6</span>Inheritance</a></li><li><a href="#s7"><span class="n">7</span>Polymorphism</a></li><li><a href="#s8"><span class="n">8</span>Abstraction</a></li><li><a href="#s9"><span class="n">9</span>Chapter summary</a></li><li class="gap"></li><li><a href="#try"><span class="n"></span>Try this</a></li><li><a href="#interview"><span class="n"></span>Interview corner</a></li><li><a href="#recap"><span class="n"></span>Quick recap</a></li></ol></nav>
+<article><p class="lede">So far data and functions lived apart. A class bundles them, so each object carries its own data and knows what it can do.</p>
+<section id="s1"><h2><span class="n">1</span>What is OOP?</h2>
+<p>Object-Oriented Programming (OOP) is a way of writing programs that models the real world using <strong>objects</strong>.</p>
+<p>Before OOP, code was written <strong>procedurally</strong> like one long list of instructions, with data passed from function to function. As programs grew larger, this became very hard to maintain. OOP lets us groups related data and functions together into a single unit called an <strong>object</strong>. This makes code easier to read, reuse, and extend.</p>
+<h3>Procedural vs OOP : Side by Side</h3>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Procedural way</span>
+<span class="k">def</span> <span class="t">deposit_money</span>(account_name, balance, amount):
+    balance += amount
+    <span class="k">return</span> balance
+
+<span class="c"># OOP way: the action belongs to the object</span>
+account.deposit(<span class="n">500</span>)</code></pre></div>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Procedural</th>
+<th>Object-Oriented</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Focus</td>
+<td>Functions</td>
+<td>Objects and interactions</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>Passed freely between functions</td>
+<td>Bundled inside the object</td>
+</tr>
+<tr>
+<td>Code reuse</td>
+<td>Copy-paste</td>
+<td>Inheritance</td>
+</tr>
+<tr>
+<td>Real-world modeling</td>
+<td>Awkward</td>
+<td>Natural</td>
+</tr>
+</tbody>
+</table></div></div>
+<h3>The 4 Pillars of OOP</h3>
+<ol>
+<li><strong>Encapsulation</strong> : Bundle data and methods together; protect internal details</li>
+<li><strong>Inheritance</strong> : Build new classes by extending existing ones</li>
+<li><strong>Polymorphism</strong> : Same method name, different behavior depending on the object</li>
+<li><strong>Abstraction</strong> : Expose only what's necessary; hide the complexity</li>
+</ol>
+<h3>How Big Tech Uses OOP</h3>
+<ul>
+<li><strong>Google</strong> : Every search query, Gmail message, and YouTube video is an object with attributes and methods</li>
+<li><strong>Amazon</strong> : Each product, order, and shipment is an object interacting with others</li>
+<li><strong>Uber</strong> : A <code>Ride</code> object ties together a <code>Driver</code>, a <code>Rider</code>, a <code>Car</code>, and a <code>Route</code></li>
+<li><strong>Netflix</strong> : A base class powers <code>Movie</code>, <code>Series</code>, and <code>Documentary</code> objects that all stream the same way</li>
+</ul>
+<p>We will use a <strong>banking application</strong> as our main example throughout this notebook.</p>
+</section>
+<section id="s2"><h2><span class="n">2</span>Classes and objects</h2>
+<p>A <strong>class</strong> is a blueprint which defines what an entity looks like and what it can do.
+An <strong>object</strong> is a specific instance created from that blueprint.</p>
+<p><strong>Analogy:</strong></p>
+<ul>
+<li>The <strong>blueprint of a house</strong> = a class → describes rooms, doors, windows</li>
+<li><strong>Your actual house</strong> = an object → built from the blueprint, with its own address and color</li>
+</ul>
+<p>From one blueprint, you can build many houses. From one class, you can create many objects.</p>
+<p><strong>Key points:</strong></p>
+<ol>
+<li>The class defines the <strong>structure</strong> (what data it holds) and <strong>behavior</strong> (what it can do)</li>
+<li>Each object has its <strong>own copy</strong> of the data with its own values</li>
+<li>All objects of the same class share the <strong>same methods</strong></li>
+<li>No memory is used when you define a class instead memory is only used when objects are created</li>
+</ol>
+<h4><strong>init</strong> : The Constructor</h4>
+<p><code>__init__</code> is a special method that Python calls <strong>automatically</strong> when you create an object.
+It sets up the object's initial data (attributes).</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>acc1 = Account(<span class="s">'</span><span class="s">Rishabh</span><span class="s">'</span>, <span class="n">101</span>, <span class="n">25000</span>)
+<span class="c"># Python automatically calls Account.__init__(acc1, 'Rishabh', 101, 25000)</span></code></pre></div>
+<h4>self : The Object Itself</h4>
+<p><code>self</code> is how a method(method is a function within a class) refers to <strong>the specific object it is being called on</strong>.</p>
+<p>When you write <code>acc1.deposit(500)</code>, Python internally translates this to:
+<code>Account.deposit(acc1, 500)</code> : it passes the object as the first argument automatically.</p>
+<p>Every method inside a class must have <code>self</code> as its <strong>first parameter</strong>.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Account</span>:
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, accountnumber, balance):  <span class="c"># constructor</span>
+        <span class="t">self</span>.name = name           <span class="c"># attribute: belongs to this specific object</span>
+        <span class="t">self</span>.acc_no = accountnumber
+        <span class="t">self</span>.bal = balance
+
+<span class="c"># Creating three different objects from the same class</span>
+acc1 = Account(<span class="s">'</span><span class="s">Rishabh</span><span class="s">'</span>, <span class="n">101</span>, <span class="n">25000</span>)
+acc2 = Account(<span class="s">'</span><span class="s">Priya</span><span class="s">'</span>, <span class="n">102</span>, <span class="n">67548</span>)
+acc3 = Account(<span class="s">'</span><span class="s">Roshan</span><span class="s">'</span>, <span class="n">103</span>, <span class="n">76000</span>)
+
+<span class="t">print</span>(acc1.bal, acc1.name, acc1.acc_no)
+<span class="t">print</span>(acc2.bal, acc2.name, acc2.acc_no)
+<span class="t">print</span>(acc3.bal, acc3.name, acc3.acc_no)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>25000 Rishabh 101
+67548 Priya 102
+76000 Roshan 103</code></pre></div>
+<h3>Another Example: A Student Class</h3>
+<p>Classes can represent <strong>any</strong> real-world entity, not just bank accounts.
+Here is a <code>Student</code> class to reinforce that a class is just a blueprint:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Student</span>:
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, roll_number, marks):
+        <span class="t">self</span>.name = name
+        <span class="t">self</span>.roll_no = roll_number
+        <span class="t">self</span>.marks = marks     <span class="c"># marks out of 100</span>
+
+    <span class="k">def</span> <span class="t">is_passing</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="t">self</span>.marks &gt;= <span class="n">50</span>
+
+    <span class="k">def</span> <span class="t">get_grade</span>(<span class="t">self</span>):
+        <span class="k">if</span> <span class="t">self</span>.marks &gt;= <span class="n">90</span>:
+            <span class="k">return</span> <span class="s">'</span><span class="s">A+</span><span class="s">'</span>
+        <span class="k">elif</span> <span class="t">self</span>.marks &gt;= <span class="n">75</span>:
+            <span class="k">return</span> <span class="s">'</span><span class="s">A</span><span class="s">'</span>
+        <span class="k">elif</span> <span class="t">self</span>.marks &gt;= <span class="n">60</span>:
+            <span class="k">return</span> <span class="s">'</span><span class="s">B</span><span class="s">'</span>
+        <span class="k">elif</span> <span class="t">self</span>.marks &gt;= <span class="n">50</span>:
+            <span class="k">return</span> <span class="s">'</span><span class="s">C</span><span class="s">'</span>
+        <span class="k">else</span>:
+            <span class="k">return</span> <span class="s">'</span><span class="s">F</span><span class="s">'</span></code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Three different students, three different objects</span>
+s1 = Student(<span class="s">'</span><span class="s">Alice</span><span class="s">'</span>, <span class="n">1</span>, <span class="n">92</span>)
+s2 = Student(<span class="s">'</span><span class="s">Bob</span><span class="s">'</span>, <span class="n">2</span>, <span class="n">47</span>)
+s3 = Student(<span class="s">'</span><span class="s">Carol</span><span class="s">'</span>, <span class="n">3</span>, <span class="n">68</span>)
+
+<span class="t">print</span>(s1.name, <span class="s">'</span><span class="s">| Grade:</span><span class="s">'</span>, s1.get_grade(), <span class="s">'</span><span class="s">| Passing:</span><span class="s">'</span>, s1.is_passing())
+<span class="t">print</span>(s2.name, <span class="s">'</span><span class="s">| Grade:</span><span class="s">'</span>, s2.get_grade(), <span class="s">'</span><span class="s">| Passing:</span><span class="s">'</span>, s2.is_passing())
+<span class="t">print</span>(s3.name, <span class="s">'</span><span class="s">| Grade:</span><span class="s">'</span>, s3.get_grade(), <span class="s">'</span><span class="s">| Passing:</span><span class="s">'</span>, s3.is_passing())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Alice | Grade: A+ | Passing: True
+Bob | Grade: F | Passing: False
+Carol | Grade: B | Passing: True</code></pre></div>
+<h4><strong>str</strong> : Controlling What print() Shows</h4>
+<ul>
+<li>
+<p>When you <code>print(acc1)</code> without defining <code>__str__</code>, Python shows something like:
+<code>&lt;__main__.Account object at 0x0000013183...&gt;</code>  which is not very helpful.</p>
+</li>
+<li>
+<p><code>__str__</code> is a <strong>special Python method</strong> (called a dunder method because of the double underscores).
+It lets you control what appears when you print an object.</p>
+</li>
+<li>
+<p>Python calls <code>__str__</code> automatically when you use <code>print()</code> or <code>str()</code> on your object.
+You never call <code>obj.__str__()</code> directly instead just use <code>print(obj)</code>.</p>
+</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Account</span>:
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, accountnumber, balance):
+        <span class="t">self</span>.name = name
+        <span class="t">self</span>.acc_no = accountnumber
+        <span class="t">self</span>.bal = balance
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="c"># This runs automatically when you do print(acc1)</span>
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Account #</span><span class="s">{</span><span class="t">self</span>.acc_no<span class="s">}</span><span class="s"> belongs to </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s"> | Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span></code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>acc1 = Account(<span class="s">'</span><span class="s">Rishabh</span><span class="s">'</span>, <span class="n">101</span>, <span class="n">25000</span>)
+acc2 = Account(<span class="s">'</span><span class="s">Priya</span><span class="s">'</span>, <span class="n">102</span>, <span class="n">67548</span>)
+acc3 = Account(<span class="s">'</span><span class="s">Roshan</span><span class="s">'</span>, <span class="n">103</span>, <span class="n">76000</span>)
+
+<span class="c"># Now print() shows something meaningful</span>
+<span class="t">print</span>(acc1)
+<span class="t">print</span>(acc2)
+<span class="t">print</span>(acc3)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Account #101 belongs to Rishabh | Balance: $25000
+Account #102 belongs to Priya | Balance: $67548
+Account #103 belongs to Roshan | Balance: $76000</code></pre></div>
+<h3>Big Tech Example: Amazon's Product Class</h3>
+<p>Amazon has over 350 million products in their catalog. Every single product is an object.
+The <code>Product</code> class defines the shared structure like ASIN, title, price, rating, while each object holds the unique data for one product.</p>
+<p>An <strong>ASIN</strong> (Amazon Standard Identification Number) is the unique ID Amazon gives every product.
+The <code>add_review</code> method shows how Amazon recalculates the average rating each time a new review comes in.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Product</span>:
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, asin, title, price, seller, rating=<span class="n">0.0</span>, review_count=<span class="n">0</span>):
+        <span class="t">self</span>.asin = asin           <span class="c"># unique product ID (like B09G9HDGY2)</span>
+        <span class="t">self</span>.title = title
+        <span class="t">self</span>.price = price
+        <span class="t">self</span>.seller = seller
+        <span class="t">self</span>.rating = rating
+        <span class="t">self</span>.review_count = review_count
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">[</span><span class="s">{</span><span class="t">self</span>.asin<span class="s">}</span><span class="s">] </span><span class="s">{</span><span class="t">self</span>.title<span class="s">}</span><span class="s"> | $</span><span class="s">{</span><span class="t">self</span>.price<span class="s">}</span><span class="s"> | </span><span class="s">{</span><span class="t">self</span>.rating<span class="s">}</span><span class="s">/5 (</span><span class="s">{</span><span class="t">self</span>.review_count<span class="s">}</span><span class="s"> reviews)</span><span class="s">'</span>
+
+    <span class="k">def</span> <span class="t">apply_discount</span>(<span class="t">self</span>, percent):
+        <span class="c"># Used during Prime Day, Black Friday etc.</span>
+        <span class="t">self</span>.price = <span class="t">round</span>(<span class="t">self</span>.price * (<span class="n">1</span> - percent / <span class="n">100</span>), <span class="n">2</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Discount applied! on </span><span class="s">{</span><span class="t">self</span>.title<span class="s">}</span><span class="s"> and now the New price: $</span><span class="s">{</span><span class="t">self</span>.price<span class="s">}</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">add_review</span>(<span class="t">self</span>, new_rating):
+        <span class="c"># Recalculate running average when a new review comes in</span>
+        total_combined_rating = <span class="t">self</span>.rating * <span class="t">self</span>.review_count + new_rating
+        <span class="t">self</span>.review_count += <span class="n">1</span>
+        <span class="t">self</span>.rating = <span class="t">round</span>(total_combined_rating / <span class="t">self</span>.review_count, <span class="n">1</span>)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Two different product objects</span>
+laptop = Product(<span class="s">'</span><span class="s">B09G9HDGY2</span><span class="s">'</span>, <span class="s">'</span><span class="s">Apple MacBook Pro 14-inch</span><span class="s">'</span>, <span class="n">1999.99</span>, <span class="s">'</span><span class="s">Apple Inc.</span><span class="s">'</span>, <span class="n">4.8</span>, <span class="n">2341</span>)
+headphones = Product(<span class="s">'</span><span class="s">B07Q9MJKBV</span><span class="s">'</span>, <span class="s">'</span><span class="s">Sony WH-1000XM4 Headphones</span><span class="s">'</span>, <span class="n">279.99</span>, <span class="s">'</span><span class="s">Sony</span><span class="s">'</span>, <span class="n">4.7</span>, <span class="n">18923</span>)
+
+<span class="t">print</span>(laptop)
+<span class="t">print</span>(headphones)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[B09G9HDGY2] Apple MacBook Pro 14-inch | $1999.99 | 4.8/5 (2341 reviews)
+[B07Q9MJKBV] Sony WH-1000XM4 Headphones | $279.99 | 4.7/5 (18923 reviews)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>laptop.apply_discount(<span class="n">15</span>)     <span class="c"># Prime Day 15% off</span>
+
+headphones.add_review(<span class="n">5</span>)      <span class="c"># new 5-star review</span>
+<span class="t">print</span>(headphones)             <span class="c"># rating should update</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Discount applied! on Apple MacBook Pro 14-inch and now the New price: $1699.99
+[B07Q9MJKBV] Sony WH-1000XM4 Headphones | $279.99 | 4.7/5 (18924 reviews)</code></pre></div>
+
+<p>Let me explain to you the logic behind the add_review() method used above:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">def</span> <span class="t">add_review</span>(<span class="t">self</span>, new_rating):
+    total_score = <span class="t">self</span>.rating * <span class="t">self</span>.review_count + new_rating
+    <span class="t">self</span>.review_count += <span class="n">1</span>
+    <span class="t">self</span>.rating = <span class="t">round</span>(total_score / <span class="t">self</span>.review_count, <span class="n">1</span>)</code></pre></div>
+<h4>The Problem It Solves</h4>
+<p>Amazon stores <strong>only two values</strong> per product, <code>self.rating</code> (current average) and <code>self.review_count</code> (total number of reviews). When a <strong>new review comes in</strong>, the average must be <strong>recalculated</strong> without having access to every individual rating ever given.</p>
+<p><strong>But to recalculate the average you don't have to access all the old rating because it will result in slow processing and take up extra memory, if we are accessing all the rating everytime. So instead we can use a mathematical trick explained below</strong></p>
+<h4>The Mathematical Trick</h4>
+<div class="note">
+<p>If you know the <strong>current average</strong> and the <strong>total number of reviews</strong>, you can reverse-engineer the <strong>total rating</strong> at any point.</p>
+</div>
+<div class="note">
+<div class="code"><div class="code-bar"><span>Example</span><button class="copy" type="button">Copy</button></div><pre><code>                    total_rating = average × count</code></pre></div>
+</div>
+<p>For Sony headphones:</p>
+<ul>
+<li><code>self.rating = 4.7</code></li>
+<li><code>self.review_count = 18923</code></li>
+<li>So total rating ever given combined would be = <code>4.7 × 18923 = 88938.1</code></li>
+</ul>
+<h4>Line 1: total_combined_rating = self.rating * self.review_count + new_rating</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>total_combined_rating = <span class="n">4.7</span> * <span class="n">18923</span> + <span class="n">5</span>
+            = <span class="n">88938.1</span> + <span class="n">5</span>
+            = <span class="n">88943.1</span></code></pre></div>
+<ul>
+<li><code>self.rating * self.review_count</code> → <strong>reverse-engineers</strong> the sum of all past ratings from the current average</li>
+<li><code>+ new_rating</code> → <strong>adds the new rating (5 stars)</strong> on top of that historical total</li>
+<li>Now <code>total_combined_rating</code> represents the <strong>grand total of all ratings ever given including the new one</strong></li>
+</ul>
+<h4>Line 2: self.review_count += 1</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">self</span>.review_count = <span class="n">18923</span> + <span class="n">1</span> = <span class="n">18924</span></code></pre></div>
+<ul>
+<li>Increments the count by 1 to account for the newly added review</li>
+</ul>
+<h4>Line 3: self.rating = round(total_combined_rating / self.review_count, 1)</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">self</span>.rating = <span class="t">round</span>(<span class="n">88943.1</span> / <span class="n">18924</span>, <span class="n">1</span>)
+            = <span class="t">round</span>(<span class="n">4.7002</span>..., <span class="n">1</span>)
+            = <span class="n">4.7</span></code></pre></div>
+<ul>
+<li>Divides the new total score by the new review count to get the <strong>updated average</strong></li>
+<li><code>round(..., 1)</code> → rounds to <strong>1 decimal place</strong>, just like how Amazon displays ratings (<code>4.7</code>, <code>4.8</code>, etc.)</li>
+<li>The result is stored back into <code>self.rating</code>, <strong>overwriting the old average</strong></li>
+</ul>
+
+</section>
+<section id="s3"><h2><span class="n">3</span>Class vs instance variables</h2>
+<p>There are two kinds of attributes (data) in a class:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Defined where</th>
+<th>Shared?</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Instance Variable</strong></td>
+<td>Inside <code>__init__</code> with <code>self.</code></td>
+<td>No, unique per object</td>
+<td>customer name, balance</td>
+</tr>
+<tr>
+<td><strong>Class Variable</strong></td>
+<td>At class level, outside <code>__init__</code></td>
+<td>Yes, same for ALL objects</td>
+<td>bank name, IFSC code, counter</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>Memory tip:</strong></p>
+<ul>
+<li>Class variables = a <strong>shared whiteboard</strong> in an office. Everyone (all objects) sees the same thing.</li>
+<li>Instance variables = each person's <strong>private notebook</strong>. Different for everyone.</li>
+</ul>
+<p>Changing a class variable affects <strong>every object</strong> of that class at once.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Account</span>:
+    counter = <span class="n">1</span>              <span class="c"># class variable: shared by all Account objects</span>
+    bank_name = <span class="s">'</span><span class="s">PyBank</span><span class="s">'</span>    <span class="c"># class variable: same for all accounts</span>
+    ifsc_code = <span class="s">'</span><span class="s">PYBN0001234</span><span class="s">'</span>  <span class="c"># class variable: same branch for all</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, balance=<span class="n">0</span>):
+        <span class="t">self</span>.name = name              <span class="c"># instance variable: unique per object</span>
+        <span class="t">self</span>.acc_no = Account.counter <span class="c"># use class variable to assign account number</span>
+        Account.counter += <span class="n">1</span>          <span class="c"># increment the shared counter</span>
+        <span class="t">self</span>.bal = balance            <span class="c"># instance variable: unique per object</span>
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">[</span><span class="s">{</span>Account.bank_name<span class="s">}</span><span class="s">] Account #</span><span class="s">{</span><span class="t">self</span>.acc_no<span class="s">}</span><span class="s"> | </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s"> | $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span></code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>acc1 = Account(<span class="s">'</span><span class="s">Rishabh</span><span class="s">'</span>, <span class="n">25000</span>)
+acc2 = Account(<span class="s">'</span><span class="s">Priya</span><span class="s">'</span>, <span class="n">67548</span>)
+acc3 = Account(<span class="s">'</span><span class="s">Roshan</span><span class="s">'</span>, <span class="n">76000</span>)
+
+<span class="t">print</span>(acc1)
+<span class="t">print</span>(acc2)
+<span class="t">print</span>(acc3)
+<span class="t">print</span>()
+
+<span class="t">print</span>(<span class="s">'</span><span class="s">Total accounts created so far:</span><span class="s">'</span>, Account.counter - <span class="n">1</span>)
+<span class="t">print</span>(<span class="s">'</span><span class="s">Bank IFSC Code:</span><span class="s">'</span>, Account.ifsc_code)  <span class="c"># same for all</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[PyBank] Account #1 | Rishabh | $25000
+[PyBank] Account #2 | Priya | $67548
+[PyBank] Account #3 | Roshan | $76000
+
+Total accounts created so far: 3
+Bank IFSC Code: PYBN0001234</code></pre></div>
+<h3>Big Tech Example: Uber's Ride Counter and Surge Pricing</h3>
+<p>Uber processes over 25 million rides every day. Two types of data live at different levels:</p>
+<ul>
+<li><strong>Class variables:</strong> <code>total_rides</code> (global count) and <code>surge_multiplier</code> (applies to all rides during peak hours)</li>
+<li><strong>Instance variables:</strong> rider name, driver name, destination, base fare which will be unique per ride</li>
+</ul>
+<p>When Uber activates surge pricing on a Friday night, they change <code>surge_multiplier</code> once and it immediately affects every new ride object created after that point.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Ride</span>:
+    total_rides = <span class="n">0</span>        <span class="c"># class variable: tracks all rides ever created</span>
+    surge_multiplier = <span class="n">1.0</span> <span class="c"># class variable: changed globally during peak hours</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, rider, driver, pickup, destination, base_fare):
+        <span class="t">self</span>.rider = rider            <span class="c"># instance variable</span>
+        <span class="t">self</span>.driver = driver          <span class="c"># instance variable</span>
+        <span class="t">self</span>.pickup = pickup          <span class="c"># instance variable</span>
+        <span class="t">self</span>.destination = destination
+        <span class="t">self</span>.base_fare = base_fare
+        Ride.total_rides += <span class="n">1</span>
+        <span class="t">self</span>.ride_id = Ride.total_rides
+
+    <span class="k">def</span> <span class="t">get_final_fare</span>(<span class="t">self</span>):
+        <span class="c"># Multiply the base fare by the current surge multiplier</span>
+        <span class="k">return</span> <span class="t">round</span>(<span class="t">self</span>.base_fare * Ride.surge_multiplier, <span class="n">2</span>)
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="k">return</span> (<span class="s">f</span><span class="s">'</span><span class="s">Ride #</span><span class="s">{</span><span class="t">self</span>.ride_id<span class="s">}</span><span class="s">: </span><span class="s">{</span><span class="t">self</span>.rider<span class="s">}</span><span class="s"> to </span><span class="s">{</span><span class="t">self</span>.destination<span class="s">}</span><span class="s"> </span><span class="s">'</span>
+                <span class="s">f</span><span class="s">'</span><span class="s">with </span><span class="s">{</span><span class="t">self</span>.driver<span class="s">}</span><span class="s"> | Fare: $</span><span class="s">{</span><span class="t">self</span>.get_final_fare()<span class="s">}</span><span class="s">'</span>)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Normal pricing</span>
+ride1 = Ride(<span class="s">'</span><span class="s">Alice</span><span class="s">'</span>, <span class="s">'</span><span class="s">Carlos</span><span class="s">'</span>, <span class="s">'</span><span class="s">Marina District</span><span class="s">'</span>, <span class="s">'</span><span class="s">SFO Airport</span><span class="s">'</span>, <span class="n">45.00</span>)
+ride2 = Ride(<span class="s">'</span><span class="s">Bob</span><span class="s">'</span>, <span class="s">'</span><span class="s">Priya</span><span class="s">'</span>, <span class="s">'</span><span class="s">Downtown</span><span class="s">'</span>, <span class="s">'</span><span class="s">Oakland</span><span class="s">'</span>, <span class="n">22.50</span>)
+<span class="t">print</span>(ride1)
+<span class="t">print</span>(ride2)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Ride #1: Alice to SFO Airport with Carlos | Fare: $45.0
+Ride #2: Bob to Oakland with Priya | Fare: $22.5</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Surge pricing kicks in (say, Friday night) and just one change affects all future rides</span>
+Ride.surge_multiplier = <span class="n">2.3</span> <span class="c">#updating the class variable</span>
+<span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">\n</span><span class="s">Surge pricing activated: x</span><span class="s">{</span>Ride.surge_multiplier<span class="s">}</span><span class="s">'</span>)
+
+ride3 = Ride(<span class="s">'</span><span class="s">Carol</span><span class="s">'</span>, <span class="s">'</span><span class="s">Sam</span><span class="s">'</span>, <span class="s">'</span><span class="s">Tenderloin</span><span class="s">'</span>, <span class="s">'</span><span class="s">Caltrain</span><span class="s">'</span>, <span class="n">15.00</span>)
+<span class="t">print</span>(ride3)
+
+<span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Total rides so far: </span><span class="s">{</span>Ride.total_rides<span class="s">}</span><span class="s">'</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>
+Surge pricing activated: x2.3
+Ride #3: Carol to Caltrain with Sam | Fare: $34.5
+Total rides so far: 3</code></pre></div>
+</section>
+<section id="s4"><h2><span class="n">4</span>Methods</h2>
+<p>Methods are just <strong>functions defined inside a class</strong>. They always receive <code>self</code> as the first argument so they can access and modify the object's data.</p>
+<p>Methods let objects <strong>do things</strong>: deposit money, send a message, play a song.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Account</span>:
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, accountnumber, balance):
+        <span class="t">self</span>.name = name
+        <span class="t">self</span>.acc_no = accountnumber
+        <span class="t">self</span>.bal = balance
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Account #</span><span class="s">{</span><span class="t">self</span>.acc_no<span class="s">}</span><span class="s"> belongs to </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s"> &amp; the account Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>
+
+    <span class="k">def</span> <span class="t">deposit</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> amount &gt; <span class="n">0</span>:
+            <span class="t">self</span>.bal += amount
+            <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Deposited $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> to </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s">'</span><span class="s">s account. New balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">"</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Deposit amount must be positive.</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> amount &lt;= <span class="n">0</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Withdraw amount must be positive.</span><span class="s">'</span>)
+        <span class="k">elif</span> amount &gt; <span class="t">self</span>.bal:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Insufficient funds!</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">self</span>.bal -= amount
+            <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Withdrew $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> from </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s">'</span><span class="s">s account. New balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">"</span>)
+
+    <span class="k">def</span> <span class="t">transfer</span>(<span class="t">self</span>, amount, other_account):
+        <span class="c"># Transfer from self to other_account</span>
+        <span class="k">if</span> amount &lt;= <span class="n">0</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Transfer amount must be positive.</span><span class="s">'</span>)
+        <span class="k">elif</span> amount &gt; <span class="t">self</span>.bal:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Insufficient funds to transfer!</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Transferring $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> from </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s"> to </span><span class="s">{</span>other_account.name<span class="s">}</span><span class="s">...</span><span class="s">'</span>)
+            <span class="t">self</span>.withdraw(amount)
+            other_account.deposit(amount)
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Transfer complete.</span><span class="s">'</span>)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>acc1 = Account(<span class="s">'</span><span class="s">Rishabh</span><span class="s">'</span>, <span class="n">101</span>, <span class="n">25000</span>)
+acc2 = Account(<span class="s">'</span><span class="s">Priya</span><span class="s">'</span>, <span class="n">102</span>, <span class="n">67548</span>)
+
+<span class="t">print</span>(acc1)
+<span class="t">print</span>(acc2)
+acc1.deposit(<span class="n">10000</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Account #101 belongs to Rishabh &amp; the account Balance: $25000
+Account #102 belongs to Priya &amp; the account Balance: $67548
+Deposited $10000 to Rishabh's account. New balance: $35000</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>acc1.transfer(<span class="n">20000</span>, acc2)
+<span class="t">print</span>()
+<span class="t">print</span>(acc1)
+<span class="t">print</span>(acc2)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Transferring $20000 from Rishabh to Priya...
+Withdrew $20000 from Rishabh's account. New balance: $15000
+Deposited $20000 to Priya's account. New balance: $87548
+Transfer complete.
+
+Account #101 belongs to Rishabh &amp; the account Balance: $15000
+Account #102 belongs to Priya &amp; the account Balance: $87548</code></pre></div>
+</section>
+<section id="s5"><h2><span class="n">5</span>Encapsulation</h2>
+<p>Encapsulation means <strong>bundling data and methods together, and controlling who can access the data</strong>.</p>
+<h4>Why Do We Need It?</h4>
+<p>Without encapsulation, anyone can change an object's data directly and even put invalid values:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Without encapsulation</span>
+<span class="k">class</span> <span class="t">Account</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, balance):
+        <span class="t">self</span>.name = name
+        <span class="t">self</span>.balance = balance  <span class="c"># public attribute which anyone can change it</span>
+
+acc = Account(<span class="s">'</span><span class="s">Alice</span><span class="s">'</span>, <span class="n">5000</span>)
+
+<span class="c"># Anyone can corrupt the data since there is no validation at all</span>
+acc.balance = -<span class="n">99999999</span>   <span class="c"># This should never be allowed</span>
+<span class="t">print</span>(<span class="s">'</span><span class="s">Balance after corruption:</span><span class="s">'</span>, acc.balance)  <span class="c"># -99999999</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Balance after corruption: -99999999</code></pre></div>
+<p>Encapsulation solves this by making attributes <strong>private</strong> and forcing access through controlled methods.</p>
+<h3>Access Levels in Python</h3>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Convention</th>
+<th>Syntax</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Public</td>
+<td><code>self.name</code></td>
+<td>Accessible from anywhere (default)</td>
+</tr>
+<tr>
+<td>Protected</td>
+<td><code>self._name</code></td>
+<td>Single underscore = &quot;please don't touch this&quot; (convention only, not enforced)</td>
+</tr>
+<tr>
+<td>Private</td>
+<td><code>self.__name</code></td>
+<td>Double underscore = name-mangled, harder to access from outside</td>
+</tr>
+</tbody>
+</table></div></div>
+<p><strong>Important note on private attributes:</strong>
+Python does not truly block access instead it uses <strong>name mangling</strong>.
+<code>self.__balance</code> internally becomes <code>self._Account__balance</code>.
+So you <em>can</em> still access it from outside, but you have to go out of your way and put extra intentional effort to do so.</p>
+<h3>Getters and Setters</h3>
+<p>Since private attributes cannot be accessed directly, we provide controlled access through:</p>
+<ul>
+<li><strong>Getter method:</strong> a method that <em>returns/shows</em> the private value and it could be written like (<code>get_balance()</code>)</li>
+<li><strong>Setter method:</strong> a method that <em>sets</em> the private value after validating if the value to be set is valid (<code>set_balance()</code>)</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Account</span>:
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, balance=<span class="n">0</span>):
+        <span class="t">self</span>.name = name
+        <span class="t">self</span>.__balance = balance   <span class="c"># private attribute (double underscore)</span>
+
+    <span class="k">def</span> <span class="t">deposit</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> amount &gt; <span class="n">0</span>:
+            <span class="t">self</span>.__balance += amount
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">$</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> deposited. New balance: $</span><span class="s">{</span><span class="t">self</span>.__balance<span class="s">}</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Deposit amount must be positive.</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> amount &lt;= <span class="n">0</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Withdraw amount must be positive.</span><span class="s">'</span>)
+        <span class="k">elif</span> amount &gt; <span class="t">self</span>.__balance:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Insufficient funds.</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">self</span>.__balance -= amount
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">$</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> withdrawn. New balance: $</span><span class="s">{</span><span class="t">self</span>.__balance<span class="s">}</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">get_balance</span>(<span class="t">self</span>):          <span class="c"># getter to help read the private value</span>
+        <span class="k">return</span> <span class="t">self</span>.__balance
+
+    <span class="k">def</span> <span class="t">set_balance</span>(<span class="t">self</span>, amount):  <span class="c"># setter to help write with validation</span>
+        <span class="k">if</span> <span class="t">isinstance</span>(amount, (<span class="t">int</span>, <span class="t">float</span>)) <span class="k">and</span> amount &gt;= <span class="n">0</span>:
+            <span class="t">self</span>.__balance = amount
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Balance updated to $</span><span class="s">{</span><span class="t">self</span>.__balance<span class="s">}</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Invalid amount. Balance must be a non-negative number.</span><span class="s">'</span>)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>account = Account(<span class="s">'</span><span class="s">John Doe</span><span class="s">'</span>, <span class="n">100</span>)
+account.deposit(<span class="n">50</span>)
+account.withdraw(<span class="n">30</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Current balance: $</span><span class="s">{</span>account.get_balance()<span class="s">}</span><span class="s">'</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>$50 deposited. New balance: $150
+$30 withdrawn. New balance: $120
+Current balance: $120</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Direct access to private attribute will fail</span>
+<span class="t">print</span>(account.__balance)</code></pre></div>
+<div class="code err"><div class="code-bar"><span>Error</span></div><pre><code>AttributeError: 'Account' object has no attribute '__balance'</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Name mangling : Python renames "account.__balance" internally to _Account__balance</span>
+<span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Try to access private variable via name mangling: $</span><span class="s">{</span>account._Account__balance<span class="s">}</span><span class="s">'</span>)
+<span class="t">print</span>()
+
+<span class="c"># Setter with validation</span>
+account.set_balance(<span class="s">'</span><span class="s">abc</span><span class="s">'</span>)     <span class="c"># Invalid because string not allowed</span>
+account.set_balance(-<span class="n">500</span>)      <span class="c"># Invalid since negative not allowed</span>
+account.set_balance(<span class="n">9999</span>)      <span class="c"># Valid</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Try to access private variable via name mangling: $120
+
+Invalid amount. Balance must be a non-negative number.
+Invalid amount. Balance must be a non-negative number.
+Balance updated to $9999</code></pre></div>
+<h3>Big Tech Example : Apple's Credit Card (Encapsulated Financial Data)</h3>
+<p>When you add a card to Apple Wallet, Apple never stores your full card number. The real card number is <strong>private</strong>. The app only shows the last 4 digits.</p>
+<p>Stripe uses the same pattern: card numbers are tokenized and private; the public API only exposes the last 4 digits and expiration date.</p>
+<p>Notice how we use getter methods (<code>get_masked_number()</code>, <code>get_available_credit()</code>, <code>get_utilization()</code>) to safely expose calculated information without revealing the private data.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">CreditCard</span>:
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, holder_name, card_number, cvv, credit_limit):
+        <span class="t">self</span>.holder_name = holder_name
+        <span class="t">self</span>.__card_number = <span class="t">str</span>(card_number)  <span class="c"># private since full number never to be exposed</span>
+        <span class="t">self</span>.__cvv = cvv                       <span class="c"># private, not to be shown</span>
+        <span class="t">self</span>.__balance = <span class="n">0</span>                     <span class="c"># outstanding amount you currently owe to the credit card company right now</span>
+        <span class="t">self</span>.__credit_limit = credit_limit
+
+    <span class="c"># Getters for controlled read-only access to calculated values</span>
+    <span class="k">def</span> <span class="t">get_masked_number</span>(<span class="t">self</span>):
+        <span class="c"># Only show last 4 digits like Apple Wallet</span>
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">**** **** **** </span><span class="s">{</span><span class="t">self</span>.__card_number[-<span class="n">4</span>:]<span class="s">}</span><span class="s">'</span>
+
+    <span class="k">def</span> <span class="t">get_available_credit</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="t">self</span>.__credit_limit - <span class="t">self</span>.__balance
+
+    <span class="k">def</span> <span class="t">get_utilization</span>(<span class="t">self</span>):
+        <span class="c"># Credit utilization percentage, important for calculating credit scores</span>
+        <span class="k">return</span> <span class="t">round</span>((<span class="t">self</span>.__balance / <span class="t">self</span>.__credit_limit) * <span class="n">100</span>, <span class="n">1</span>)
+
+    <span class="k">def</span> <span class="t">charge</span>(<span class="t">self</span>, amount, merchant):
+        <span class="k">if</span> amount &lt;= <span class="n">0</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Charge amount must be positive.</span><span class="s">'</span>)
+            <span class="k">return</span> <span class="k">False</span> <span class="c">#immediately exits the method and Python doesn't execute any line below it and hence __balance is untouched</span>
+        <span class="k">if</span> amount &gt; <span class="t">self</span>.get_available_credit():
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Declined at </span><span class="s">{</span>merchant<span class="s">}</span><span class="s">: need $</span><span class="s">{</span>amount<span class="s">}</span><span class="s">, only $</span><span class="s">{</span><span class="t">self</span>.get_available_credit()<span class="s">}</span><span class="s"> available</span><span class="s">'</span>)
+            <span class="k">return</span> <span class="k">False</span>
+        <span class="t">self</span>.__balance += amount
+        <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Approved: $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> at </span><span class="s">{</span>merchant<span class="s">}</span><span class="s"> | Remaining credit: $</span><span class="s">{</span><span class="t">self</span>.get_available_credit()<span class="s">}</span><span class="s">'</span>)
+        <span class="k">return</span> <span class="k">True</span> <span class="c">#tells the calling function: "Charge was approved and processed successfully"</span>
+
+    <span class="k">def</span> <span class="t">pay_bill</span>(<span class="t">self</span>, amount):
+        <span class="c"># Pay as much as is owed (can't overpay)</span>
+        payment = <span class="t">min</span>(amount, <span class="t">self</span>.__balance)
+        <span class="t">self</span>.__balance -= payment
+        <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Payment of $</span><span class="s">{</span>payment<span class="s">}</span><span class="s"> received. Remaining balance: $</span><span class="s">{</span><span class="t">self</span>.__balance<span class="s">}</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Card: </span><span class="s">{</span><span class="t">self</span>.get_masked_number()<span class="s">}</span><span class="s"> | </span><span class="s">{</span><span class="t">self</span>.holder_name<span class="s">}</span><span class="s"> | Utilization: </span><span class="s">{</span><span class="t">self</span>.get_utilization()<span class="s">}</span><span class="s">%</span><span class="s">'</span></code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>card = CreditCard(<span class="s">'</span><span class="s">John Doe</span><span class="s">'</span>, <span class="s">'</span><span class="s">4111111111111234</span><span class="s">'</span>, <span class="n">123</span>, <span class="n">5000</span>)
+
+card.charge(<span class="n">1500</span>, <span class="s">'</span><span class="s">Amazon</span><span class="s">'</span>)
+card.charge(<span class="n">2000</span>, <span class="s">'</span><span class="s">Apple Store</span><span class="s">'</span>)
+card.charge(<span class="n">2000</span>, <span class="s">'</span><span class="s">Best Buy</span><span class="s">'</span>)   <span class="c"># should be declined</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Approved: $1500 at Amazon | Remaining credit: $3500
+Approved: $2000 at Apple Store | Remaining credit: $1500
+Declined at Best Buy: need $2000, only $1500 available
+False</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(card)
+<span class="t">print</span>()
+
+card.pay_bill(<span class="n">1000</span>)
+<span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Utilization after payment: </span><span class="s">{</span>card.get_utilization()<span class="s">}</span><span class="s">%</span><span class="s">'</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Card: **** **** **** 1234 | John Doe | Utilization: 70.0%
+
+Payment of $1000 received. Remaining balance: $2500
+Utilization after payment: 50.0%</code></pre></div>
+</section>
+<section id="s6"><h2><span class="n">6</span>Inheritance</h2>
+<p>Inheritance lets a new class (<strong>child / subclass</strong>) reuse and extend the code of an existing class (<strong>parent / superclass</strong>).</p>
+<p>This models the <strong>&quot;is-a&quot; relationship</strong>: a <code>SavingsAccount</code> <em>is an</em> <code>Account</code>.</p>
+<p><strong>Why it matters:</strong>
+Without inheritance, you would copy-paste <code>deposit()</code> and <code>withdraw()</code> into every account type.
+With inheritance, you write it once in the parent and every child gets it automatically.</p>
+<h3>super() : Calling and accessing the Parent's Method</h3>
+<p>When a child class has its own <code>__init__</code>, it usually needs to call the parent's <code>__init__</code> too so that the parent's attributes are properly accessible. <code>super()</code> does exactly this:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">CurrentAccount</span>(Account):
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, acc_no, balance, gender):
+        <span class="t">super</span>().<span class="t">__init__</span>(name, acc_no, balance)  <span class="c"># run Account's __init__ first</span>
+        <span class="t">self</span>.gender = gender                      <span class="c"># then add CurrentAccount's own data</span></code></pre></div>
+<h3>The 5 Types of Inheritance in Python</h3>
+<ol>
+<li><strong>Single</strong> : One child inherits from one parent</li>
+<li><strong>Multiple</strong> : One child inherits from two or more parents</li>
+<li><strong>Multilevel</strong> : A chain: Grandparent → Parent → Child</li>
+<li><strong>Hierarchical</strong> : Multiple children inherit from the same parent</li>
+<li><strong>Hybrid</strong> : A mix of the above</li>
+</ol>
+<h4>5.1 Single Inheritance</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Account</span>:
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, accountnumber, balance):
+        <span class="t">self</span>.name = name
+        <span class="t">self</span>.acc_no = accountnumber
+        <span class="t">self</span>.bal = balance
+        <span class="t">self</span>.numtrans = <span class="n">0</span>    <span class="c"># number of transactions done today</span>
+        <span class="t">self</span>.maxtrans = <span class="n">2</span>    <span class="c"># max transactions allowed per day</span>
+
+    <span class="k">def</span> <span class="t">deposit</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> amount &gt; <span class="n">0</span> <span class="k">and</span> <span class="t">self</span>.numtrans &lt; <span class="t">self</span>.maxtrans:
+            <span class="t">self</span>.bal += amount
+            <span class="t">self</span>.numtrans += <span class="n">1</span>
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Deposited $</span><span class="s">{</span>amount<span class="s">}</span><span class="s">. Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>)
+        <span class="k">elif</span> <span class="t">self</span>.numtrans &gt;= <span class="t">self</span>.maxtrans:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Transaction limit reached for today.</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Deposit amount must be positive.</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> <span class="t">self</span>.numtrans &gt;= <span class="t">self</span>.maxtrans:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Transaction limit reached for today.</span><span class="s">'</span>)
+        <span class="k">elif</span> amount &lt;= <span class="n">0</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Withdraw amount must be positive.</span><span class="s">'</span>)
+        <span class="k">elif</span> amount &gt; <span class="t">self</span>.bal:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Insufficient Funds!</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">self</span>.bal -= amount
+            <span class="t">self</span>.numtrans += <span class="n">1</span>
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Withdrew $</span><span class="s">{</span>amount<span class="s">}</span><span class="s">. Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Account #</span><span class="s">{</span><span class="t">self</span>.acc_no<span class="s">}</span><span class="s"> | </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s"> | $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>
+
+
+<span class="c"># SavingsAccount is also an Account and it inherits everything from Account</span>
+<span class="k">class</span> <span class="t">SavingsAccount</span>(Account):
+    <span class="k">pass</span>   <span class="c"># 'pass' means: no extra code needed, it uses all of Account class's methods as it is directly</span>
+
+<span class="c"># CurrentAccount is also an Account but with different limits</span>
+<span class="k">class</span> <span class="t">CurrentAccount</span>(Account):
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, accountnum, balance, gender):
+        <span class="t">super</span>().<span class="t">__init__</span>(name, accountnum, balance)  <span class="c"># access and use Account's __init__ along with CurrentAccount's __init__</span>
+        <span class="t">self</span>.maxtrans = <span class="n">5</span>   <span class="c"># override: current accounts allow more transactions</span>
+        <span class="t">self</span>.gender = gender</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>sav1 = SavingsAccount(<span class="s">'</span><span class="s">Vinay</span><span class="s">'</span>, <span class="n">301</span>, <span class="n">90800</span>)
+cur1 = CurrentAccount(<span class="s">'</span><span class="s">Meera</span><span class="s">'</span>, <span class="n">401</span>, <span class="n">200000</span>, <span class="s">'</span><span class="s">Female</span><span class="s">'</span>)
+
+<span class="t">print</span>(<span class="s">'</span><span class="s">Savings Account (max 2 transactions allowed)</span><span class="s">'</span>)
+sav1.deposit(<span class="n">5000</span>)   <span class="c"># transaction 1</span>
+sav1.deposit(<span class="n">5000</span>)   <span class="c"># transaction 2</span>
+sav1.deposit(<span class="n">5000</span>)   <span class="c"># refused since transaction limit reached</span>
+
+<span class="t">print</span>()
+<span class="t">print</span>(<span class="s">'</span><span class="s">Current Account (max 5 transactions allowed)</span><span class="s">'</span>)
+cur1.deposit(<span class="n">10000</span>)  <span class="c"># transaction 1</span>
+cur1.deposit(<span class="n">10000</span>)  <span class="c"># transaction 2</span>
+cur1.deposit(<span class="n">10000</span>)  <span class="c"># transaction 3</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Savings Account (max 2 transactions allowed)
+Deposited $5000. Balance: $95800
+Deposited $5000. Balance: $100800
+Transaction limit reached for today.
+
+Current Account (max 5 transactions allowed)
+Deposited $10000. Balance: $210000
+Deposited $10000. Balance: $220000
+Deposited $10000. Balance: $230000</code></pre></div>
+<h4>5.2 Multiple Inheritance</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Real-world example: A Tesla is both a Vehicle and uses GPS and is Electric vehicle</span>
+
+<span class="k">class</span> <span class="t">Vehicle</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, make, model):
+        <span class="t">self</span>.make = make
+        <span class="t">self</span>.model = model
+
+    <span class="k">def</span> <span class="t">start</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">{</span><span class="t">self</span>.make<span class="s">}</span><span class="s"> </span><span class="s">{</span><span class="t">self</span>.model<span class="s">}</span><span class="s"> is starting...</span><span class="s">'</span>
+
+<span class="k">class</span> <span class="t">ElectricVehicle</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, battery_kwh):
+        <span class="t">self</span>.battery = battery_kwh
+        <span class="t">self</span>.charge_level = <span class="n">100</span>   <span class="c"># percentage</span>
+
+    <span class="k">def</span> <span class="t">get_range</span>(<span class="t">self</span>):
+        <span class="c"># rough estimate: 2.5 miles per kWh at 100% charge</span>
+        miles = <span class="t">int</span>(<span class="t">self</span>.battery * (<span class="t">self</span>.charge_level / <span class="n">100</span>) * <span class="n">2.5</span>)
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">{</span>miles<span class="s">}</span><span class="s"> miles</span><span class="s">'</span>
+
+    <span class="k">def</span> <span class="t">recharge</span>(<span class="t">self</span>):
+        <span class="t">self</span>.charge_level = <span class="n">100</span>
+        <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Battery fully recharged (</span><span class="s">{</span><span class="t">self</span>.battery<span class="s">}</span><span class="s"> kWh).</span><span class="s">'</span>)
+
+<span class="k">class</span> <span class="t">GPSNavigator</span>:
+    <span class="k">def</span> <span class="t">get_location</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">37.7749 N, 122.4194 W</span><span class="s">'</span>  <span class="c"># San Francisco</span>
+
+    <span class="k">def</span> <span class="t">navigate</span>(<span class="t">self</span>, destination):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Routing to </span><span class="s">{</span>destination<span class="s">}</span><span class="s"> from </span><span class="s">{</span><span class="t">self</span>.get_location()<span class="s">}</span><span class="s">'</span>
+
+<span class="c"># TeslaModel3 inherits from all three classes above showing multiple inheritance</span>
+<span class="k">class</span> <span class="t">TeslaModel3</span>(Vehicle, ElectricVehicle, GPSNavigator):
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, model, autopilot=<span class="k">True</span>):
+        Vehicle.<span class="t">__init__</span>(<span class="t">self</span>, <span class="s">'</span><span class="s">Tesla</span><span class="s">'</span>, model)
+        ElectricVehicle.<span class="t">__init__</span>(<span class="t">self</span>, battery_kwh=<span class="n">75</span>)
+        <span class="t">self</span>.autopilot = autopilot
+
+    <span class="k">def</span> <span class="t">self_drive</span>(<span class="t">self</span>, destination):
+        <span class="k">if</span> <span class="t">self</span>.autopilot:
+            <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Autopilot engaged. </span><span class="s">{</span><span class="t">self</span>.navigate(destination)<span class="s">}</span><span class="s"> | Range: </span><span class="s">{</span><span class="t">self</span>.get_range()<span class="s">}</span><span class="s">'</span>
+        <span class="k">return</span> <span class="s">'</span><span class="s">Autopilot not available.</span><span class="s">'</span>
+
+tesla = TeslaModel3(<span class="s">'</span><span class="s">Model 3</span><span class="s">'</span>)
+<span class="t">print</span>(tesla.start())                      <span class="c"># from Vehicle</span>
+<span class="t">print</span>(tesla.get_range())                  <span class="c"># from ElectricVehicle</span>
+<span class="t">print</span>(tesla.navigate(<span class="s">'</span><span class="s">Palo Alto</span><span class="s">'</span>))        <span class="c"># from GPSNavigator</span>
+<span class="t">print</span>(tesla.self_drive(<span class="s">'</span><span class="s">Palo Alto</span><span class="s">'</span>))      <span class="c"># TeslaModel3's own method</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Tesla Model 3 is starting...
+187 miles
+Routing to Palo Alto from 37.7749 N, 122.4194 W
+Autopilot engaged. Routing to Palo Alto from 37.7749 N, 122.4194 W | Range: 187 miles</code></pre></div>
+<h4>5.3: Multilevel Inheritance : Grandparent → Parent → Child. Each level adds more specific behavior</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Animal</span>:
+    <span class="k">def</span> <span class="t">breathe</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Breathing oxygen.</span><span class="s">'</span>
+
+    <span class="k">def</span> <span class="t">eat</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Eating food.</span><span class="s">'</span>
+
+
+<span class="k">class</span> <span class="t">Mammal</span>(Animal):           <span class="c"># Mammal is an Animal</span>
+    <span class="k">def</span> <span class="t">feed_young_with_milk</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Feeding young with milk.</span><span class="s">'</span>
+
+    <span class="k">def</span> <span class="t">regulate_temperature</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Maintaining body temperature.</span><span class="s">'</span>
+
+
+<span class="k">class</span> <span class="t">Dog</span>(Mammal):              <span class="c"># Dog is a Mammal (which is also an Animal)</span>
+    <span class="k">def</span> <span class="t">bark</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Woof!</span><span class="s">'</span>
+
+    <span class="k">def</span> <span class="t">fetch</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Fetching the ball!</span><span class="s">'</span>
+
+
+dog = Dog()
+<span class="t">print</span>(dog.breathe())               <span class="c"># from Animal (grandparent)</span>
+<span class="t">print</span>(dog.feed_young_with_milk())  <span class="c"># from Mammal (parent)</span>
+<span class="t">print</span>(dog.bark())                  <span class="c"># Dog's own method</span>
+<span class="t">print</span>(dog.fetch())                 <span class="c"># Dog's own method</span>
+
+<span class="c"># isinstance() checks the full chain</span>
+<span class="t">print</span>()
+<span class="t">print</span>(<span class="s">'</span><span class="s">Is dog a Dog?</span><span class="s">'</span>, <span class="t">isinstance</span>(dog, Dog))       <span class="c"># True</span>
+<span class="t">print</span>(<span class="s">'</span><span class="s">Is dog a Mammal?</span><span class="s">'</span>, <span class="t">isinstance</span>(dog, Mammal)) <span class="c"># True </span>
+<span class="t">print</span>(<span class="s">'</span><span class="s">Is dog an Animal?</span><span class="s">'</span>, <span class="t">isinstance</span>(dog, Animal))<span class="c"># True</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Breathing oxygen.
+Feeding young with milk.
+Woof!
+Fetching the ball!
+
+Is dog a Dog? True
+Is dog a Mammal? True
+Is dog an Animal? True</code></pre></div>
+<h4>5.4 Hierarchical Inheritance: Multiple children inherit from the same parent. A bank has many account types, all sharing the same base Account</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">BankAccount</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, holder, acc_no, balance):
+        <span class="t">self</span>.holder = holder
+        <span class="t">self</span>.acc_no = acc_no
+        <span class="t">self</span>.balance = balance
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="c"># type(self).__name__ gives us 'SavingsAccount', 'CurrentAccount' etc.</span>
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">{</span><span class="t">type</span>(<span class="t">self</span>).__name__<span class="s">}</span><span class="s"> | </span><span class="s">{</span><span class="t">self</span>.holder<span class="s">}</span><span class="s"> | $</span><span class="s">{</span><span class="t">self</span>.balance<span class="s">}</span><span class="s">'</span>
+
+
+<span class="k">class</span> <span class="t">SavingsAccount</span>(BankAccount):
+    interest_rate = <span class="n">0.04</span>   <span class="c"># 4% annual interest</span>
+
+    <span class="k">def</span> <span class="t">apply_interest</span>(<span class="t">self</span>):
+        earned = <span class="t">self</span>.balance * <span class="t">self</span>.interest_rate
+        <span class="t">self</span>.balance += earned
+        <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Interest earned: $</span><span class="s">{</span><span class="t">round</span>(earned, <span class="n">2</span>)<span class="s">}</span><span class="s">. New balance: $</span><span class="s">{</span><span class="t">round</span>(<span class="t">self</span>.balance, <span class="n">2</span>)<span class="s">}</span><span class="s">'</span>)
+
+
+<span class="k">class</span> <span class="t">CurrentAccount</span>(BankAccount):
+    overdraft_limit = <span class="n">10000</span>   <span class="c"># allowed to go into debt up to $10,000</span>
+
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> amount &lt;= <span class="t">self</span>.balance + <span class="t">self</span>.overdraft_limit:
+            <span class="t">self</span>.balance -= amount
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Withdrew $</span><span class="s">{</span>amount<span class="s">}</span><span class="s">. Balance: $</span><span class="s">{</span><span class="t">self</span>.balance<span class="s">}</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Amount exceeds overdraft limit.</span><span class="s">'</span>)
+
+<span class="k">class</span> <span class="t">FixedDepositAccount</span>(BankAccount):
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, holder, acc_no, balance, lock_months):
+        <span class="t">super</span>().<span class="t">__init__</span>(holder, acc_no, balance)
+        <span class="t">self</span>.lock_months = lock_months
+
+    <span class="k">def</span> <span class="t">is_locked</span>(<span class="t">self</span>, months_passed):
+        locked = months_passed &lt; <span class="t">self</span>.lock_months
+        status = <span class="s">'</span><span class="s">LOCKED</span><span class="s">'</span> <span class="k">if</span> locked <span class="k">else</span> <span class="s">'</span><span class="s">FD MATURED, can withdraw now</span><span class="s">'</span>
+        <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">FD after </span><span class="s">{</span>months_passed<span class="s">}</span><span class="s"> months: </span><span class="s">{</span>status<span class="s">}</span><span class="s">'</span>)
+        <span class="k">return</span> locked</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>savings = SavingsAccount(<span class="s">'</span><span class="s">Alice</span><span class="s">'</span>, <span class="n">101</span>, <span class="n">50000</span>)
+current = CurrentAccount(<span class="s">'</span><span class="s">Bob</span><span class="s">'</span>, <span class="n">102</span>, <span class="n">2000</span>)
+fd = FixedDepositAccount(<span class="s">'</span><span class="s">Carol</span><span class="s">'</span>, <span class="n">103</span>, <span class="n">100000</span>, lock_months=<span class="n">12</span>)
+
+<span class="t">print</span>(savings)
+<span class="t">print</span>(current)
+<span class="t">print</span>(fd)
+<span class="t">print</span>()
+
+savings.apply_interest()
+current.withdraw(<span class="n">10000</span>)   <span class="c"># within overdraft limit</span>
+current.withdraw(<span class="n">5000</span>)    <span class="c"># exceeds limit</span>
+fd.is_locked(<span class="n">6</span>)
+fd.is_locked(<span class="n">13</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>SavingsAccount | Alice | $50000
+CurrentAccount | Bob | $2000
+FixedDepositAccount | Carol | $100000
+
+Interest earned: $2000.0. New balance: $52000.0
+Withdrew $10000. Balance: $-8000
+Amount exceeds overdraft limit.
+FD after 6 months: LOCKED
+FD after 13 months: FD MATURED, can withdraw now
+False</code></pre></div>
+<h3>Method Resolution Order (MRO)</h3>
+<p>When a class inherits from multiple parents that share a common ancestor,
+Python needs a rule for which parent's method to call.
+It uses the <strong>MRO (Method Resolution Order)</strong> where it essentially: checks left parent before right parent.</p>
+<p>This is called the <strong>Diamond Problem</strong>:</p>
+<div class="code"><div class="code-bar"><span>Example</span><button class="copy" type="button">Copy</button></div><pre><code>        A
+       / \
+      B   C
+       \ /
+        D</code></pre></div>
+<p>If both B and C have <code>hello()</code>, and D inherits from both, which one does D use?
+Python answers this with MRO: check D first, then B, then C, then A.</p>
+<h4>5.5: Hybrid Inheritance + MRO</h4>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">A</span>:
+    <span class="k">def</span> <span class="t">hello</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Hello from A</span><span class="s">'</span>
+
+<span class="k">class</span> <span class="t">B</span>(A):
+    <span class="k">def</span> <span class="t">hello</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Hello from B</span><span class="s">'</span>
+
+<span class="k">class</span> <span class="t">C</span>(A):
+    <span class="k">def</span> <span class="t">hello</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Hello from C</span><span class="s">'</span>
+
+<span class="k">class</span> <span class="t">D</span>(B, C):  <span class="c"># inherits from B first, then C, here MRO determines which hello() wins</span>
+    <span class="k">pass</span>
+
+d = D()
+<span class="t">print</span>(d.hello())   <span class="c"># MRO says: check D → B → C → A. B is first to have hello(), so 'Hello from B'</span>
+
+<span class="c"># See the full resolution order</span>
+<span class="t">print</span>()
+<span class="t">print</span>(<span class="s">'</span><span class="s">MRO for D:</span><span class="s">'</span>)
+<span class="k">for</span> <span class="t">cls</span> <span class="k">in</span> D.__mro__:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">  -&gt; </span><span class="s">{</span><span class="t">cls</span>.__name__<span class="s">}</span><span class="s">'</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Hello from B
+
+MRO for D:
+  -&gt; D
+  -&gt; B
+  -&gt; C
+  -&gt; A
+  -&gt; object</code></pre></div>
+</section>
+<section id="s7"><h2><span class="n">7</span>Polymorphism</h2>
+<p><strong>Polymorphism</strong> means &quot;many forms&quot; where the same method name produces different behavior depending on the object it is called on.</p>
+<h4>Simple Example First</h4>
+<p>Before we look at banking, here is the clearest possible example of polymorphism. Three completely different animals all have a <code>speak()</code> method, but each one behaves differently:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Cat</span>:
+    <span class="k">def</span> <span class="t">speak</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Meow!</span><span class="s">'</span>
+
+<span class="k">class</span> <span class="t">Dog</span>:
+    <span class="k">def</span> <span class="t">speak</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Woof!</span><span class="s">'</span>
+
+<span class="k">class</span> <span class="t">Duck</span>:
+    <span class="k">def</span> <span class="t">speak</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">'</span><span class="s">Quack!</span><span class="s">'</span>
+
+<span class="c"># All three have same method name "speak()" but different behavior</span>
+animals = [Cat(), Dog(), Duck()]
+
+<span class="k">for</span> animal <span class="k">in</span> animals:
+    <span class="c"># We call the same method on each object...</span>
+    <span class="c"># but the output is different each time and that is polymorphism</span>
+    <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">{</span><span class="t">type</span>(animal).__name__<span class="s">}</span><span class="s">: </span><span class="s">{</span>animal.speak()<span class="s">}</span><span class="s">'</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Cat: Meow!
+Dog: Woof!
+Duck: Quack!</code></pre></div>
+<h3>Method Overriding : Polymorphism Through Inheritance</h3>
+<p>The most common form of polymorphism in OOP is <strong>method overriding</strong>: a child class redefines a method from its parent class.</p>
+<p>In the example below, <code>SavingsAccount</code> and <code>CurrentAccount</code> both inherit <code>withdraw()</code> from <code>Account</code>, but each has its own version of it. When you call <code>withdraw()</code>, Python runs the <strong>right version</strong> based on the object's type.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Account</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, accountnumber, balance):
+        <span class="t">self</span>.name = name
+        <span class="t">self</span>.acc_no = accountnumber
+        <span class="t">self</span>.bal = balance
+        <span class="t">self</span>.numtrans = <span class="n">0</span>
+        <span class="t">self</span>.maxtrans = <span class="n">2</span>
+
+    <span class="k">def</span> <span class="t">deposit</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> amount &gt; <span class="n">0</span> <span class="k">and</span> <span class="t">self</span>.numtrans &lt; <span class="t">self</span>.maxtrans:
+            <span class="t">self</span>.bal += amount
+            <span class="t">self</span>.numtrans += <span class="n">1</span>
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">[</span><span class="s">{</span><span class="t">type</span>(<span class="t">self</span>).__name__<span class="s">}</span><span class="s">] Deposited $</span><span class="s">{</span>amount<span class="s">}</span><span class="s">. Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Deposit refused.</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="t">self</span>, amount):
+        <span class="c"># Default withdraw: just check funds and transaction limit</span>
+        <span class="k">if</span> <span class="t">self</span>.numtrans &gt;= <span class="t">self</span>.maxtrans:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Transaction limit reached.</span><span class="s">'</span>)
+        <span class="k">elif</span> amount &lt;= <span class="n">0</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Withdraw amount must be positive.</span><span class="s">'</span>)
+        <span class="k">elif</span> amount &gt; <span class="t">self</span>.bal:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Insufficient Funds!</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">self</span>.bal -= amount
+            <span class="t">self</span>.numtrans += <span class="n">1</span>
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">[</span><span class="s">{</span><span class="t">type</span>(<span class="t">self</span>).__name__<span class="s">}</span><span class="s">] Withdrew $</span><span class="s">{</span>amount<span class="s">}</span><span class="s">. Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">{</span><span class="t">type</span>(<span class="t">self</span>).__name__<span class="s">}</span><span class="s"> #</span><span class="s">{</span><span class="t">self</span>.acc_no<span class="s">}</span><span class="s"> | </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s"> | $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>
+
+<span class="k">class</span> <span class="t">SavingsAccount</span>(Account):
+    <span class="c"># Override withdraw: savings accounts charge a $1 fee per withdrawal</span>
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="t">self</span>, amount):
+        fee = <span class="n">1</span>
+        total = amount + fee
+        <span class="k">if</span> <span class="t">self</span>.numtrans &gt;= <span class="t">self</span>.maxtrans:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Transaction limit reached.</span><span class="s">'</span>)
+        <span class="k">elif</span> total &gt; <span class="t">self</span>.bal:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Insufficient funds after applying $1 withdrawal fee.</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">self</span>.bal -= total
+            <span class="t">self</span>.numtrans += <span class="n">1</span>
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">[SavingsAccount] Withdrew $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> + $</span><span class="s">{</span>fee<span class="s">}</span><span class="s"> fee. Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>)
+
+<span class="k">class</span> <span class="t">CurrentAccount</span>(Account):
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, accountnum, balance, gender):
+        <span class="t">super</span>().<span class="t">__init__</span>(name, accountnum, balance)
+        <span class="t">self</span>.maxtrans = <span class="n">5</span>   <span class="c"># current accounts get more transactions</span>
+        <span class="t">self</span>.gender = gender
+
+    <span class="c"># Override withdraw: no fee, higher transaction limit</span>
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> <span class="t">self</span>.numtrans &gt;= <span class="t">self</span>.maxtrans:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Transaction limit reached.</span><span class="s">'</span>)
+        <span class="k">elif</span> amount &lt;= <span class="n">0</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Amount must be positive.</span><span class="s">'</span>)
+        <span class="k">elif</span> amount &gt; <span class="t">self</span>.bal:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Insufficient funds.</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">self</span>.bal -= amount
+            <span class="t">self</span>.numtrans += <span class="n">1</span>
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">[CurrentAccount] Withdrew $</span><span class="s">{</span>amount<span class="s">}</span><span class="s">. Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>)</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code>savings = SavingsAccount(<span class="s">'</span><span class="s">Alice</span><span class="s">'</span>, <span class="s">'</span><span class="s">SA123</span><span class="s">'</span>, <span class="n">100</span>)
+current = CurrentAccount(<span class="s">'</span><span class="s">Bob</span><span class="s">'</span>, <span class="s">'</span><span class="s">CA456</span><span class="s">'</span>, <span class="n">200</span>, <span class="s">'</span><span class="s">Male</span><span class="s">'</span>)
+
+<span class="c"># Same method call - different behavior because of the object's type</span>
+savings.withdraw(<span class="n">20</span>)    <span class="c"># charges $1 fee</span>
+current.withdraw(<span class="n">20</span>)    <span class="c"># no fee</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>[SavingsAccount] Withdrew $20 + $1 fee. Balance: $79
+[CurrentAccount] Withdrew $20. Balance: $180</code></pre></div>
+<h3>Duck Typing : Python's Most Flexible Form of Polymorphism</h3>
+<p>In Python, you don't even need a shared parent class for polymorphism.</p>
+<p>If two objects both have the same method name, you can use them interchangeably.
+Python only checks <strong>at runtime</strong> whether the method exists and it doesn't care about the type.</p>
+<p>This is called <strong>duck typing</strong>: &quot;If it walks like a duck and quacks like a duck, it's a duck.&quot;</p>
+<p><strong>Big tech example:</strong>
+An e-commerce checkout needs to work with Stripe, PayPal, Apple Pay, and Crypto. None of these share a parent class but they all have a <code>.process()</code> method. That's all Python needs.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">StripePayment</span>:
+    <span class="k">def</span> <span class="t">process</span>(<span class="t">self</span>, amount):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Stripe: processed $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> via card</span><span class="s">'</span>
+
+<span class="k">class</span> <span class="t">PayPalPayment</span>:
+    <span class="k">def</span> <span class="t">process</span>(<span class="t">self</span>, amount):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">PayPal: processed $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> via PayPal account</span><span class="s">'</span>
+
+<span class="k">class</span> <span class="t">ApplePayPayment</span>:
+    <span class="k">def</span> <span class="t">process</span>(<span class="t">self</span>, amount):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Apple Pay: processed $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> via device token</span><span class="s">'</span>
+
+<span class="k">class</span> <span class="t">CryptoPayment</span>:
+    <span class="k">def</span> <span class="t">process</span>(<span class="t">self</span>, amount):
+        <span class="c"># Convert dollars to BTC at a rough rate</span>
+        btc = <span class="t">round</span>(amount / <span class="n">60000</span>, <span class="n">6</span>)
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Crypto: processed </span><span class="s">{</span>btc<span class="s">}</span><span class="s"> BTC (≈$</span><span class="s">{</span>amount<span class="s">}</span><span class="s">)</span><span class="s">'</span>
+
+<span class="k">def</span> <span class="t">checkout</span>(payment_method, amount):
+    <span class="c"># Works with ANY object that has a .process() method</span>
+    <span class="c"># No isinstance() check needed</span>
+    result = payment_method.process(amount)
+    <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">  Payment confirmed: </span><span class="s">{</span>result<span class="s">}</span><span class="s">'</span>)
+
+<span class="t">print</span>(<span class="s">'</span><span class="s">Customer checkout ($99.99):</span><span class="s">'</span>)
+<span class="k">for</span> method <span class="k">in</span> [StripePayment(), PayPalPayment(), ApplePayPayment(), CryptoPayment()]:
+    checkout(method, <span class="n">99.99</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Customer checkout ($99.99):
+  Payment confirmed: Stripe: processed $99.99 via card
+  Payment confirmed: PayPal: processed $99.99 via PayPal account
+  Payment confirmed: Apple Pay: processed $99.99 via device token
+  Payment confirmed: Crypto: processed 0.001667 BTC (≈$99.99)</code></pre></div>
+<h3>7. Method Overriding, Method Overloading, and Operator Overloading</h3>
+<p>These three concepts are related to polymorphism:</p>
+<ol>
+<li><strong>Method Overriding</strong> : A child class redefines a parent's method (we just saw this above)</li>
+<li><strong>Method Overloading</strong> : Same method name, different number of parameters (Python handles this differently)</li>
+<li><strong>Operator Overloading</strong> : Redefining what operators like <code>+</code>, <code>==</code>, <code>&lt;</code> do for your objects</li>
+</ol>
+<h3>Method Overloading</h3>
+<p>In languages like Java and C++, you can define two methods with the same name but different parameters, and the language picks the right one automatically.</p>
+<p>Python does <strong>not</strong> support this directly. If you define two methods with the same name, the second one silently replaces the first.</p>
+<p>We can simulate overloading using <strong>default parameter values</strong> or <code>*args</code>.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># The wrong way where Python replaces the first add() with the second</span>
+<span class="k">class</span> <span class="t">Calculator</span>:
+    <span class="k">def</span> <span class="t">add</span>(<span class="t">self</span>, a, b):
+        <span class="k">return</span> a + b
+
+    <span class="k">def</span> <span class="t">add</span>(<span class="t">self</span>, a, b, c):   <span class="c"># this replaces the add(a, b) above</span>
+        <span class="k">return</span> a + b + c
+
+calc = Calculator()
+<span class="k">try</span>:
+    calc.add(<span class="n">3</span>, <span class="n">4</span>)    <span class="c"># error: Python only knows the 3-argument version now</span>
+<span class="k">except</span> <span class="t">TypeError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Error: </span><span class="s">{</span>e<span class="s">}</span><span class="s">'</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Error: Calculator.add() missing 1 required positional argument: 'c'</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Fix 1: Default parameter values</span>
+<span class="k">class</span> <span class="t">Calculator</span>:
+    <span class="k">def</span> <span class="t">add</span>(<span class="t">self</span>, a, b=<span class="n">0</span>, c=<span class="n">0</span>):
+        <span class="k">return</span> a + b + c
+
+calc = Calculator()
+<span class="t">print</span>(calc.add(<span class="n">5</span>))          <span class="c"># 5  (b and c default to 0)</span>
+<span class="t">print</span>(calc.add(<span class="n">5</span>, <span class="n">10</span>))      <span class="c"># 15 (c defaults to 0)</span>
+<span class="t">print</span>(calc.add(<span class="n">5</span>, <span class="n">10</span>, <span class="n">15</span>))  <span class="c"># 30</span>
+
+<span class="t">print</span>()
+
+<span class="c"># Fix 2: *args accepts any number of arguments (the most flexible approach)</span>
+<span class="k">class</span> <span class="t">Calculator</span>:
+    <span class="k">def</span> <span class="t">add</span>(<span class="t">self</span>, *args):
+        <span class="c"># args is a tuple of all arguments passed in</span>
+        <span class="k">return</span> <span class="t">sum</span>(args)
+
+calc = Calculator()
+<span class="t">print</span>(calc.add(<span class="n">5</span>))               <span class="c"># 5</span>
+<span class="t">print</span>(calc.add(<span class="n">5</span>, <span class="n">10</span>))           <span class="c"># 15</span>
+<span class="t">print</span>(calc.add(<span class="n">5</span>, <span class="n">10</span>, <span class="n">15</span>, <span class="n">20</span>))   <span class="c"># 50</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>5
+15
+30
+
+5
+15
+50</code></pre></div>
+<h3>Operator Overloading</h3>
+<p>Python's built-in operators like <code>+</code>, <code>==</code>, <code>&lt;</code> already work differently depending on the type:</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t">print</span>(<span class="s">'</span><span class="s">Python</span><span class="s">'</span> + <span class="s">'</span><span class="s">Programming</span><span class="s">'</span>)    <span class="c"># string: concatenation</span>
+<span class="t">print</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>] + [<span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>])      <span class="c"># list: joins two lists</span>
+<span class="t">print</span>(<span class="n">10</span> + <span class="n">12</span>)                      <span class="c"># numbers: addition</span>
+
+<span class="c"># Same operator (+), three completely different behaviors and that is what operator overloading is</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>PythonProgramming
+[1, 2, 3, 4, 5, 6]
+22</code></pre></div>
+</section>
+<section id="s8"><h2><span class="n">8</span>Abstraction</h2>
+<p>Abstraction means <strong>hiding the complexity and showing only what is necessary</strong>.</p>
+<p>When you press the brake pedal in a car, you don't need to know about the hydraulic system, brake pads, or ABS sensors, you just know pressing it slows the car. That is abstraction.</p>
+<h3>Abstraction vs Encapsulation : Common Confusion</h3>
+<p>These two are often confused with each other. Here is the key difference:</p>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Abstraction</th>
+<th>Encapsulation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What it hides</td>
+<td><strong>Implementation</strong> (how things work)</td>
+<td><strong>Data</strong> (internal state)</td>
+</tr>
+<tr>
+<td>Answers</td>
+<td>&quot;What does this do?&quot;</td>
+<td>&quot;Who can access this data?&quot;</td>
+</tr>
+<tr>
+<td>Example</td>
+<td>Brake pedal hides hydraulics</td>
+<td><code>__balance</code> hides the bank balance</td>
+</tr>
+</tbody>
+</table></div></div>
+<h3>How We Implement Abstraction in Python</h3>
+<p>We create a <strong>base class</strong> that:</p>
+<ol>
+<li>Defines which methods MUST exist (the contract)</li>
+<li>Leaves those methods intentionally unimplemented</li>
+<li>If a subclass forgets to implement a required method, Python raises an error</li>
+</ol>
+<p>We signal an unimplemented method by using <code>raise NotImplementedError(...)</code>.</p>
+<p><strong>Note:</strong> Python has a module called <code>abc</code> (Abstract Base Classes) that can enforce this more strictly.
+We will cover that later when we learn about decorators. For now, <code>NotImplementedError</code> achieves the same idea.</p>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Account</span>:
+    <span class="c"># This is a 'template' base class. It defines WHAT every account must do</span>
+    <span class="c"># but leaves the HOW to each subclass.</span>
+
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, name, accountnumber, balance):
+        <span class="t">self</span>.name = name
+        <span class="t">self</span>.acc_no = accountnumber
+        <span class="t">self</span>.bal = balance
+
+    <span class="k">def</span> <span class="t">deposit</span>(<span class="t">self</span>, amount):
+        <span class="c"># Not implemented here as every subclass MUST implement this</span>
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>(<span class="s">'</span><span class="s">Subclasses must implement their own deposit() method</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="t">self</span>, amount):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>(<span class="s">'</span><span class="s">Subclasses must implement their own withdraw() method</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Account #</span><span class="s">{</span><span class="t">self</span>.acc_no<span class="s">}</span><span class="s"> | </span><span class="s">{</span><span class="t">self</span>.name<span class="s">}</span><span class="s"> | $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>
+
+
+<span class="k">class</span> <span class="t">SavingsAccount</span>(Account):
+    <span class="c"># SavingsAccount implements the required methods its own way</span>
+    <span class="k">def</span> <span class="t">deposit</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> amount &gt; <span class="n">0</span>:
+            <span class="t">self</span>.bal += amount
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">[Savings] Deposited $</span><span class="s">{</span>amount<span class="s">}</span><span class="s">. Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Deposit amount must be positive.</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="t">self</span>, amount):
+        fee = <span class="n">1</span>
+        total = amount + fee
+        <span class="k">if</span> amount &gt; <span class="n">0</span> <span class="k">and</span> total &lt;= <span class="t">self</span>.bal:
+            <span class="t">self</span>.bal -= total
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">[Savings] Withdrew $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> + $</span><span class="s">{</span>fee<span class="s">}</span><span class="s"> fee. Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">[Savings] Insufficient funds or invalid amount.</span><span class="s">'</span>)
+
+
+<span class="k">class</span> <span class="t">CurrentAccount</span>(Account):
+    <span class="c"># CurrentAccount implements the same methods but differently (no fee)</span>
+    <span class="k">def</span> <span class="t">deposit</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> amount &gt; <span class="n">0</span>:
+            <span class="t">self</span>.bal += amount
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">[Current] Deposited $</span><span class="s">{</span>amount<span class="s">}</span><span class="s">. Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">Deposit amount must be positive.</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">withdraw</span>(<span class="t">self</span>, amount):
+        <span class="k">if</span> amount &gt; <span class="n">0</span> <span class="k">and</span> amount &lt;= <span class="t">self</span>.bal:
+            <span class="t">self</span>.bal -= amount
+            <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">[Current] Withdrew $</span><span class="s">{</span>amount<span class="s">}</span><span class="s">. Balance: $</span><span class="s">{</span><span class="t">self</span>.bal<span class="s">}</span><span class="s">'</span>)
+        <span class="k">else</span>:
+            <span class="t">print</span>(<span class="s">'</span><span class="s">[Current] Insufficient funds or invalid amount.</span><span class="s">'</span>)
+
+
+<span class="c"># What happens if a subclass forgets to implement a method?</span>
+<span class="k">class</span> <span class="t">BrokenAccount</span>(Account):
+    <span class="k">pass</span>   <span class="c"># forgot to implement deposit() and withdraw()</span>
+
+broken = BrokenAccount(<span class="s">'</span><span class="s">Test</span><span class="s">'</span>, <span class="n">999</span>, <span class="n">0</span>)
+<span class="k">try</span>:
+    broken.deposit(<span class="n">100</span>)   <span class="c"># will raise NotImplementedError</span>
+<span class="k">except</span> <span class="t">NotImplementedError</span> <span class="k">as</span> e:
+    <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Error: </span><span class="s">{</span>e<span class="s">}</span><span class="s">'</span>)
+
+<span class="t">print</span>()
+<span class="c"># Correct usage</span>
+savings = SavingsAccount(<span class="s">'</span><span class="s">Alice</span><span class="s">'</span>, <span class="s">'</span><span class="s">SA123</span><span class="s">'</span>, <span class="n">100</span>)
+current = CurrentAccount(<span class="s">'</span><span class="s">Bob</span><span class="s">'</span>, <span class="s">'</span><span class="s">CA456</span><span class="s">'</span>, <span class="n">200</span>)
+
+savings.deposit(<span class="n">50</span>)
+savings.withdraw(<span class="n">20</span>)
+current.deposit(<span class="n">100</span>)
+current.withdraw(<span class="n">50</span>)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Error: Subclasses must implement their own deposit() method
+
+[Savings] Deposited $50. Balance: $150
+[Savings] Withdrew $20 + $1 fee. Balance: $129
+[Current] Deposited $100. Balance: $300
+[Current] Withdrew $50. Balance: $250</code></pre></div>
+<h3>Big Tech Example: Payment Gateway as a Plugin Architecture</h3>
+<p>This is one of the most important uses of abstraction in real production software.</p>
+<p>Companies like Shopify, Airbnb, and Amazon need to support many payment providers(Stripe, PayPal, Square, Adyen) without rewriting their checkout logic each time a new provider is added.</p>
+<p>The solution: define a <code>PaymentGateway</code> <strong>base class</strong> with the required methods. Any new payment provider just implements those methods and the rest of the system works automatically.</p>
+<p>This pattern is called the <strong>Open/Closed Principle</strong>:</p>
+<ul>
+<li><strong>Open</strong> for extension : add a new gateway without touching existing code</li>
+<li><strong>Closed</strong> for modification : <code>OrderProcessor</code> never needs to change</li>
+</ul>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">PaymentGateway</span>:
+    <span class="c"># Base class: defines the contract that every gateway must follow</span>
+    <span class="c"># Any class that inherits from this must implement the three following methods</span>
+
+    <span class="k">def</span> <span class="t">charge</span>(<span class="t">self</span>, amount, token):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>(<span class="s">'</span><span class="s">Every payment gateway must implement charge()</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">refund</span>(<span class="t">self</span>, transaction_id, amount):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>(<span class="s">'</span><span class="s">Every payment gateway must implement refund()</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">get_transaction</span>(<span class="t">self</span>, transaction_id):
+        <span class="k">raise</span> <span class="t">NotImplementedError</span>(<span class="s">'</span><span class="s">Every payment gateway must implement get_transaction()</span><span class="s">'</span>)
+
+    <span class="k">def</span> <span class="t">charge_with_tax</span>(<span class="t">self</span>, amount, token, tax_rate=<span class="n">0.1</span>):
+        <span class="c"># This method is implemented in the base class as it's a shared logic</span>
+        <span class="c"># It calls self.charge() which each gateway overrides</span>
+        total = <span class="t">round</span>(amount * (<span class="n">1</span> + tax_rate), <span class="n">2</span>)
+        <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">Charging $</span><span class="s">{</span>total<span class="s">}</span><span class="s"> ($</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> + </span><span class="s">{</span><span class="t">int</span>(tax_rate * <span class="n">100</span>)<span class="s">}</span><span class="s">% tax)</span><span class="s">'</span>)
+        <span class="k">return</span> <span class="t">self</span>.charge(total, token)
+
+
+<span class="k">class</span> <span class="t">StripeGateway</span>(PaymentGateway):
+    <span class="k">def</span> <span class="t">charge</span>(<span class="t">self</span>, amount, token):
+        txn_id = <span class="s">'</span><span class="s">ch_stripe_</span><span class="s">'</span> + <span class="t">str</span>(<span class="t">abs</span>(<span class="t">hash</span>(token)) % <span class="n">10000</span>) <span class="c"># hash(token) takes the token passed by us and creates a 4-digit number from it</span>
+        <span class="k">return</span> {<span class="s">'</span><span class="s">status</span><span class="s">'</span>: <span class="s">'</span><span class="s">success</span><span class="s">'</span>, <span class="s">'</span><span class="s">id</span><span class="s">'</span>: txn_id, <span class="s">'</span><span class="s">amount</span><span class="s">'</span>: amount, <span class="s">'</span><span class="s">gateway</span><span class="s">'</span>: <span class="s">'</span><span class="s">Stripe</span><span class="s">'</span>}
+
+    <span class="k">def</span> <span class="t">refund</span>(<span class="t">self</span>, transaction_id, amount):
+        <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">[Stripe] Refunding $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> for transaction </span><span class="s">{</span>transaction_id<span class="s">}</span><span class="s">'</span>)
+        <span class="k">return</span> <span class="k">True</span>  <span class="c"># this is done to indicate that refund was done successfully or not, so that the calling function can act accordingly</span>
+
+    <span class="k">def</span> <span class="t">get_transaction</span>(<span class="t">self</span>, transaction_id):
+        <span class="k">return</span> {<span class="s">'</span><span class="s">id</span><span class="s">'</span>: transaction_id, <span class="s">'</span><span class="s">gateway</span><span class="s">'</span>: <span class="s">'</span><span class="s">Stripe</span><span class="s">'</span>, <span class="s">'</span><span class="s">status</span><span class="s">'</span>: <span class="s">'</span><span class="s">settled</span><span class="s">'</span>}
+
+
+<span class="k">class</span> <span class="t">PayPalGateway</span>(PaymentGateway):
+    <span class="k">def</span> <span class="t">charge</span>(<span class="t">self</span>, amount, token):
+        txn_id = <span class="s">'</span><span class="s">PAY-</span><span class="s">'</span> + <span class="t">str</span>(<span class="t">abs</span>(<span class="t">hash</span>(token)) % <span class="n">10000</span>)  <span class="c"># hash(token) takes the token passed by us and creates a 4-digit number from it</span>
+        <span class="k">return</span> {<span class="s">'</span><span class="s">status</span><span class="s">'</span>: <span class="s">'</span><span class="s">success</span><span class="s">'</span>, <span class="s">'</span><span class="s">id</span><span class="s">'</span>: txn_id, <span class="s">'</span><span class="s">amount</span><span class="s">'</span>: amount, <span class="s">'</span><span class="s">gateway</span><span class="s">'</span>: <span class="s">'</span><span class="s">PayPal</span><span class="s">'</span>}
+
+    <span class="k">def</span> <span class="t">refund</span>(<span class="t">self</span>, transaction_id, amount):
+        <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">[PayPal] Refunding $</span><span class="s">{</span>amount<span class="s">}</span><span class="s"> for transaction </span><span class="s">{</span>transaction_id<span class="s">}</span><span class="s">'</span>)
+        <span class="k">return</span> <span class="k">True</span>
+
+    <span class="k">def</span> <span class="t">get_transaction</span>(<span class="t">self</span>, transaction_id):
+        <span class="k">return</span> {<span class="s">'</span><span class="s">id</span><span class="s">'</span>: transaction_id, <span class="s">'</span><span class="s">gateway</span><span class="s">'</span>: <span class="s">'</span><span class="s">PayPal</span><span class="s">'</span>, <span class="s">'</span><span class="s">status</span><span class="s">'</span>: <span class="s">'</span><span class="s">completed</span><span class="s">'</span>}
+
+
+<span class="k">class</span> <span class="t">OrderProcessor</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, gateway):
+        <span class="t">self</span>.gateway = gateway  <span class="c"># stores that gateway object inside the instance so process_order() can use it</span>
+
+    <span class="k">def</span> <span class="t">process_order</span>(<span class="t">self</span>, order_amount, card_token, customer_name):
+        <span class="t">print</span>(<span class="s">f</span><span class="s">'</span><span class="s">\n</span><span class="s">Processing order for </span><span class="s">{</span>customer_name<span class="s">}</span><span class="s">...</span><span class="s">'</span>)
+        result = <span class="t">self</span>.gateway.charge_with_tax(order_amount, card_token)
+        <span class="k">if</span> result[<span class="s">'</span><span class="s">status</span><span class="s">'</span>] == <span class="s">'</span><span class="s">success</span><span class="s">'</span>:
+            <span class="t">print</span>(<span class="s">f</span><span class="s">"</span><span class="s">Order complete! [</span><span class="s">{</span>result[<span class="s">'</span><span class="s">gateway</span><span class="s">'</span>]<span class="s">}</span><span class="s">] Transaction ID: </span><span class="s">{</span>result[<span class="s">'</span><span class="s">id</span><span class="s">'</span>]<span class="s">}</span><span class="s">"</span>)
+        <span class="k">return</span> result</code></pre></div>
+<div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="c"># Shopify uses Stripe for one merchant, PayPal for another — same OrderProcessor</span>
+stripe_processor = OrderProcessor(StripeGateway())
+stripe_processor.process_order(<span class="n">89.99</span>, <span class="s">'</span><span class="s">tok_visa_4242</span><span class="s">'</span>, <span class="s">'</span><span class="s">Alice</span><span class="s">'</span>) <span class="c">#here we are taking a token as an example ourselves, but in real system  </span>
+                                                                <span class="c">#Stripe will store your card details and generate token realted to it</span>
+
+paypal_processor = OrderProcessor(PayPalGateway())
+paypal_processor.process_order(<span class="n">89.99</span>, <span class="s">'</span><span class="s">tok_pp_sandbox</span><span class="s">'</span>, <span class="s">'</span><span class="s">Bob</span><span class="s">'</span>)  <span class="c">#here also we are taking a token as an example</span></code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>
+Processing order for Alice...
+Charging $98.99 ($89.99 + 10% tax)
+Order complete! [Stripe] Transaction ID: ch_stripe_5185
+
+Processing order for Bob...
+Charging $98.99 ($89.99 + 10% tax)
+Order complete! [PayPal] Transaction ID: PAY-4129
+{'status': 'success', 'id': 'PAY-4129', 'amount': 98.99, 'gateway': 'PayPal'}</code></pre></div>
+<h4>What Is a Token, that is being used?</h4>
+<p>A token is a randomly generated string that acts as a safe substitute for a customer's actual credit card number. Instead of passing around the real card number (4111 1111 1111 1234), the payment gateway replaces it with a meaningless string like tok_visa_4242 and that's what flows through your entire system.</p>
+<p>This process is called tokenization.</p>
+
+</section>
+<section id="s9"><h2><span class="n">9</span>Chapter summary</h2>
+<div class="dbt prose"><div class="dbt-scroll"><table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>What it does</th>
+<th>Real-world analogy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Classes &amp; Objects</strong></td>
+<td>Blueprint + instances created from it</td>
+<td>House blueprint → actual houses</td>
+</tr>
+<tr>
+<td><strong><code>__init__</code></strong></td>
+<td>Sets up the object when it is created</td>
+<td>Filling out a form when opening a bank account</td>
+</tr>
+<tr>
+<td><strong><code>self</code></strong></td>
+<td>The object referring to itself</td>
+<td>&quot;I&quot; in a sentence</td>
+</tr>
+<tr>
+<td><strong><code>__str__</code></strong></td>
+<td>Controls what <code>print()</code> shows</td>
+<td>The label on a product</td>
+</tr>
+<tr>
+<td><strong>Class Variables</strong></td>
+<td>Shared across ALL objects</td>
+<td>Interest rate applied to every account</td>
+</tr>
+<tr>
+<td><strong>Instance Variables</strong></td>
+<td>Unique per object</td>
+<td>Your personal bank balance</td>
+</tr>
+<tr>
+<td><strong>Encapsulation</strong></td>
+<td>Bundle data + control access</td>
+<td>ATM machine where you press buttons, and not touch the wires</td>
+</tr>
+<tr>
+<td><strong>Getter / Setter</strong></td>
+<td>Controlled access to private data</td>
+<td>Bank teller : you don't reach into the vault yourself</td>
+</tr>
+<tr>
+<td><strong>Inheritance</strong></td>
+<td>Reuse + extend a parent class</td>
+<td>A SavingsAccount is also an Account</td>
+</tr>
+<tr>
+<td><strong><code>super()</code></strong></td>
+<td>Call the parent class method</td>
+<td>Passing work up the chain to your manager</td>
+</tr>
+<tr>
+<td><strong>Polymorphism</strong></td>
+<td>Same method name, different behavior</td>
+<td><code>.speak()</code> → Cat says Meow, Dog says Woof</td>
+</tr>
+<tr>
+<td><strong>Duck Typing</strong></td>
+<td>If it has the method, use it</td>
+<td>Any payment gateway with <code>.process()</code> works</td>
+</tr>
+<tr>
+<td><strong>Overloading</strong></td>
+<td>Same method name, flexible parameters</td>
+<td><code>add(5)</code>, <code>add(5, 10)</code>, <code>add(5, 10, 15)</code> all work</td>
+</tr>
+<tr>
+<td><strong>Operator Overloading</strong></td>
+<td>Redefine <code>+</code>, <code>==</code>, <code>&lt;</code> for your class</td>
+<td><code>acc1 + acc2</code> creates a joint account</td>
+</tr>
+<tr>
+<td><strong>Abstraction</strong></td>
+<td>Define WHAT, leave HOW to subclasses</td>
+<td>like Brake pedal where you don't need to know about hydraulics</td>
+</tr>
+<tr>
+<td><strong>NotImplementedError</strong></td>
+<td>Enforce that subclasses implement a method</td>
+<td>A contract that says &quot;you must fill this in&quot;</td>
+</tr>
+</tbody>
+</table></div></div>
+</section>
+<div class="try" id="try"><h2>Try this</h2><p>Make a Rectangle class with area() and a readable print output.</p><details class="reveal"><summary>Show a sample answer</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Rectangle</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>, w, h):
+        <span class="t">self</span>.w, <span class="t">self</span>.h = w, h
+    <span class="k">def</span> <span class="t">area</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="t">self</span>.w * <span class="t">self</span>.h
+    <span class="k">def</span> <span class="t">__str__</span>(<span class="t">self</span>):
+        <span class="k">return</span> <span class="s">f</span><span class="s">'</span><span class="s">Rectangle </span><span class="s">{</span><span class="t">self</span>.w<span class="s">}</span><span class="s">x</span><span class="s">{</span><span class="t">self</span>.h<span class="s">}</span><span class="s">'</span>
+
+r = Rectangle(<span class="n">4</span>, <span class="n">5</span>)
+<span class="t">print</span>(r, r.area())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>Rectangle 4x5 20</code></pre></div>
+</div></details></div>
+<div class="interview" id="interview"><div class="iv-head"><h2>Interview corner</h2><p>Answer each one aloud before opening it.</p></div><div class="iv-group"><h3>Theory questions</h3><details class="qa"><summary><span class="q">T1</span>What are the four pillars of OOP?</summary><div class="body"><p>Encapsulation, inheritance, polymorphism and abstraction.</p></div></details><details class="qa"><summary><span class="q">T2</span>What is self?</summary><div class="body"><p>The object the method was called on. Python passes it in automatically.</p></div></details><details class="qa"><summary><span class="q">T3</span>Class variable vs instance variable?</summary><div class="body"><p>A class variable is shared by all objects; an instance variable belongs to one object.</p></div></details></div><div class="iv-group"><h3>Practical questions</h3><details class="qa"><summary><span class="q">P1</span>Override a method in a child class.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Animal</span>:
+    <span class="k">def</span> <span class="t">speak</span>(<span class="t">self</span>): <span class="k">return</span> <span class="s">'</span><span class="s">...</span><span class="s">'</span>
+<span class="k">class</span> <span class="t">Dog</span>(Animal):
+    <span class="k">def</span> <span class="t">speak</span>(<span class="t">self</span>): <span class="k">return</span> <span class="s">'</span><span class="s">Woof</span><span class="s">'</span>
+
+<span class="k">for</span> a <span class="k">in</span> (Animal(), Dog()):
+    <span class="t">print</span>(a.speak())</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>...
+Woof</code></pre></div>
+<p>The same call behaves differently by object type: polymorphism.</p></div></details><details class="qa"><summary><span class="q">P2</span>Protect a balance from invalid values.</summary><div class="body"><div class="code"><div class="code-bar"><span>Python</span><button class="copy" type="button">Copy</button></div><pre><code><span class="k">class</span> <span class="t">Account</span>:
+    <span class="k">def</span> <span class="t">__init__</span>(<span class="t">self</span>): <span class="t">self</span>._bal = <span class="n">0</span>
+    <span class="k">def</span> <span class="t">deposit</span>(<span class="t">self</span>, amt):
+        <span class="k">if</span> amt &lt;= <span class="n">0</span>:
+            <span class="k">raise</span> <span class="t">ValueError</span>(<span class="s">'</span><span class="s">amount must be positive</span><span class="s">'</span>)
+        <span class="t">self</span>._bal += amt
+
+a = Account()
+a.deposit(<span class="n">500</span>)
+<span class="t">print</span>(a._bal)</code></pre></div>
+<div class="code out"><div class="code-bar"><span>Result</span></div><pre><code>500</code></pre></div>
+<p>A leading underscore means internal by convention; methods guard the data.</p></div></details></div></div>
+<div class="recap" id="recap"><h2>Quick recap</h2><ul><li>A <strong>class</strong> is a blueprint; an <strong>object</strong> is one instance.</li><li><code>__init__</code> sets up a new object.</li><li><strong>Encapsulation</strong> guards data; <strong>inheritance</strong> reuses it.</li><li><strong>Polymorphism</strong>: one interface, many behaviours.</li><li><strong>Abstraction</strong> uses abstract classes to set rules for children.</li></ul></div>
+<div class="next"><div><small>Coming up next</small><h3>Day 9: Exception handling</h3><p>Stop crashes: catch errors, clean up, raise your own and log what went wrong.</p></div><a class="btn" href="9_Exception_Handling.html">Read Day 9</a></div>
+</article></div>
+<footer><b>Python Programming for Analysts</b>, a 20-day series. Lessons adapted from shikharkumar13/Python-Programming-Code on GitHub.</footer>
+<script>
+(function(){
+  var bar=document.getElementById('progress');
+  function prog(){var h=document.documentElement.scrollHeight-innerHeight;bar.style.width=(h>0?Math.min(scrollY/h*100,100):0)+'%';}
+  addEventListener('scroll',prog,{passive:true});prog();
+  var links=[].slice.call(document.querySelectorAll('.rail a')),map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('on');});var a=map[e.target.id];if(a)a.classList.add('on');}});},{rootMargin:'-35% 0px -60% 0px'});
+    Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el);});
+  }
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=b.closest('.code').querySelector('code').innerText;
+      function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);}
+      if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,fallback);}else{fallback();}
+      function fallback(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();}
+    });
+  });
+})();
+</script>
+</body></html>
